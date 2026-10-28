@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">AO Clinic</string>
+    <string name="home_title">AO Clinic</string>
+    <string name="language_label">Language</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+</resources>

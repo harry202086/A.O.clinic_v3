@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">عيادة AO</string>
+    <string name="home_title">عيادة AO</string>
+    <string name="language_label">اللغة</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+</resources>
