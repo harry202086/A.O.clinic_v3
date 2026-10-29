@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -17,17 +18,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aoclinic.app.R
 import com.aoclinic.app.core.i18n.LocaleManager
+import com.aoclinic.app.domain.model.ClinicMember
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.feature.auth.SessionViewModel
 
 @Composable
 fun HomeScreen(
+    member: ClinicMember,
     sessionViewModel: SessionViewModel,
     modifier: Modifier = Modifier
 ) {
-    val email = sessionViewModel.currentSession?.email ?: ""
+    val email = member.email ?: sessionViewModel.currentSession?.email ?: ""
+    val roleText = when (member.role) {
+        ClinicRole.OWNER -> stringResource(id = R.string.role_owner)
+        ClinicRole.DOCTOR -> stringResource(id = R.string.role_doctor)
+        ClinicRole.ASSISTANT -> stringResource(id = R.string.role_assistant)
+    }
 
     Column(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -41,6 +50,22 @@ fun HomeScreen(
         Text(
             text = stringResource(id = R.string.signed_in_as, email),
             style = MaterialTheme.typography.bodyLarge
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(id = R.string.role_label, roleText),
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // TEMPORARY - remove later
+        Text(
+            text = "Clinic ID: ${member.clinicId}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(24.dp))

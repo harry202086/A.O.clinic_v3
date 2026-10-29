@@ -45,12 +45,29 @@
     <string name="back_to_login">العودة إلى تسجيل الدخول</string>
 
     <!-- Auth Error Messages -->
-    <string name="error_invalid_credentials">اسم المستخدم أو كلمة المرور غير صحيحة</string>
+    <string name="error_invalid_credentials">البريد الإلكتروني أو كلمة المرور غير صحيحة</string>
     <string name="error_email_already_in_use">البريد الإلكتروني مستخدم بالفعل</string>
     <string name="error_weak_password">كلمة المرور ضعيفة للغاية</string>
-    <string name="error_too_many_requests">محاولات كثيرة خاطئة. يرجى المحاولة لاحقاً.</string>
+    <string name="error_too_many_requests">محاولات كثيرة. يرجى المحاولة لاحقاً.</string>
     <string name="error_network">خطأ في الاتصال بالشبكة. يرجى التحقق من الاتصال بالإنترنت.</string>
     <string name="error_account_disabled">تم تعطيل هذا الحساب. يرجى التواصل مع مالك العيادة.</string>
     <string name="error_no_google_account">لم يتم العثور على حساب Google على هذا الجهاز.</string>
     <string name="error_unknown">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
+
+    <!-- Clinic Resolution -->
+    <string name="resolving_clinic">جارٍ التحقق من عيادتك…</string>
+    <string name="no_clinic_title">لا توجد عيادة مرتبطة بحسابك</string>
+    <string name="no_clinic_body">اطلب من مالك العيادة إرسال دعوة لك، ثم أعد التحقق.</string>
+    <string name="waiting_owner_title">العيادة لم تُجهّز بعد</string>
+    <string name="waiting_owner_body">يجب أن ينقل مالك العيادة بياناتها إلى التطبيق الجديد أولاً. أعد المحاولة لاحقاً.</string>
+    <string name="suspended_title">تم إيقاف حسابك</string>
+    <string name="suspended_body">تواصل مع مالك العيادة.</string>
+    <string name="import_available_title">استيراد العيادة</string>
+    <string name="import_available_body">يمكن نقل بيانات عيادتك من التطبيق القديم إلى الجديد. هذه الخطوة ستتوفر قريباً.</string>
+    <string name="check_again">إعادة التحقق</string>
+    <string name="role_label">الدور: %1$s</string>
+    <string name="role_owner">مالك</string>
+    <string name="role_doctor">دكتور</string>
+    <string name="role_assistant">مساعد / استقبال</string>
+    <string name="error_loading_clinic">تعذّر تحميل بيانات العيادة. تحقق من الاتصال وحاول مرة أخرى.</string>
 </resources>

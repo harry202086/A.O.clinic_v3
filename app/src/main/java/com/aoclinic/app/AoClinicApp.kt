@@ -2,13 +2,16 @@ package com.aoclinic.app
 
 import android.app.Application
 import com.aoclinic.app.data.repository.AuthRepositoryImpl
+import com.aoclinic.app.data.repository.MembershipRepositoryImpl
 import com.aoclinic.app.domain.repository.AuthRepository
+import com.aoclinic.app.domain.repository.MembershipRepository
 import com.aoclinic.app.feature.auth.ForgotPasswordViewModel
 import com.aoclinic.app.feature.auth.LoginViewModel
 import com.aoclinic.app.feature.auth.SessionViewModel
 import com.aoclinic.app.feature.auth.SignUpViewModel
 import com.aoclinic.app.feature.auth.VerifyEmailViewModel
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
@@ -17,9 +20,12 @@ import org.koin.dsl.module
 
 val appModule = module {
     single<FirebaseAuth> { FirebaseAuth.getInstance() }
-    single<AuthRepository> { AuthRepositoryImpl(get(), androidContext()) }
+    single<FirebaseFirestore> { FirebaseFirestore.getInstance() }
 
-    viewModel { SessionViewModel(get()) }
+    single<AuthRepository> { AuthRepositoryImpl(get(), androidContext()) }
+    single<MembershipRepository> { MembershipRepositoryImpl(get()) }
+
+    viewModel { SessionViewModel(get(), get()) }
     viewModel { LoginViewModel(get()) }
     viewModel { SignUpViewModel(get()) }
     viewModel { ForgotPasswordViewModel(get()) }

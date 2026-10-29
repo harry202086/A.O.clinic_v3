@@ -53,4 +53,21 @@
     <string name="error_account_disabled">This account has been disabled. Contact the clinic owner.</string>
     <string name="error_no_google_account">No Google account was found on this device.</string>
     <string name="error_unknown">An error occurred. Please try again.</string>
+
+    <!-- Clinic Resolution -->
+    <string name="resolving_clinic">Checking your clinic…</string>
+    <string name="no_clinic_title">No clinic linked</string>
+    <string name="no_clinic_body">Ask the clinic owner to send you an invitation, then check again.</string>
+    <string name="waiting_owner_title">Clinic not set up yet</string>
+    <string name="waiting_owner_body">The clinic owner needs to move the clinic to the new app first. Please check again later.</string>
+    <string name="suspended_title">Account suspended</string>
+    <string name="suspended_body">Contact the clinic owner.</string>
+    <string name="import_available_title">Import your clinic</string>
+    <string name="import_available_body">Your clinic data from the old app can be moved to the new app. This step is coming next.</string>
+    <string name="check_again">Check again</string>
+    <string name="role_label">Role: %1$s</string>
+    <string name="role_owner">Owner</string>
+    <string name="role_doctor">Doctor</string>
+    <string name="role_assistant">Assistant / Reception</string>
+    <string name="error_loading_clinic">Could not load your clinic. Check your connection and try again.</string>
 </resources>
