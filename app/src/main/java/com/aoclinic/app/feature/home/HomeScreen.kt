@@ -59,15 +59,6 @@ fun HomeScreen(
             style = MaterialTheme.typography.bodyMedium
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // TEMPORARY - remove later
-        Text(
-            text = "Clinic ID: ${member.clinicId}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
         Spacer(modifier = Modifier.height(24.dp))
 
         Row(

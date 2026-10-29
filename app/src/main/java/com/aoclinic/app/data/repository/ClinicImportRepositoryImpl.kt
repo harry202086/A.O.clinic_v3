@@ -1,6 +1,5 @@
 package com.aoclinic.app.data.repository
 
-import android.util.Log
 import com.aoclinic.app.domain.model.ImportFailureKind
 import com.aoclinic.app.domain.model.ImportFailureReason
 import com.aoclinic.app.domain.model.ImportPreview
@@ -19,76 +18,24 @@ class ClinicImportRepositoryImpl(
 ) : ClinicImportRepository {
 
     override suspend fun preview(clinicId: String): ImportResult<ImportPreview> {
-        Log.w("ImportDiag", "preview start") // TEMPORARY - remove later
-
-        // Diagnostic for Auth User
-        try {
-            val user = auth.currentUser
-            val providerIds = user?.providerData?.map { it.providerId } ?: emptyList()
-            val tokenResult = user?.getIdToken(false)?.await()
-            val emailVerifiedClaim = tokenResult?.claims?.get("email_verified") as? Boolean
-            Log.w("ImportDiag", "AuthUser providers=$providerIds email_verified_claim=$emailVerifiedClaim") // TEMPORARY - remove later
-        } catch (e: Exception) {
-            Log.w("ImportDiag", "AuthUser check failed: ${e.javaClass.simpleName}") // TEMPORARY - remove later
-        }
-
-        // Step 1: Read legacy clinic doc
         val legacyClinicDoc = try {
-            Log.w("ImportDiag", "Step 1: read clinics/{id} start") // TEMPORARY - remove later
-            val doc = firestore.collection("clinics").document(clinicId).get().await()
-            Log.w("ImportDiag", "Step 1: read clinics/{id} ok") // TEMPORARY - remove later
-            doc
+            firestore.collection("clinics").document(clinicId).get().await()
         } catch (e: Exception) {
-            val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-            Log.w("ImportDiag", "Step 1: read clinics/{id} failed: $errCode on template clinics/{id}") // TEMPORARY - remove later
             return ImportResult.Failure(ImportFailureReason.PreviewFailed(mapExceptionToKind(e)))
         }
 
         val rawName = legacyClinicDoc.getString("name")
         val clinicName = if (rawName.isNullOrBlank()) "AO Clinic" else rawName.trim().take(100)
 
-        // Step 2: Read current user's legacy member doc for diagnostic info
         val currentUid = auth.currentUser?.uid
-        if (currentUid != null) {
-            try {
-                Log.w("ImportDiag", "Step 2: read legacy member doc start") // TEMPORARY - remove later
-                val legacyMemberDoc = firestore.collection("clinics")
-                    .document(clinicId)
-                    .collection("members")
-                    .document(currentUid)
-                    .get()
-                    .await()
-                if (legacyMemberDoc.exists()) {
-                    val fieldNames = legacyMemberDoc.data?.keys?.toList() ?: emptyList()
-                    val rawRole = legacyMemberDoc.get("role")
-                    val rawStatus = legacyMemberDoc.get("status")
-                    val roleValue = rawRole?.toString()
-                    val statusValue = rawStatus?.toString()
-                    val roleType = rawRole?.javaClass?.simpleName ?: "null"
-                    val statusType = rawStatus?.javaClass?.simpleName ?: "null"
-                    Log.w("ImportDiag", "LegacyMemberDoc fields=$fieldNames roleValue=$roleValue (type=$roleType) statusValue=$statusValue (type=$statusType)") // TEMPORARY - remove later
-                } else {
-                    Log.w("ImportDiag", "LegacyMemberDoc does not exist on template clinics/{id}/members/{uid}") // TEMPORARY - remove later
-                }
-            } catch (e: Exception) {
-                val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-                Log.w("ImportDiag", "LegacyMemberDoc read failed: $errCode on template clinics/{id}/members/{uid}") // TEMPORARY - remove later
-            }
-        }
 
-        // Step 3: Read legacy members list
         val legacyMembersSnapshot = try {
-            Log.w("ImportDiag", "Step 3: read clinics/{id}/members start") // TEMPORARY - remove later
-            val snap = firestore.collection("clinics")
+            firestore.collection("clinics")
                 .document(clinicId)
                 .collection("members")
                 .get()
                 .await()
-            Log.w("ImportDiag", "Step 3: read clinics/{id}/members ok count=${snap.size()}") // TEMPORARY - remove later
-            snap
         } catch (e: Exception) {
-            val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-            Log.w("ImportDiag", "Step 3: read clinics/{id}/members failed: $errCode on template clinics/{id}/members") // TEMPORARY - remove later
             return ImportResult.Failure(ImportFailureReason.PreviewFailed(mapExceptionToKind(e)))
         }
 
@@ -116,43 +63,33 @@ class ClinicImportRepositoryImpl(
             }
         }
 
-        // Step 4: Check single doc clinics_v3/{id}/members/{currentUid}
         var alreadyImported = 0
         if (currentUid != null) {
             try {
-                Log.w("ImportDiag", "Step 4: read clinics_v3/{id}/members/{uid} start") // TEMPORARY - remove later
                 val myNewMemberDoc = firestore.collection("clinics_v3")
                     .document(clinicId)
                     .collection("members")
                     .document(currentUid)
                     .get()
                     .await()
-                Log.w("ImportDiag", "Step 4: read clinics_v3/{id}/members/{uid} ok exists=${myNewMemberDoc.exists()}") // TEMPORARY - remove later
 
                 if (myNewMemberDoc.exists() && myNewMemberDoc.getString("status") == "ACTIVE") {
                     try {
-                        Log.w("ImportDiag", "Step 4b: list clinics_v3/{id}/members start") // TEMPORARY - remove later
                         val newMembersSnap = firestore.collection("clinics_v3")
                             .document(clinicId)
                             .collection("members")
                             .get()
                             .await()
                         alreadyImported = newMembersSnap.size()
-                        Log.w("ImportDiag", "Step 4b: list clinics_v3/{id}/members ok count=$alreadyImported") // TEMPORARY - remove later
-                    } catch (e: Exception) {
-                        val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-                        Log.w("ImportDiag", "Step 4b: list clinics_v3/{id}/members failed: $errCode on template clinics_v3/{id}/members") // TEMPORARY - remove later
+                    } catch (_: Exception) {
                         alreadyImported = 0
                     }
                 }
-            } catch (e: Exception) {
-                val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-                Log.w("ImportDiag", "Step 4: read clinics_v3/{id}/members/{uid} result: $errCode on template clinics_v3/{id}/members/{uid}") // TEMPORARY - remove later
+            } catch (_: Exception) {
                 alreadyImported = 0
             }
         }
 
-        Log.w("ImportDiag", "preview ok") // TEMPORARY - remove later
         return ImportResult.Success(
             ImportPreview(
                 clinicId = clinicId,
@@ -166,12 +103,10 @@ class ClinicImportRepositoryImpl(
     }
 
     override suspend fun importClinic(clinicId: String): ImportResult<ImportReport> {
-        Log.w("ImportDiag", "importClinic start") // TEMPORARY - remove later
         return try {
             val currentUid = auth.currentUser?.uid ?: return ImportResult.Failure(ImportFailureReason.PermissionDenied)
 
             // Step 1: Re-verify current user's legacy member doc is OWNER and ACTIVE
-            Log.w("ImportDiag", "importStep1 verifyLegacyOwner start") // TEMPORARY - remove later
             val legacyOwnerDoc = try {
                 firestore.collection("clinics")
                     .document(clinicId)
@@ -180,28 +115,23 @@ class ClinicImportRepositoryImpl(
                     .get()
                     .await()
             } catch (e: Exception) {
-                val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-                Log.w("ImportDiag", "importStep1 failed: $errCode on template clinics/{id}/members/{uid}") // TEMPORARY - remove later
                 return ImportResult.Failure(mapException(e))
             }
 
             if (legacyOwnerDoc.getString("role") != "OWNER" || legacyOwnerDoc.getString("status") != "ACTIVE") {
-                Log.w("ImportDiag", "importStep1 result: NotOwner") // TEMPORARY - remove later
                 return ImportResult.Failure(ImportFailureReason.NotOwner)
             }
-            Log.w("ImportDiag", "importStep1 ok") // TEMPORARY - remove later
 
             // Read legacy clinic name for creation
             val legacyClinicDoc = try {
                 firestore.collection("clinics").document(clinicId).get().await()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 null
             }
             val rawName = legacyClinicDoc?.getString("name")
             val clinicName = if (rawName.isNullOrBlank()) "AO Clinic" else rawName.trim().take(100)
 
-            // Step 2: Read current user's new member doc clinics_v3/{id}/members/{currentUid}
-            Log.w("ImportDiag", "importStep2 checkNewMemberDoc start") // TEMPORARY - remove later
+            // Step 2: Read current user's new member doc
             val newClinicDocRef = firestore.collection("clinics_v3").document(clinicId)
             val ownerMemberRef = newClinicDocRef.collection("members").document(currentUid)
 
@@ -211,9 +141,7 @@ class ClinicImportRepositoryImpl(
                 if (ownerMemberDoc.exists() && ownerMemberDoc.getString("status") == "ACTIVE") {
                     isAlreadyActiveMember = true
                 }
-            } catch (e: Exception) {
-                val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-                Log.w("ImportDiag", "importStep2 read member result: $errCode on template clinics_v3/{id}/members/{uid}") // TEMPORARY - remove later
+            } catch (_: Exception) {
                 isAlreadyActiveMember = false
             }
 
@@ -221,9 +149,7 @@ class ClinicImportRepositoryImpl(
             var clinicCreated = false
 
             if (isAlreadyActiveMember) {
-                Log.w("ImportDiag", "importStep2 owner is already active member") // TEMPORARY - remove later
                 clinicCreated = false
-                // Make sure user_index_v3/{currentUid} exists
                 try {
                     val userIndexRef = firestore.collection("user_index_v3").document(currentUid)
                     val userIndexDoc = userIndexRef.get().await()
@@ -240,11 +166,9 @@ class ClinicImportRepositoryImpl(
                 }
             } else {
                 // Step 3: Creation batch
-                Log.w("ImportDiag", "importStep3 batchCommit start") // TEMPORARY - remove later
                 try {
                     val batch = firestore.batch()
 
-                    // 1. clinics_v3/{id}
                     val clinicData = mapOf(
                         "id" to clinicId,
                         "name" to clinicName,
@@ -256,7 +180,6 @@ class ClinicImportRepositoryImpl(
                     )
                     batch.set(newClinicDocRef, clinicData)
 
-                    // 2. clinics_v3/{id}/members/{currentUid}
                     val ownerMemberData = mapOf(
                         "uid" to currentUid,
                         "clinicId" to clinicId,
@@ -273,7 +196,6 @@ class ClinicImportRepositoryImpl(
                     )
                     batch.set(ownerMemberRef, ownerMemberData)
 
-                    // 3. user_index_v3/{currentUid}
                     val userIndexRef = firestore.collection("user_index_v3").document(currentUid)
                     val userIndexData = mapOf(
                         "uid" to currentUid,
@@ -284,16 +206,12 @@ class ClinicImportRepositoryImpl(
 
                     batch.commit().await()
                     clinicCreated = true
-                    Log.w("ImportDiag", "importStep3 batchCommit ok") // TEMPORARY - remove later
                 } catch (e: Exception) {
-                    val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-                    Log.w("ImportDiag", "importStep3 batchCommit failed: $errCode on template clinics_v3/{id} batch") // TEMPORARY - remove later
                     return ImportResult.Failure(mapException(e))
                 }
             }
 
             // Step 4: Import other legacy members
-            Log.w("ImportDiag", "importStep4 importMembers start") // TEMPORARY - remove later
             val legacyMembersSnapshot = try {
                 firestore.collection("clinics")
                     .document(clinicId)
@@ -301,8 +219,6 @@ class ClinicImportRepositoryImpl(
                     .get()
                     .await()
             } catch (e: Exception) {
-                val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-                Log.w("ImportDiag", "importStep4 read legacy members failed: $errCode on template clinics/{id}/members") // TEMPORARY - remove later
                 return ImportResult.Failure(mapException(e))
             }
 
@@ -330,7 +246,7 @@ class ClinicImportRepositoryImpl(
                 val memberRef = newClinicDocRef.collection("members").document(memberUid)
                 val existingMemberDoc = try {
                     memberRef.get().await()
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     null
                 }
 
@@ -354,15 +270,13 @@ class ClinicImportRepositoryImpl(
                         )
                         memberRef.set(memberData).await()
                         imported++
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         failed.add(memberUid)
                     }
                 }
             }
-            Log.w("ImportDiag", "importStep4 importMembers finished imported=$imported skippedExisting=$skippedExisting failedCount=${failed.size}") // TEMPORARY - remove later
 
             // Step 5: Best effort team event
-            Log.w("ImportDiag", "importStep5 teamEvent start") // TEMPORARY - remove later
             try {
                 val eventRef = newClinicDocRef.collection("team_events").document()
                 val eventData = mapOf(
@@ -376,13 +290,10 @@ class ClinicImportRepositoryImpl(
                     )
                 )
                 eventRef.set(eventData).await()
-                Log.w("ImportDiag", "importStep5 teamEvent ok") // TEMPORARY - remove later
-            } catch (e: Exception) {
-                val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-                Log.w("ImportDiag", "importStep5 teamEvent failed: $errCode on template clinics_v3/{id}/team_events/{eventId}") // TEMPORARY - remove later
+            } catch (_: Exception) {
+                // Ignore failure
             }
 
-            Log.w("ImportDiag", "importClinic finished ok") // TEMPORARY - remove later
             ImportResult.Success(
                 ImportReport(
                     clinicCreated = clinicCreated,
@@ -392,8 +303,6 @@ class ClinicImportRepositoryImpl(
                 )
             )
         } catch (e: Exception) {
-            val errCode = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
-            Log.w("ImportDiag", "importClinic top-level exception: $errCode") // TEMPORARY - remove later
             ImportResult.Failure(mapException(e))
         }
     }

@@ -81,4 +81,9 @@
     <string name="role_doctor">Doctor</string>
     <string name="role_assistant">Assistant / Reception</string>
     <string name="error_loading_clinic">Could not load your clinic. Check your connection and try again.</string>
+
+    <!-- Device Security -->
+    <string name="device_lock_title">Set a screen lock</string>
+    <string name="device_lock_body">To protect patient data, this app only works on a phone that has a screen lock (PIN, pattern, password or fingerprint). Set one up, then come back.</string>
+    <string name="open_security_settings">Open security settings</string>
 </resources>
