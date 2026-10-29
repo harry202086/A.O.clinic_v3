@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aoclinic.app.R
 import com.aoclinic.app.core.i18n.LocaleManager
+import com.google.firebase.FirebaseApp
 
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
@@ -42,5 +43,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 Text(text = stringResource(id = R.string.language_arabic))
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // TEMPORARY - remove later
+        val projectId = FirebaseApp.getInstance().options.projectId ?: "unknown"
+        Text(
+            text = "Firebase project: $projectId",
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
