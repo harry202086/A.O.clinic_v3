@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import com.aoclinic.app.core.ui.theme.AOClinicTheme
-import com.aoclinic.app.feature.home.HomeScreen
+import com.aoclinic.app.feature.auth.AuthNavigation
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,7 +18,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             AOClinicTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    HomeScreen(modifier = Modifier.padding(innerPadding))
+                    AuthNavigation(modifier = Modifier.padding(innerPadding))
                 }
             }
         }
