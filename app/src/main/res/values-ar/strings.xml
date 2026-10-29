@@ -5,7 +5,7 @@
     <string name="language_english">English</string>
     <string name="language_arabic">العربية</string>
 
-    <string name="signed_in_as">تم تسجيل الدخول كـ %1$s</string>
+    <string name="signed_in_as">تم تسجيل الدخول باسم %1$s</string>
     <string name="sign_out">تسجيل الخروج</string>
 
     <!-- Auth Common -->
@@ -26,12 +26,12 @@
     <string name="password_min_length">يجب أن تتكون كلمة المرور من 8 أحرف على الأقل</string>
     <string name="passwords_do_not_match">كلمتا المرور غير متطابقتين</string>
     <string name="clinic_invitation_note">ملاحظة: إنشاء حساب لا يمنحك الوصول إلى أي عيادة دون دعوة من مالك العيادة.</string>
-    <string name="already_have_account">لديك حساب بالفعل؟ تسجيل الدخول</string>
+    <string name="already_have_account">لديك حساب بالفعل؟ سجل الدخول</string>
 
     <!-- Verify Email -->
     <string name="verify_email_title">تأكيد البريد الإلكتروني</string>
     <string name="verify_email_instruction">افتح بريدك الإلكتروني واضغط على رابط التحقق لإكمال الإعداد.</string>
-    <string name="i_verified_it">تمت التغطية والتحقق</string>
+    <string name="i_verified_it">تم التحقق</string>
     <string name="resend_email">إعادة إرسال البريد الإلكتروني</string>
     <string name="resend_email_cooldown">إعادة إرسال البريد (%1$d ثانية)</string>
     <string name="email_not_verified_yet">لم يتم التحقق من البريد الإلكتروني بعد. يرجى مراجعة صندوق الوارد.</string>
@@ -41,14 +41,16 @@
     <string name="forgot_password_title">إعادة ضبط كلمة المرور</string>
     <string name="forgot_password_instruction">أدخل عنوان بريدك الإلكتروني لتلقي رابط إعادة ضبط كلمة المرور.</string>
     <string name="send_reset_link">إرسال رابط إعادة الضبط</string>
-    <string name="reset_link_sent_neutral">إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد تم إرسال رابط إعادة ضبط كلمة المرور.</string>
+    <string name="reset_link_sent_neutral">إذا كان البريد الإلكتروني مسجلاً لدينا، فقد تم إرسال رابط إعادة ضبط كلمة المرور.</string>
     <string name="back_to_login">العودة إلى تسجيل الدخول</string>
 
     <!-- Auth Error Messages -->
-    <string name="error_invalid_credentials">البريد الإلكتروني أو كلمة المرور غير صحيحة</string>
-    <string name="error_email_already_in_use">يوجد حساب بالفعل مرتبط بهذا البريد الإلكتروني</string>
+    <string name="error_invalid_credentials">اسم المستخدم أو كلمة المرور غير صحيحة</string>
+    <string name="error_email_already_in_use">البريد الإلكتروني مستخدم بالفعل</string>
     <string name="error_weak_password">كلمة المرور ضعيفة للغاية</string>
-    <string name="error_too_many_requests">محاولات كثيرة جداً. يرجى المحاولة لاحقاً.</string>
+    <string name="error_too_many_requests">محاولات كثيرة خاطئة. يرجى المحاولة لاحقاً.</string>
     <string name="error_network">خطأ في الاتصال بالشبكة. يرجى التحقق من الاتصال بالإنترنت.</string>
+    <string name="error_account_disabled">تم تعطيل هذا الحساب. يرجى التواصل مع مالك العيادة.</string>
+    <string name="error_no_google_account">لم يتم العثور على حساب Google على هذا الجهاز.</string>
     <string name="error_unknown">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
 </resources>

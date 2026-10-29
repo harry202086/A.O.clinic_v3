@@ -6,8 +6,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -35,12 +40,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.aoclinic.app.R
 import com.aoclinic.app.domain.model.AuthFailureReason
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun SignUpScreen(
-    viewModel: AuthViewModel,
     onNavigateToLogin: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: SignUpViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -51,11 +57,15 @@ fun SignUpScreen(
 
     val isPasswordLengthValid = password.length >= 8
     val doPasswordsMatch = password == confirmPassword
+    val isButtonEnabled = !uiState.isLoading && email.isNotBlank() && isPasswordLengthValid && doPasswordsMatch
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -134,6 +144,13 @@ fun SignUpScreen(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done
             ),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    if (isButtonEnabled) {
+                        viewModel.signUpWithEmail(email, password)
+                    }
+                }
+            ),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -151,6 +168,7 @@ fun SignUpScreen(
                 AuthFailureReason.EmailAlreadyInUse -> stringResource(id = R.string.error_email_already_in_use)
                 AuthFailureReason.WeakPassword -> stringResource(id = R.string.error_weak_password)
                 AuthFailureReason.Network -> stringResource(id = R.string.error_network)
+                AuthFailureReason.AccountDisabled -> stringResource(id = R.string.error_account_disabled)
                 else -> stringResource(id = R.string.error_unknown)
             }
             Text(
@@ -164,10 +182,8 @@ fun SignUpScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-            onClick = {
-                viewModel.signUpWithEmail(email, password, onSuccess = {})
-            },
-            enabled = !uiState.isLoading && email.isNotBlank() && isPasswordLengthValid && doPasswordsMatch,
+            onClick = { viewModel.signUpWithEmail(email, password) },
+            enabled = isButtonEnabled,
             modifier = Modifier.fillMaxWidth()
         ) {
             if (uiState.isLoading) {

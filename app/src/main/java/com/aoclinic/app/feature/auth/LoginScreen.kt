@@ -7,8 +7,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -38,14 +43,16 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.aoclinic.app.R
 import com.aoclinic.app.core.i18n.LocaleManager
+import com.aoclinic.app.core.util.findActivity
 import com.aoclinic.app.domain.model.AuthFailureReason
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun LoginScreen(
-    viewModel: AuthViewModel,
     onNavigateToSignUp: () -> Unit,
     onNavigateToForgotPassword: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: LoginViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -54,10 +61,15 @@ fun LoginScreen(
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
+    val isButtonEnabled = !uiState.isLoading && email.isNotBlank() && password.isNotBlank()
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -113,6 +125,13 @@ fun LoginScreen(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done
             ),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    if (isButtonEnabled) {
+                        viewModel.signInWithEmail(email, password)
+                    }
+                }
+            ),
             trailingIcon = {
                 val image = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
                 val description = if (passwordVisible) {
@@ -134,6 +153,8 @@ fun LoginScreen(
                 AuthFailureReason.InvalidCredentials -> stringResource(id = R.string.error_invalid_credentials)
                 AuthFailureReason.TooManyRequests -> stringResource(id = R.string.error_too_many_requests)
                 AuthFailureReason.Network -> stringResource(id = R.string.error_network)
+                AuthFailureReason.AccountDisabled -> stringResource(id = R.string.error_account_disabled)
+                AuthFailureReason.NoGoogleAccount -> stringResource(id = R.string.error_no_google_account)
                 else -> stringResource(id = R.string.error_unknown)
             }
             Text(
@@ -148,7 +169,7 @@ fun LoginScreen(
 
         Button(
             onClick = { viewModel.signInWithEmail(email, password) },
-            enabled = !uiState.isLoading && email.isNotBlank() && password.isNotBlank(),
+            enabled = isButtonEnabled,
             modifier = Modifier.fillMaxWidth()
         ) {
             if (uiState.isLoading) {
@@ -164,7 +185,12 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedButton(
-            onClick = { viewModel.signInWithGoogle(context) },
+            onClick = {
+                val activity = context.findActivity()
+                if (activity != null) {
+                    viewModel.signInWithGoogle(activity)
+                }
+            },
             enabled = !uiState.isLoading,
             modifier = Modifier.fillMaxWidth()
         ) {

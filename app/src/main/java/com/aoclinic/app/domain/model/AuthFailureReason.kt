@@ -6,6 +6,8 @@ enum class AuthFailureReason {
     WeakPassword,
     TooManyRequests,
     Network,
+    AccountDisabled,
+    NoGoogleAccount,
     Cancelled,
     Unknown
 }

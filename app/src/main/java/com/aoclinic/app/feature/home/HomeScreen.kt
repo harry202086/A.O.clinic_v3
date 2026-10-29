@@ -17,14 +17,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aoclinic.app.R
 import com.aoclinic.app.core.i18n.LocaleManager
-import com.aoclinic.app.feature.auth.AuthViewModel
+import com.aoclinic.app.feature.auth.SessionViewModel
 
 @Composable
 fun HomeScreen(
-    viewModel: AuthViewModel,
+    sessionViewModel: SessionViewModel,
     modifier: Modifier = Modifier
 ) {
-    val email = viewModel.currentUser?.email ?: ""
+    val email = sessionViewModel.currentSession?.email ?: ""
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -59,7 +59,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        OutlinedButton(onClick = { viewModel.signOut() }) {
+        OutlinedButton(onClick = { sessionViewModel.signOut() }) {
             Text(text = stringResource(id = R.string.sign_out))
         }
     }

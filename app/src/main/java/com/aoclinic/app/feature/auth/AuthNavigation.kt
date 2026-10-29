@@ -15,16 +15,13 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun AuthNavigation(
     modifier: Modifier = Modifier,
-    viewModel: AuthViewModel = koinViewModel()
+    sessionViewModel: SessionViewModel = koinViewModel()
 ) {
-    val user by viewModel.authState.collectAsState(initial = viewModel.currentUser)
-
-    val isGoogleUser = user?.providerData?.any { it.providerId == "google.com" } == true
-    val isEmailVerified = user?.isEmailVerified == true || isGoogleUser
+    val session by sessionViewModel.sessionState.collectAsState(initial = sessionViewModel.currentSession)
 
     val targetRoute = when {
-        user == null -> "login"
-        !isEmailVerified -> "verify_email"
+        session == null -> "login"
+        !session!!.isEmailVerified -> "verify_email"
         else -> "signed_in"
     }
 
@@ -32,7 +29,7 @@ fun AuthNavigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    LaunchedEffect(user, isEmailVerified, targetRoute) {
+    LaunchedEffect(session, targetRoute) {
         if (targetRoute == "login" && currentRoute in listOf("signup", "forgot_password")) {
             return@LaunchedEffect
         }
@@ -50,14 +47,12 @@ fun AuthNavigation(
     ) {
         composable("login") {
             LoginScreen(
-                viewModel = viewModel,
                 onNavigateToSignUp = { navController.navigate("signup") },
                 onNavigateToForgotPassword = { navController.navigate("forgot_password") }
             )
         }
         composable("signup") {
             SignUpScreen(
-                viewModel = viewModel,
                 onNavigateToLogin = {
                     navController.navigate("login") {
                         popUpTo("login") { inclusive = true }
@@ -67,7 +62,6 @@ fun AuthNavigation(
         }
         composable("forgot_password") {
             ForgotPasswordScreen(
-                viewModel = viewModel,
                 onNavigateToLogin = {
                     navController.navigate("login") {
                         popUpTo("login") { inclusive = true }
@@ -76,13 +70,11 @@ fun AuthNavigation(
             )
         }
         composable("verify_email") {
-            VerifyEmailScreen(
-                viewModel = viewModel
-            )
+            VerifyEmailScreen()
         }
         composable("signed_in") {
             HomeScreen(
-                viewModel = viewModel
+                sessionViewModel = sessionViewModel
             )
         }
     }

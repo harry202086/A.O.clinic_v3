@@ -50,5 +50,7 @@
     <string name="error_weak_password">Password is too weak</string>
     <string name="error_too_many_requests">Too many attempts. Please try again later.</string>
     <string name="error_network">Network error. Please check your internet connection.</string>
+    <string name="error_account_disabled">This account has been disabled. Contact the clinic owner.</string>
+    <string name="error_no_google_account">No Google account was found on this device.</string>
     <string name="error_unknown">An error occurred. Please try again.</string>
 </resources>
