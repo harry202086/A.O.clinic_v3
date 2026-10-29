@@ -54,7 +54,7 @@
     <string name="error_no_google_account">No Google account was found on this device.</string>
     <string name="error_unknown">An error occurred. Please try again.</string>
 
-    <!-- Clinic Resolution -->
+    <!-- Clinic Resolution & Import -->
     <string name="resolving_clinic">Checking your clinic…</string>
     <string name="no_clinic_title">No clinic linked</string>
     <string name="no_clinic_body">Ask the clinic owner to send you an invitation, then check again.</string>
@@ -63,7 +63,17 @@
     <string name="suspended_title">Account suspended</string>
     <string name="suspended_body">Contact the clinic owner.</string>
     <string name="import_available_title">Import your clinic</string>
-    <string name="import_available_body">Your clinic data from the old app can be moved to the new app. This step is coming next.</string>
+    <string name="import_summary">Doctors: %1$d  •  Assistants / Reception: %2$d  •  Suspended: %3$d</string>
+    <string name="import_clinic_name">Clinic: %1$s</string>
+    <string name="import_old_app_note">Your old app and its data will not be changed.</string>
+    <string name="import_create_button">Create the new clinic</string>
+    <string name="import_in_progress">Creating your clinic…</string>
+    <string name="import_done_title">Clinic created</string>
+    <string name="import_done_counts">Team members imported: %1$d. Already existed: %2$d.</string>
+    <string name="import_partial_warning">%1$d team member(s) could not be imported.</string>
+    <string name="import_retry">Retry failed members</string>
+    <string name="import_continue">Continue</string>
+    <string name="import_error_permission">You are not allowed to do this. Only the clinic owner can create the clinic.</string>
     <string name="check_again">Check again</string>
     <string name="role_label">Role: %1$s</string>
     <string name="role_owner">Owner</string>

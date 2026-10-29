@@ -59,7 +59,9 @@ fun AuthNavigation(
         }
         is GateState.ImportAvailable -> {
             ImportAvailableScreen(
+                legacyClinicId = state.legacyClinicId,
                 onSignOut = { sessionViewModel.signOut() },
+                onContinue = { sessionViewModel.refresh() },
                 modifier = modifier
             )
         }

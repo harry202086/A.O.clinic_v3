@@ -54,7 +54,7 @@
     <string name="error_no_google_account">لم يتم العثور على حساب Google على هذا الجهاز.</string>
     <string name="error_unknown">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
 
-    <!-- Clinic Resolution -->
+    <!-- Clinic Resolution & Import -->
     <string name="resolving_clinic">جارٍ التحقق من عيادتك…</string>
     <string name="no_clinic_title">لا توجد عيادة مرتبطة بحسابك</string>
     <string name="no_clinic_body">اطلب من مالك العيادة إرسال دعوة لك، ثم أعد التحقق.</string>
@@ -63,7 +63,17 @@
     <string name="suspended_title">تم إيقاف حسابك</string>
     <string name="suspended_body">تواصل مع مالك العيادة.</string>
     <string name="import_available_title">استيراد العيادة</string>
-    <string name="import_available_body">يمكن نقل بيانات عيادتك من التطبيق القديم إلى الجديد. هذه الخطوة ستتوفر قريباً.</string>
+    <string name="import_summary">الأطباء: %1$d  •  المساعدون/الاستقبال: %2$d  •  الموقوفون: %3$d</string>
+    <string name="import_clinic_name">العيادة: %1$s</string>
+    <string name="import_old_app_note">التطبيق القديم وبياناته لن تتغير.</string>
+    <string name="import_create_button">إنشاء العيادة الجديدة</string>
+    <string name="import_in_progress">جارٍ إنشاء العيادة…</string>
+    <string name="import_done_title">تم إنشاء العيادة</string>
+    <string name="import_done_counts">أعضاء الفريق المستوردون: %1$d. الموجودون مسبقاً: %2$d.</string>
+    <string name="import_partial_warning">تعذّر استيراد %1$d من أعضاء الفريق.</string>
+    <string name="import_retry">إعادة محاولة الأعضاء الذين تعذّر استيرادهم</string>
+    <string name="import_continue">متابعة</string>
+    <string name="import_error_permission">غير مسموح لك بهذا الإجراء. مالك العيادة فقط يمكنه إنشاء العيادة.</string>
     <string name="check_again">إعادة التحقق</string>
     <string name="role_label">الدور: %1$s</string>
     <string name="role_owner">مالك</string>
