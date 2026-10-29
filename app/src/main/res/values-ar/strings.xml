@@ -74,6 +74,7 @@
     <string name="import_retry">إعادة محاولة الأعضاء الذين تعذّر استيرادهم</string>
     <string name="import_continue">متابعة</string>
     <string name="import_error_permission">غير مسموح لك بهذا الإجراء. مالك العيادة فقط يمكنه إنشاء العيادة.</string>
+    <string name="import_error_preview">تعذّر قراءة بيانات العيادة القديمة بهذا الحساب. تأكد أنك مسجّل بحساب مالك العيادة.</string>
     <string name="check_again">إعادة التحقق</string>
     <string name="role_label">الدور: %1$s</string>
     <string name="role_owner">مالك</string>

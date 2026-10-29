@@ -74,6 +74,7 @@
     <string name="import_retry">Retry failed members</string>
     <string name="import_continue">Continue</string>
     <string name="import_error_permission">You are not allowed to do this. Only the clinic owner can create the clinic.</string>
+    <string name="import_error_preview">Could not read the old clinic data with this account. Make sure you are signed in with the clinic owner\'s account.</string>
     <string name="check_again">Check again</string>
     <string name="role_label">Role: %1$s</string>
     <string name="role_owner">Owner</string>
