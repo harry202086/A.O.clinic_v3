@@ -24,7 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import com.aoclinic.app.core.ui.theme.AoCaptionStyle
 import com.aoclinic.app.core.ui.theme.AoLabelStyle
 import com.aoclinic.app.core.ui.theme.AoTheme
 
@@ -34,6 +36,7 @@ fun AoTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String? = null,
     isPassword: Boolean = false,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
@@ -62,6 +65,18 @@ fun AoTextField(
             singleLine = singleLine,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                textDirection = TextDirection.Ltr
+            ),
+            placeholder = if (!placeholder.isNullOrEmpty()) {
+                {
+                    Text(
+                        text = placeholder,
+                        style = AoCaptionStyle.copy(textDirection = TextDirection.Ltr),
+                        color = AoTheme.colors.muted.copy(alpha = 0.6f)
+                    )
+                }
+            } else null,
             leadingIcon = leadingIcon,
             trailingIcon = if (isPassword) {
                 {

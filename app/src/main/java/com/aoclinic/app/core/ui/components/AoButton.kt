@@ -1,10 +1,12 @@
 package com.aoclinic.app.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +42,9 @@ fun AoButton(
                 shape = AoTheme.shapes.button,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AoTheme.colors.primary,
-                    contentColor = AoTheme.colors.onPrimary
+                    contentColor = AoTheme.colors.onPrimary,
+                    disabledContainerColor = AoTheme.colors.primary.copy(alpha = 0.40f),
+                    disabledContentColor = AoTheme.colors.onPrimary
                 ),
                 modifier = buttonModifier
             ) {
@@ -51,7 +55,7 @@ fun AoButton(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(text = text, style = Material3Typography().labelLarge)
+                    Text(text = text, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -61,8 +65,13 @@ fun AoButton(
                 onClick = { if (isClickable) onClick() },
                 enabled = enabled,
                 shape = AoTheme.shapes.button,
+                border = BorderStroke(
+                    width = 1.5.dp,
+                    color = if (enabled) AoTheme.colors.outline else AoTheme.colors.outline.copy(alpha = 0.4f)
+                ),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = AoTheme.colors.primary
+                    contentColor = AoTheme.colors.primaryDark,
+                    disabledContentColor = AoTheme.colors.primaryDark.copy(alpha = 0.4f)
                 ),
                 modifier = buttonModifier
             ) {
@@ -73,7 +82,7 @@ fun AoButton(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(text = text, style = Material3Typography().labelLarge)
+                    Text(text = text, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -84,7 +93,8 @@ fun AoButton(
                 enabled = enabled,
                 shape = AoTheme.shapes.button,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = AoTheme.colors.primary
+                    contentColor = AoTheme.colors.primary,
+                    disabledContentColor = AoTheme.colors.primary.copy(alpha = 0.4f)
                 ),
                 modifier = buttonModifier
             ) {
@@ -95,7 +105,7 @@ fun AoButton(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(text = text, style = Material3Typography().labelLarge)
+                    Text(text = text, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -107,7 +117,9 @@ fun AoButton(
                 shape = AoTheme.shapes.button,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AoTheme.colors.dangerButton,
-                    contentColor = AoTheme.colors.onPrimary
+                    contentColor = AoTheme.colors.onPrimary,
+                    disabledContainerColor = AoTheme.colors.dangerButton.copy(alpha = 0.40f),
+                    disabledContentColor = AoTheme.colors.onPrimary
                 ),
                 modifier = buttonModifier
             ) {
@@ -118,12 +130,9 @@ fun AoButton(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(text = text, style = Material3Typography().labelLarge)
+                    Text(text = text, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
     }
 }
-
-@Composable
-private fun Material3Typography() = androidx.compose.material3.MaterialTheme.typography

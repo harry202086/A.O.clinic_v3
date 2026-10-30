@@ -103,4 +103,10 @@
     <string name="use_biometric">Use fingerprint</string>
     <string name="use_pin">Use PIN</string>
     <string name="biometric_title">Unlock AO Clinic</string>
+
+    <!-- Visual Pass Additions -->
+    <string name="app_tagline">Dental clinic management</string>
+    <string name="or_divider">or</string>
+    <string name="no_account_prompt">Don\'t have an account?</string>
+    <string name="have_account_prompt">Already have an account?</string>
 </resources>

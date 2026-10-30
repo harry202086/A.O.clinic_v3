@@ -19,21 +19,27 @@ import com.aoclinic.app.core.ui.theme.AoTheme
 
 @Composable
 fun AoLanguageSwitch(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inHeader: Boolean = false
 ) {
     val currentLocales = AppCompatDelegate.getApplicationLocales()
     val isArabic = currentLocales.get(0)?.language == "ar"
 
+    val trackBg = if (inHeader) Color.White.copy(alpha = 0.16f) else AoTheme.colors.surface2
+    val activeBg = if (inHeader) Color.White else AoTheme.colors.surface
+    val activeTextColor = if (inHeader) Color(0xFF0A5C5B) else AoTheme.colors.primary
+    val inactiveTextColor = if (inHeader) Color.White else AoTheme.colors.muted
+
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(AoTheme.colors.surface2)
+            .background(trackBg)
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Arabic Option
-        val arBg = if (isArabic) AoTheme.colors.surface else Color.Transparent
-        val arText = if (isArabic) AoTheme.colors.primary else AoTheme.colors.muted
+        val arBg = if (isArabic) activeBg else Color.Transparent
+        val arText = if (isArabic) activeTextColor else inactiveTextColor
         Text(
             text = "عربي",
             style = AoLabelStyle,
@@ -46,8 +52,8 @@ fun AoLanguageSwitch(
         )
 
         // English Option
-        val enBg = if (!isArabic) AoTheme.colors.surface else Color.Transparent
-        val enText = if (!isArabic) AoTheme.colors.primary else AoTheme.colors.muted
+        val enBg = if (!isArabic) activeBg else Color.Transparent
+        val enText = if (!isArabic) activeTextColor else inactiveTextColor
         Text(
             text = "EN",
             style = AoLabelStyle,

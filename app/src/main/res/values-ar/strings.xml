@@ -103,4 +103,10 @@
     <string name="use_biometric">استخدم البصمة</string>
     <string name="use_pin">استخدم الرقم السري</string>
     <string name="biometric_title">فتح قفل عيادة AO</string>
+
+    <!-- Visual Pass Additions -->
+    <string name="app_tagline">نظام إدارة عيادات الأسنان</string>
+    <string name="or_divider">أو</string>
+    <string name="no_account_prompt">ليس لديك حساب؟</string>
+    <string name="have_account_prompt">لديك حساب بالفعل؟</string>
 </resources>

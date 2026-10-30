@@ -24,6 +24,7 @@ data class AoColors(
     val danger: Color,
     val dangerContainer: Color,
     val dangerButton: Color,
+    val brandHeader: Color,
     val isDark: Boolean
 )
 
@@ -46,6 +47,7 @@ val LightAoColors = AoColors(
     danger = Color(0xFFB42318),
     dangerContainer = Color(0xFFFDF1EF),
     dangerButton = Color(0xFFC8382B),
+    brandHeader = Color(0xFF0E7C7B),
     isDark = false
 )
 
@@ -68,6 +70,7 @@ val DarkAoColors = AoColors(
     danger = Color(0xFFFF8A80),
     dangerContainer = Color(0xFF3A1A1A),
     dangerButton = Color(0xFFE5584A),
+    brandHeader = Color(0xFF0B5F5E),
     isDark = true
 )
 
