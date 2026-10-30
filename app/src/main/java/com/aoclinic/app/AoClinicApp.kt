@@ -1,6 +1,8 @@
 package com.aoclinic.app
 
 import android.app.Application
+import com.aoclinic.app.core.security.AppLockManager
+import com.aoclinic.app.core.security.PinStore
 import com.aoclinic.app.data.repository.AuthRepositoryImpl
 import com.aoclinic.app.data.repository.ClinicImportRepositoryImpl
 import com.aoclinic.app.data.repository.MembershipRepositoryImpl
@@ -28,6 +30,9 @@ val appModule = module {
     single<AuthRepository> { AuthRepositoryImpl(get(), androidContext()) }
     single<MembershipRepository> { MembershipRepositoryImpl(get()) }
     single<ClinicImportRepository> { ClinicImportRepositoryImpl(get(), get()) }
+
+    single { PinStore(androidContext()) }
+    single { AppLockManager(get()) }
 
     viewModel { SessionViewModel(get(), get()) }
     viewModel { LoginViewModel(get()) }

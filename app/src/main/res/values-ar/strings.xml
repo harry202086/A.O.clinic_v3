@@ -86,4 +86,21 @@
     <string name="device_lock_title">فعّل قفل الشاشة</string>
     <string name="device_lock_body">لحماية بيانات المرضى، يعمل هذا التطبيق فقط على جهاز مفعّل عليه قفل الشاشة (رقم سري أو نمط أو كلمة مرور أو بصمة). فعّله ثم ارجع للتطبيق.</string>
     <string name="open_security_settings">فتح إعدادات الأمان</string>
+
+    <!-- App Lock -->
+    <string name="create_pin_title">إنشاء رقم سري</string>
+    <string name="create_pin_body">اختر رقماً سرياً من 6 أرقام لقفل التطبيق.</string>
+    <string name="confirm_pin">تأكيد الرقم السري</string>
+    <string name="enter_pin">الرقم السري</string>
+    <string name="pin_mismatch">الرقمان غير متطابقين</string>
+    <string name="pin_too_simple">اختر رقماً أقل وضوحاً</string>
+    <string name="enable_biometric">فتح القفل بالبصمة أو الوجه</string>
+    <string name="save_pin">حفظ</string>
+    <string name="unlock_title">أدخل الرقم السري</string>
+    <string name="wrong_pin">رقم سري خاطئ. المحاولات المتبقية قبل تسجيل الخروج: %1$d</string>
+    <string name="locked_wait">محاولات كثيرة. حاول بعد %1$d ثانية.</string>
+    <string name="forgot_pin">نسيت الرقم السري؟ تسجيل الخروج</string>
+    <string name="use_biometric">استخدم البصمة</string>
+    <string name="use_pin">استخدم الرقم السري</string>
+    <string name="biometric_title">فتح قفل عيادة AO</string>
 </resources>

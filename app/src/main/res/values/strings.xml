@@ -86,4 +86,21 @@
     <string name="device_lock_title">Set a screen lock</string>
     <string name="device_lock_body">To protect patient data, this app only works on a phone that has a screen lock (PIN, pattern, password or fingerprint). Set one up, then come back.</string>
     <string name="open_security_settings">Open security settings</string>
+
+    <!-- App Lock -->
+    <string name="create_pin_title">Create a PIN</string>
+    <string name="create_pin_body">Choose a 6-digit PIN to lock the app.</string>
+    <string name="confirm_pin">Confirm PIN</string>
+    <string name="enter_pin">PIN</string>
+    <string name="pin_mismatch">PINs do not match</string>
+    <string name="pin_too_simple">Choose a less obvious PIN</string>
+    <string name="enable_biometric">Unlock with fingerprint / face</string>
+    <string name="save_pin">Save</string>
+    <string name="unlock_title">Enter your PIN</string>
+    <string name="wrong_pin">Wrong PIN. Attempts left before sign-out: %1$d</string>
+    <string name="locked_wait">Too many attempts. Try again in %1$d seconds.</string>
+    <string name="forgot_pin">Forgot PIN? Sign out</string>
+    <string name="use_biometric">Use fingerprint</string>
+    <string name="use_pin">Use PIN</string>
+    <string name="biometric_title">Unlock AO Clinic</string>
 </resources>
