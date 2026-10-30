@@ -2,6 +2,7 @@ package com.aoclinic.app.feature.applock
 
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,15 +28,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.aoclinic.app.R
-import com.aoclinic.app.core.util.findActivity
 import com.aoclinic.app.core.security.PinPolicy
 import com.aoclinic.app.core.security.VerifyResult
+import com.aoclinic.app.core.ui.components.AoMessage
+import com.aoclinic.app.core.ui.components.AoNumPad
+import com.aoclinic.app.core.ui.components.AoPinDots
+import com.aoclinic.app.core.ui.theme.AoTheme
+import com.aoclinic.app.core.ui.theme.AoTitleStyle
+import com.aoclinic.app.core.util.findActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -130,9 +130,27 @@ fun UnlockScreen(
         }
     }
 
+    fun onDigit(digit: String) {
+        if (lockoutSeconds <= 0 && pin.length < PinPolicy.PIN_LENGTH) {
+            errorMessage = null
+            pin += digit
+            if (pin.length == PinPolicy.PIN_LENGTH) {
+                submitPin(pin)
+            }
+        }
+    }
+
+    fun onBackspace() {
+        if (lockoutSeconds <= 0 && pin.isNotEmpty()) {
+            errorMessage = null
+            pin = pin.dropLast(1)
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(AoTheme.colors.background)
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .imePadding()
@@ -142,55 +160,36 @@ fun UnlockScreen(
     ) {
         Text(
             text = stringResource(id = R.string.unlock_title),
-            style = MaterialTheme.typography.headlineMedium
+            style = AoTitleStyle,
+            color = AoTheme.colors.ink
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        OutlinedTextField(
-            value = pin,
-            onValueChange = {
-                if (lockoutSeconds <= 0 && it.length <= PinPolicy.PIN_LENGTH && it.all { char -> char.isDigit() }) {
-                    pin = it
-                    errorMessage = null
-                    if (pin.length == PinPolicy.PIN_LENGTH) {
-                        submitPin(pin)
-                    }
-                }
-            },
-            enabled = lockoutSeconds <= 0,
-            label = { Text(text = stringResource(id = R.string.enter_pin)) },
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+        AoPinDots(
+            filledCount = pin.length,
+            length = PinPolicy.PIN_LENGTH
         )
 
-        if (errorMessage != null) {
-            Spacer(modifier = Modifier.height(12.dp))
+        if (errorMessage != null || lockoutSeconds > 0) {
+            Spacer(modifier = Modifier.height(16.dp))
             val textToDisplay = if (lockoutSeconds > 0) {
                 stringResource(id = R.string.locked_wait, lockoutSeconds)
             } else {
                 errorMessage!!
             }
-            Text(
-                text = textToDisplay,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
+            AoMessage(text = textToDisplay)
         }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        AoNumPad(
+            onDigit = { onDigit(it) },
+            onBackspace = { onBackspace() },
+            onBiometric = if (canUseBiometrics) { { showBiometricPrompt() } } else null
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
-
-        if (canUseBiometrics) {
-            Button(
-                onClick = { showBiometricPrompt() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = stringResource(id = R.string.use_biometric))
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-        }
 
         TextButton(
             onClick = onForgotPin,

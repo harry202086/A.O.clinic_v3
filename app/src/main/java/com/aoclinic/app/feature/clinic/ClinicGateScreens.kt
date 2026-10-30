@@ -1,6 +1,8 @@
 package com.aoclinic.app.feature.clinic
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,12 +11,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,9 +30,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aoclinic.app.R
+import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.components.AoButtonStyle
+import com.aoclinic.app.core.ui.components.AoMessage
+import com.aoclinic.app.core.ui.theme.AoBodyStyle
+import com.aoclinic.app.core.ui.theme.AoTheme
+import com.aoclinic.app.core.ui.theme.AoTitleStyle
 import com.aoclinic.app.domain.model.ImportFailureReason
 import org.koin.androidx.compose.koinViewModel
 
@@ -35,6 +51,7 @@ fun ResolvingClinicScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(AoTheme.colors.background)
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .imePadding()
@@ -42,11 +59,15 @@ fun ResolvingClinicScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        CircularProgressIndicator()
-        Spacer(modifier = Modifier.height(16.dp))
+        CircularProgressIndicator(
+            color = AoTheme.colors.primary,
+            strokeWidth = 3.dp
+        )
+        Spacer(modifier = Modifier.height(24.dp))
         Text(
             text = stringResource(id = R.string.resolving_clinic),
-            style = MaterialTheme.typography.bodyLarge
+            style = AoBodyStyle,
+            color = AoTheme.colors.ink
         )
     }
 }
@@ -58,6 +79,7 @@ fun NoClinicScreen(
     modifier: Modifier = Modifier
 ) {
     ClinicMessageScreen(
+        icon = Icons.Filled.MedicalServices,
         title = stringResource(id = R.string.no_clinic_title),
         body = stringResource(id = R.string.no_clinic_body),
         onRefresh = onRefresh,
@@ -73,6 +95,7 @@ fun WaitingForOwnerScreen(
     modifier: Modifier = Modifier
 ) {
     ClinicMessageScreen(
+        icon = Icons.Filled.HourglassEmpty,
         title = stringResource(id = R.string.waiting_owner_title),
         body = stringResource(id = R.string.waiting_owner_body),
         onRefresh = onRefresh,
@@ -88,6 +111,7 @@ fun SuspendedScreen(
     modifier: Modifier = Modifier
 ) {
     ClinicMessageScreen(
+        icon = Icons.Filled.Block,
         title = stringResource(id = R.string.suspended_title),
         body = stringResource(id = R.string.suspended_body),
         onRefresh = onRefresh,
@@ -113,6 +137,7 @@ fun ImportAvailableScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(AoTheme.colors.background)
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .imePadding()
@@ -120,37 +145,63 @@ fun ImportAvailableScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(AoTheme.colors.tealTint),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.CloudDownload,
+                contentDescription = null,
+                tint = AoTheme.colors.primary,
+                modifier = Modifier.size(36.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         Text(
             text = stringResource(id = R.string.import_available_title),
-            style = MaterialTheme.typography.headlineMedium
+            style = AoTitleStyle,
+            color = AoTheme.colors.ink
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         when (val state = uiState) {
             is ClinicImportUiState.LoadingPreview, ClinicImportUiState.Importing -> {
-                CircularProgressIndicator()
+                CircularProgressIndicator(
+                    color = AoTheme.colors.primary,
+                    strokeWidth = 3.dp
+                )
                 Spacer(modifier = Modifier.height(16.dp))
                 val message = if (state is ClinicImportUiState.Importing) {
                     stringResource(id = R.string.import_in_progress)
                 } else {
                     stringResource(id = R.string.resolving_clinic)
                 }
-                Text(text = message, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = message,
+                    style = AoBodyStyle,
+                    color = AoTheme.colors.muted
+                )
                 Spacer(modifier = Modifier.height(24.dp))
-                OutlinedButton(
+                AoButton(
+                    text = stringResource(id = R.string.sign_out),
                     onClick = onSignOut,
+                    style = AoButtonStyle.Secondary,
                     enabled = state !is ClinicImportUiState.Importing,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(id = R.string.sign_out))
-                }
+                )
             }
 
             is ClinicImportUiState.Preview -> {
                 Text(
                     text = stringResource(id = R.string.import_clinic_name, state.data.clinicName),
-                    style = MaterialTheme.typography.titleMedium
+                    style = AoTitleStyle,
+                    color = AoTheme.colors.ink
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -162,40 +213,41 @@ fun ImportAvailableScreen(
                         state.data.assistants,
                         state.data.suspended
                     ),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = AoBodyStyle,
+                    color = AoTheme.colors.muted
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
                     text = stringResource(id = R.string.import_old_app_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = AoBodyStyle,
+                    color = AoTheme.colors.muted
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Button(
+                AoButton(
+                    text = stringResource(id = R.string.import_create_button),
                     onClick = { viewModel.importClinic(legacyClinicId) },
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(id = R.string.import_create_button))
-                }
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedButton(
+                AoButton(
+                    text = stringResource(id = R.string.sign_out),
                     onClick = onSignOut,
+                    style = AoButtonStyle.Secondary,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(id = R.string.sign_out))
-                }
+                )
             }
 
             is ClinicImportUiState.Done -> {
                 Text(
                     text = stringResource(id = R.string.import_done_title),
-                    style = MaterialTheme.typography.titleLarge
+                    style = AoTitleStyle,
+                    color = AoTheme.colors.ink
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -206,33 +258,30 @@ fun ImportAvailableScreen(
                         state.report.imported,
                         state.report.skippedExisting
                     ),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = AoBodyStyle,
+                    color = AoTheme.colors.muted
                 )
 
                 if (state.report.failed.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(id = R.string.import_partial_warning, state.report.failed.size),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                    Spacer(modifier = Modifier.height(12.dp))
+                    AoMessage(
+                        text = stringResource(id = R.string.import_partial_warning, state.report.failed.size)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(
+                    AoButton(
+                        text = stringResource(id = R.string.import_retry),
                         onClick = { viewModel.importClinic(legacyClinicId) },
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(text = stringResource(id = R.string.import_retry))
-                    }
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                Button(
+                AoButton(
+                    text = stringResource(id = R.string.import_continue),
                     onClick = onContinue,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(id = R.string.import_continue))
-                }
+                )
             }
 
             is ClinicImportUiState.Error -> {
@@ -241,29 +290,24 @@ fun ImportAvailableScreen(
                         stringResource(id = R.string.import_error_permission)
                     else -> stringResource(id = R.string.error_loading_clinic)
                 }
-                Text(
-                    text = errorMsg,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                AoMessage(text = errorMsg)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Button(
+                AoButton(
+                    text = stringResource(id = R.string.check_again),
                     onClick = { viewModel.loadPreview(legacyClinicId) },
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(id = R.string.check_again))
-                }
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedButton(
+                AoButton(
+                    text = stringResource(id = R.string.sign_out),
                     onClick = onSignOut,
+                    style = AoButtonStyle.Secondary,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(id = R.string.sign_out))
-                }
+                )
             }
         }
     }
@@ -276,6 +320,7 @@ fun ClinicErrorScreen(
     modifier: Modifier = Modifier
 ) {
     ClinicMessageScreen(
+        icon = Icons.Filled.Error,
         title = stringResource(id = R.string.error_unknown),
         body = stringResource(id = R.string.error_loading_clinic),
         onRefresh = onRefresh,
@@ -286,6 +331,7 @@ fun ClinicErrorScreen(
 
 @Composable
 private fun ClinicMessageScreen(
+    icon: ImageVector,
     title: String,
     body: String,
     onRefresh: (() -> Unit)?,
@@ -295,6 +341,7 @@ private fun ClinicMessageScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(AoTheme.colors.background)
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .imePadding()
@@ -302,35 +349,53 @@ private fun ClinicMessageScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium
-        )
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(AoTheme.colors.tealTint),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = AoTheme.colors.primary,
+                modifier = Modifier.size(36.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        Text(
+            text = title,
+            style = AoTitleStyle,
+            color = AoTheme.colors.ink
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = body,
+            style = AoBodyStyle,
+            color = AoTheme.colors.muted
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
         if (onRefresh != null) {
-            Button(
+            AoButton(
+                text = stringResource(id = R.string.check_again),
                 onClick = onRefresh,
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = stringResource(id = R.string.check_again))
-            }
+            )
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        OutlinedButton(
+        AoButton(
+            text = stringResource(id = R.string.sign_out),
             onClick = onSignOut,
+            style = AoButtonStyle.Secondary,
             modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(text = stringResource(id = R.string.sign_out))
-        }
+        )
     }
 }
