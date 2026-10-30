@@ -33,6 +33,8 @@ val appModule = module {
 
     single { PinStore(androidContext()) }
     single { AppLockManager(get()) }
+    single { com.aoclinic.app.core.util.NetworkMonitor(androidContext()) }
+    single { com.aoclinic.app.core.ui.theme.ThemePreferences(androidContext()) }
 
     viewModel { SessionViewModel(get(), get()) }
     viewModel { LoginViewModel(get()) }

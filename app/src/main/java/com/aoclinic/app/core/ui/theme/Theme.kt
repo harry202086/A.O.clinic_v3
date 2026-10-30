@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 
+import com.aoclinic.app.core.ui.components.SystemBarIcons
+
 object AoTheme {
     val colors: AoColors
         @Composable
@@ -31,6 +33,7 @@ fun AOClinicTheme(
     content: @Composable () -> Unit
 ) {
     val aoColors = if (darkTheme) DarkAoColors else LightAoColors
+    SystemBarIcons(lightIcons = aoColors.isDark)
 
     val materialColorScheme = if (darkTheme) {
         darkColorScheme(

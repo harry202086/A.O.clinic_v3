@@ -1,6 +1,7 @@
 package com.aoclinic.app.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -12,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aoclinic.app.core.ui.theme.AoTheme
 
@@ -33,6 +35,7 @@ fun AoButton(
 ) {
     val buttonModifier = modifier.height(52.dp)
     val isClickable = enabled && !loading
+    val padding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
 
     when (style) {
         AoButtonStyle.Primary -> {
@@ -40,6 +43,7 @@ fun AoButton(
                 onClick = { if (isClickable) onClick() },
                 enabled = enabled,
                 shape = AoTheme.shapes.button,
+                contentPadding = padding,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AoTheme.colors.primary,
                     contentColor = AoTheme.colors.onPrimary,
@@ -55,7 +59,12 @@ fun AoButton(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(text = text, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -65,6 +74,7 @@ fun AoButton(
                 onClick = { if (isClickable) onClick() },
                 enabled = enabled,
                 shape = AoTheme.shapes.button,
+                contentPadding = padding,
                 border = BorderStroke(
                     width = 1.5.dp,
                     color = if (enabled) AoTheme.colors.outline else AoTheme.colors.outline.copy(alpha = 0.4f)
@@ -82,7 +92,12 @@ fun AoButton(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(text = text, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -92,6 +107,7 @@ fun AoButton(
                 onClick = { if (isClickable) onClick() },
                 enabled = enabled,
                 shape = AoTheme.shapes.button,
+                contentPadding = padding,
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = AoTheme.colors.primary,
                     disabledContentColor = AoTheme.colors.primary.copy(alpha = 0.4f)
@@ -105,7 +121,12 @@ fun AoButton(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(text = text, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -115,6 +136,7 @@ fun AoButton(
                 onClick = { if (isClickable) onClick() },
                 enabled = enabled,
                 shape = AoTheme.shapes.button,
+                contentPadding = padding,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AoTheme.colors.dangerButton,
                     contentColor = AoTheme.colors.onPrimary,
@@ -130,7 +152,12 @@ fun AoButton(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(text = text, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
