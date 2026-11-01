@@ -59,6 +59,7 @@ fun HomeDashboard(
     member: ClinicMember,
     effectiveRole: ClinicRole,
     onShowComingSoon: () -> Unit,
+    onNavigateToAddPatient: () -> Unit = onShowComingSoon,
     modifier: Modifier = Modifier,
     networkMonitor: NetworkMonitor = koinInject()
 ) {
@@ -86,7 +87,10 @@ fun HomeDashboard(
             when (effectiveRole) {
                 ClinicRole.OWNER -> OwnerDashboard(onShowComingSoon = onShowComingSoon)
                 ClinicRole.DOCTOR -> DoctorDashboard(onShowComingSoon = onShowComingSoon)
-                ClinicRole.ASSISTANT -> AssistantDashboard(onShowComingSoon = onShowComingSoon)
+                ClinicRole.ASSISTANT -> AssistantDashboard(
+                    onShowComingSoon = onShowComingSoon,
+                    onNavigateToAddPatient = onNavigateToAddPatient
+                )
             }
         }
     }
@@ -395,7 +399,8 @@ fun DoctorDashboard(
 @Composable
 fun AssistantDashboard(
     onShowComingSoon: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToAddPatient: () -> Unit = onShowComingSoon
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -521,7 +526,7 @@ fun AssistantDashboard(
         ) {
             AoButton(
                 text = stringResource(R.string.new_patient),
-                onClick = onShowComingSoon,
+                onClick = onNavigateToAddPatient,
                 style = AoButtonStyle.Primary,
                 modifier = Modifier.weight(1f)
             )

@@ -25,6 +25,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,14 +36,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.aoclinic.app.BuildConfig
 import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoBottomBar
@@ -50,16 +54,19 @@ import com.aoclinic.app.core.ui.components.BottomBarItem
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.repository.PatientRepository
 import com.aoclinic.app.feature.auth.SessionViewModel
 import com.aoclinic.app.feature.home.HomeDashboard
 import com.aoclinic.app.feature.more.MoreScreen
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 @Composable
 fun AppShell(
     member: ClinicMember,
     sessionViewModel: SessionViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    patientRepository: PatientRepository = koinInject()
 ) {
     var debugRoleOverride by remember { mutableStateOf<ClinicRole?>(null) }
     val effectiveRole = if (BuildConfig.DEBUG) (debugRoleOverride ?: member.role) else member.role
@@ -70,7 +77,15 @@ fun AppShell(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val comingSoonToastMessage = stringResource(id = R.string.coming_soon_toast)
+
+    DisposableEffect(member.clinicId) {
+        patientRepository.startObservingPatients(member.clinicId)
+        onDispose {
+            patientRepository.stopObservingPatients()
+        }
+    }
 
     val onShowComingSoon: () -> Unit = {
         scope.launch {
@@ -102,7 +117,7 @@ fun AppShell(
     }
 
     LaunchedEffect(effectiveRole) {
-        if (tabs.none { it.route == currentRoute }) {
+        if (tabs.none { it.route == currentRoute } && !currentRoute.startsWith("add_patient")) {
             navController.navigate("home") {
                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
@@ -140,7 +155,36 @@ fun AppShell(
                         HomeDashboard(
                             member = member,
                             effectiveRole = effectiveRole,
-                            onShowComingSoon = onShowComingSoon
+                            onShowComingSoon = onShowComingSoon,
+                            onNavigateToAddPatient = { navController.navigate("add_patient") }
+                        )
+                    }
+                    composable(
+                        route = "add_patient?query={query}",
+                        arguments = listOf(
+                            navArgument("query") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val initialQuery = backStackEntry.arguments?.getString("query")
+                        com.aoclinic.app.feature.patients.AddPatientScreen(
+                            member = member,
+                            initialQuery = initialQuery,
+                            onNavigateBack = { navController.popBackStack() },
+                            onPatientSaved = { addResult ->
+                                scope.launch {
+                                    val msg = if (addResult.codePending) {
+                                        context.getString(R.string.patient_saved_pending)
+                                    } else {
+                                        context.getString(R.string.patient_saved_code, addResult.patient.fileCode ?: "")
+                                    }
+                                    snackbarHostState.showSnackbar(msg)
+                                }
+                                navController.popBackStack()
+                            }
                         )
                     }
                     composable("appointments") {
@@ -150,10 +194,28 @@ fun AppShell(
                         ComingSoonScreen(icon = Icons.Default.CalendarMonth)
                     }
                     composable("patients") {
-                        ComingSoonScreen(icon = Icons.Default.People)
+                        com.aoclinic.app.feature.patients.PatientListScreen(
+                            member = member,
+                            onNavigateToAddPatient = { query ->
+                                val route = if (!query.isNullOrBlank()) "add_patient?query=$query" else "add_patient"
+                                navController.navigate(route)
+                            },
+                            onPatientClick = { _ ->
+                                onShowComingSoon()
+                            }
+                        )
                     }
                     composable("my_patients") {
-                        ComingSoonScreen(icon = Icons.Default.People)
+                        com.aoclinic.app.feature.patients.PatientListScreen(
+                            member = member,
+                            onNavigateToAddPatient = { query ->
+                                val route = if (!query.isNullOrBlank()) "add_patient?query=$query" else "add_patient"
+                                navController.navigate(route)
+                            },
+                            onPatientClick = { _ ->
+                                onShowComingSoon()
+                            }
+                        )
                     }
                     composable("accounts") {
                         ComingSoonScreen(icon = Icons.Default.AccountBalanceWallet)
@@ -177,19 +239,22 @@ fun AppShell(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            AoBottomBar(
-                items = tabs,
-                currentRoute = currentRoute,
-                onItemSelected = { selectedTab ->
-                    if (currentRoute != selectedTab.route) {
-                        navController.navigate(selectedTab.route) {
-                            popUpTo(navController.graph.startDestinationId) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+            val isSubRoute = currentRoute.startsWith("add_patient")
+            if (!isSubRoute) {
+                AoBottomBar(
+                    items = tabs,
+                    currentRoute = currentRoute,
+                    onItemSelected = { selectedTab ->
+                        if (currentRoute != selectedTab.route) {
+                            navController.navigate(selectedTab.route) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     }
-                }
-            )
+                )
+            }
         }
     }
 }
