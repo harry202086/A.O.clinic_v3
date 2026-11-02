@@ -3,9 +3,12 @@ package com.aoclinic.app.feature.patients
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aoclinic.app.core.util.ArabicNormalizer
+import com.aoclinic.app.domain.model.FamilyLink
+import com.aoclinic.app.domain.model.FamilyRole
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PhoneOwner
+import com.aoclinic.app.domain.model.inverseRole
 import com.aoclinic.app.domain.repository.DuplicateCheckResult
 import com.aoclinic.app.domain.repository.PatientAddResult
 import com.aoclinic.app.domain.repository.PatientRepository
@@ -31,6 +34,9 @@ data class AddPatientUiState(
     val source: String = "",
     val notes: String = "",
     val duplicateWarning: DuplicateCheckResult = DuplicateCheckResult.None,
+    val dismissedCandidateIds: Set<String> = emptySet(),
+    val pendingFamilyLink: FamilyLink? = null,
+    val linkedCandidateName: String? = null,
     val isSaving: Boolean = false,
     val savedResult: PatientAddResult? = null,
     val errorResId: Int? = null
@@ -82,6 +88,7 @@ class AddPatientViewModel(
 
     fun onGenderChange(gender: PatientGender) {
         _uiState.update { it.copy(gender = gender) }
+        updateChildPreselection()
     }
 
     fun onAgeYearsChange(age: String) {
@@ -95,6 +102,7 @@ class AddPatientViewModel(
                 ageMonthsText = if (showMonths) it.ageMonthsText else ""
             )
         }
+        updateChildPreselection()
     }
 
     fun onAgeMonthsChange(months: String) {
@@ -103,7 +111,27 @@ class AddPatientViewModel(
     }
 
     fun onPhoneChange(phone: String) {
-        _uiState.update { it.copy(phone = phone) }
+        val current = _uiState.value
+        val normalizedNew = ArabicNormalizer.normalizePhone(phone)
+        val linkedCandidate = current.pendingFamilyLink?.let { link ->
+            patientRepository.patientsCache.value.firstOrNull { it.id == link.candidateId }
+        }
+        val shouldClearLink = if (linkedCandidate != null) {
+            val candidatePhone = ArabicNormalizer.normalizePhone(linkedCandidate.phone)
+            normalizedNew != candidatePhone
+        } else false
+
+        _uiState.update {
+            if (shouldClearLink) {
+                it.copy(
+                    phone = phone,
+                    pendingFamilyLink = null,
+                    linkedCandidateName = null
+                )
+            } else {
+                it.copy(phone = phone)
+            }
+        }
         runDuplicateCheck()
     }
 
@@ -113,6 +141,77 @@ class AddPatientViewModel(
                 phoneOwner = owner,
                 hasUserChangedPhoneOwner = if (fromUserAction) true else it.hasUserChangedPhoneOwner
             )
+        }
+    }
+
+    fun dismissCandidate(candidateId: String) {
+        _uiState.update {
+            val updatedDismissed = it.dismissedCandidateIds + candidateId
+            val updatedLink = if (it.pendingFamilyLink?.candidateId == candidateId) null else it.pendingFamilyLink
+            val updatedName = if (it.pendingFamilyLink?.candidateId == candidateId) null else it.linkedCandidateName
+            it.copy(
+                dismissedCandidateIds = updatedDismissed,
+                pendingFamilyLink = updatedLink,
+                linkedCandidateName = updatedName
+            )
+        }
+        runDuplicateCheck()
+    }
+
+    fun onFamilyRoleSelected(candidate: Patient, role: FamilyRole) {
+        val familyIdToUse = if (!candidate.familyId.isNullOrBlank()) {
+            candidate.familyId
+        } else {
+            "FAM_" + System.currentTimeMillis() + "_" + (1000..9999).random()
+        }
+
+        val candidateRoleToStore = if (candidate.familyId.isNullOrBlank()) {
+            inverseRole(role, candidate.gender)
+        } else null
+
+        val link = FamilyLink(
+            candidateId = candidate.id,
+            familyId = familyIdToUse,
+            newPatientRole = role,
+            candidateRoleToStore = candidateRoleToStore
+        )
+
+        _uiState.update {
+            var newState = it.copy(
+                pendingFamilyLink = link,
+                linkedCandidateName = candidate.fullName
+            )
+
+            val age = newState.ageYears
+            if (age != null && age < 12 && !newState.hasUserChangedPhoneOwner && newState.phoneOwner == PhoneOwner.PATIENT) {
+                val owner = if (candidate.gender == PatientGender.MALE) PhoneOwner.FATHER else PhoneOwner.MOTHER
+                newState = newState.copy(phoneOwner = owner)
+            }
+
+            newState
+        }
+    }
+
+    fun clearFamilyLink() {
+        _uiState.update {
+            it.copy(
+                pendingFamilyLink = null,
+                linkedCandidateName = null
+            )
+        }
+    }
+
+    private fun updateChildPreselection() {
+        val current = _uiState.value
+        val age = current.ageYears
+        val link = current.pendingFamilyLink ?: return
+        val candidate = patientRepository.patientsCache.value.firstOrNull { it.id == link.candidateId } ?: return
+
+        if (age != null && age < 12) {
+            val defaultRole = if (current.gender == PatientGender.MALE) FamilyRole.SON else FamilyRole.DAUGHTER
+            if (link.newPatientRole != defaultRole) {
+                onFamilyRoleSelected(candidate, defaultRole)
+            }
         }
     }
 
@@ -148,7 +247,8 @@ class AddPatientViewModel(
         val result = patientRepository.checkDuplicate(
             phone = phone,
             fullName = name,
-            excludePatientId = current.savedResult?.patient?.id
+            excludePatientId = current.savedResult?.patient?.id,
+            dismissedIds = current.dismissedCandidateIds
         )
         _uiState.update { it.copy(duplicateWarning = result) }
     }
@@ -203,7 +303,12 @@ class AddPatientViewModel(
             notes = state.notes.takeIf { it.isNotBlank() }
         )
 
-        val addResult = patientRepository.addPatient(clinicId, patientToSave, createdByUid)
+        val addResult = patientRepository.addPatient(
+            clinicId = clinicId,
+            patient = patientToSave,
+            createdByUid = createdByUid,
+            familyLink = state.pendingFamilyLink
+        )
         _uiState.update {
             it.copy(
                 isSaving = false,

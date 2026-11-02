@@ -8,6 +8,9 @@ import com.aoclinic.app.domain.security.SessionCleaner
 import com.aoclinic.app.domain.security.SignOutReason
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -18,7 +21,12 @@ class SessionCleanerImpl(
     private val appRestarter: AppRestarter
 ) : SessionCleaner {
 
+    private val _isSigningOut = MutableStateFlow(false)
+    override val isSigningOut: StateFlow<Boolean> = _isSigningOut.asStateFlow()
+
     override suspend fun signOutAndWipe(reason: SignOutReason, force: Boolean): CleanerResult = withContext(Dispatchers.IO) {
+        _isSigningOut.value = true
+
         if (reason == SignOutReason.Explicit && !force) {
             val pendingTask = FirebaseFirestore.getInstance().waitForPendingWrites()
             val completed = withTimeoutOrNull(8000L) {
@@ -30,6 +38,7 @@ class SessionCleanerImpl(
                 }
             }
             if (completed != true) {
+                _isSigningOut.value = false
                 return@withContext CleanerResult.NeedsConfirmation
             }
         } else {
@@ -43,15 +52,20 @@ class SessionCleanerImpl(
             }
         }
 
-        val prefs = context.getSharedPreferences("aoclinic_wipe", Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("pending", true).commit()
+        try {
+            val prefs = context.getSharedPreferences("aoclinic_wipe", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("pending", true).commit()
 
-        authRepository.signOut()
+            authRepository.signOut()
 
-        withContext(Dispatchers.Main) {
-            appRestarter.restartApp()
+            withContext(Dispatchers.Main) {
+                appRestarter.restartApp()
+            }
+
+            CleanerResult.Done
+        } catch (e: Exception) {
+            _isSigningOut.value = false
+            CleanerResult.Done
         }
-
-        CleanerResult.Done
     }
 }

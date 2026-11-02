@@ -20,6 +20,42 @@ enum class PatientStatus {
     ARCHIVED
 }
 
+enum class FamilyRole {
+    FATHER,
+    MOTHER,
+    SON,
+    DAUGHTER,
+    HUSBAND,
+    WIFE,
+    BROTHER,
+    SISTER,
+    OTHER
+}
+
+data class FamilyLink(
+    val candidateId: String,
+    val familyId: String,
+    val newPatientRole: FamilyRole,
+    val candidateRoleToStore: FamilyRole?
+)
+
+fun inverseRole(newPatientRole: FamilyRole, candidateGender: PatientGender): FamilyRole {
+    return when (newPatientRole) {
+        FamilyRole.SON, FamilyRole.DAUGHTER -> {
+            if (candidateGender == PatientGender.MALE) FamilyRole.FATHER else FamilyRole.MOTHER
+        }
+        FamilyRole.FATHER, FamilyRole.MOTHER -> {
+            if (candidateGender == PatientGender.MALE) FamilyRole.SON else FamilyRole.DAUGHTER
+        }
+        FamilyRole.HUSBAND -> FamilyRole.WIFE
+        FamilyRole.WIFE -> FamilyRole.HUSBAND
+        FamilyRole.BROTHER, FamilyRole.SISTER -> {
+            if (candidateGender == PatientGender.MALE) FamilyRole.BROTHER else FamilyRole.SISTER
+        }
+        FamilyRole.OTHER -> FamilyRole.OTHER
+    }
+}
+
 enum class PatientAvatarType {
     MAN,
     WOMAN,

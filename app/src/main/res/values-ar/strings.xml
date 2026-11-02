@@ -287,4 +287,11 @@
     <string name="sign_out_anyway">تسجيل الخروج رغم ذلك</string>
     <string name="stay_signed_in">البقاء في الحساب</string>
     <string name="signing_out">جارٍ تسجيل الخروج…</string>
+
+    <!-- Task 2 Duplicate & Family Link Additions -->
+    <string name="dup_open_file">فتح الملف</string>
+    <string name="dup_family_member">فرد من العيلة</string>
+    <string name="dup_different_person">شخص مختلف</string>
+    <string name="dup_relation_question">ما صلة المريض الجديد بـ %1$s؟</string>
+    <string name="dup_family_linked">سيُربط كـ %1$s لـ %2$s</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.aoclinic.app.domain.security
 
+import kotlinx.coroutines.flow.StateFlow
+
 enum class SignOutReason {
     Explicit,
     PinFailed,
@@ -13,5 +15,6 @@ enum class CleanerResult {
 }
 
 interface SessionCleaner {
+    val isSigningOut: StateFlow<Boolean>
     suspend fun signOutAndWipe(reason: SignOutReason, force: Boolean = false): CleanerResult
 }

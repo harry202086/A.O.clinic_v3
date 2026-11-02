@@ -287,4 +287,11 @@
     <string name="sign_out_anyway">Sign out anyway</string>
     <string name="stay_signed_in">Stay signed in</string>
     <string name="signing_out">Signing out…</string>
+
+    <!-- Task 2 Duplicate & Family Link Additions -->
+    <string name="dup_open_file">Open file</string>
+    <string name="dup_family_member">Family member</string>
+    <string name="dup_different_person">Different person</string>
+    <string name="dup_relation_question">What is the new patient to %1$s?</string>
+    <string name="dup_family_linked">Linked as %1$s of %2$s</string>
 </resources>

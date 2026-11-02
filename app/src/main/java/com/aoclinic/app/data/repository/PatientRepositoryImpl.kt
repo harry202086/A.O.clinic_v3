@@ -2,6 +2,7 @@ package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.core.util.ArabicNormalizer
 import com.aoclinic.app.core.util.NetworkMonitor
+import com.aoclinic.app.domain.model.FamilyLink
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PatientStatus
@@ -78,7 +79,8 @@ class PatientRepositoryImpl(
     override fun addPatient(
         clinicId: String,
         patient: Patient,
-        createdByUid: String
+        createdByUid: String,
+        familyLink: FamilyLink?
     ): PatientAddResult {
         val clinicRef = firestore.collection("clinics_v3").document(clinicId)
         val patientsCol = clinicRef.collection("patients")
@@ -92,10 +94,18 @@ class PatientRepositoryImpl(
 
         val now = System.currentTimeMillis()
 
+        val finalFamilyId = familyLink?.familyId ?: patient.familyId
+        val finalFamilyRole = familyLink?.newPatientRole?.name ?: patient.familyRole
+
+        val patientToCreate = patient.copy(
+            familyId = finalFamilyId,
+            familyRole = finalFamilyRole
+        )
+
         val patientData = buildPatientMap(
             patientId = patientId,
             clinicId = clinicId,
-            patient = patient,
+            patient = patientToCreate,
             normalizedName = normalizedName,
             normalizedPhone = normalizedPhone,
             normalizedPhone2 = normalizedPhone2,
@@ -104,8 +114,21 @@ class PatientRepositoryImpl(
             now = now
         )
 
-        val writeTask = patientDocRef.set(patientData)
-        writeTask.addOnFailureListener { err ->
+        val batch = firestore.batch()
+        batch.set(patientDocRef, patientData)
+
+        if (familyLink != null && familyLink.candidateRoleToStore != null) {
+            val candidateDocRef = patientsCol.document(familyLink.candidateId)
+            val candidateUpdates = mapOf<String, Any?>(
+                "familyId" to familyLink.familyId,
+                "familyRole" to familyLink.candidateRoleToStore.name,
+                "updatedAt" to now
+            )
+            batch.update(candidateDocRef, candidateUpdates)
+        }
+
+        val batchTask = batch.commit()
+        batchTask.addOnFailureListener { err ->
             val reason = extractErrorReason(err)
             _syncEvents.tryEmit(PatientSyncEvent.Rejected(patient.fullName.trim(), reason))
         }
@@ -113,7 +136,7 @@ class PatientRepositoryImpl(
         val createdPatient = buildPatientModel(
             patientId = patientId,
             clinicId = clinicId,
-            patient = patient,
+            patient = patientToCreate,
             normalizedName = normalizedName,
             normalizedPhone = normalizedPhone,
             normalizedPhone2 = normalizedPhone2,
@@ -123,6 +146,18 @@ class PatientRepositoryImpl(
         )
 
         _patientsCache.value = listOf(createdPatient) + _patientsCache.value.filter { it.id != createdPatient.id }
+
+        if (familyLink != null && familyLink.candidateRoleToStore != null) {
+            _patientsCache.value = _patientsCache.value.map { cached ->
+                if (cached.id == familyLink.candidateId) {
+                    cached.copy(
+                        familyId = familyLink.familyId,
+                        familyRole = familyLink.candidateRoleToStore.name,
+                        updatedAt = now
+                    )
+                } else cached
+            }
+        }
 
         return PatientAddResult(createdPatient, codePending = true)
     }
@@ -336,14 +371,15 @@ class PatientRepositoryImpl(
     override fun checkDuplicate(
         phone: String,
         fullName: String,
-        excludePatientId: String?
+        excludePatientId: String?,
+        dismissedIds: Set<String>
     ): DuplicateCheckResult {
         if (!_isCacheLoaded.value) {
             return DuplicateCheckResult.Checking
         }
 
         val cache = _patientsCache.value.filter { p ->
-            p.id.isNotBlank() && p.id != excludePatientId
+            p.id.isNotBlank() && p.id != excludePatientId && p.id !in dismissedIds
         }
 
         val normalizedPhone = ArabicNormalizer.normalizePhone(phone)

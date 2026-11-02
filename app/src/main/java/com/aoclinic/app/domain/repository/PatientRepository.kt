@@ -1,5 +1,6 @@
 package com.aoclinic.app.domain.repository
 
+import com.aoclinic.app.domain.model.FamilyLink
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PhoneOwner
@@ -48,10 +49,22 @@ interface PatientRepository {
     fun startObservingPatients(clinicId: String)
     fun stopObservingPatients()
 
-    fun addPatient(clinicId: String, patient: Patient, createdByUid: String): PatientAddResult
+    fun addPatient(
+        clinicId: String,
+        patient: Patient,
+        createdByUid: String,
+        familyLink: FamilyLink? = null
+    ): PatientAddResult
+
     fun updatePatient(clinicId: String, patientId: String, edit: PatientEdit)
     fun setArchived(clinicId: String, patientId: String, archived: Boolean)
     fun observePatient(patientId: String): Flow<Patient?>
-    fun checkDuplicate(phone: String, fullName: String, excludePatientId: String? = null): DuplicateCheckResult
+    fun checkDuplicate(
+        phone: String,
+        fullName: String,
+        excludePatientId: String? = null,
+        dismissedIds: Set<String> = emptySet()
+    ): DuplicateCheckResult
+
     suspend fun getPatient(clinicId: String, patientId: String): Patient?
 }

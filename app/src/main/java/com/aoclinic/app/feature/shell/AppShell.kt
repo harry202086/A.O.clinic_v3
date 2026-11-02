@@ -199,6 +199,10 @@ fun AppShell(
                             member = member,
                             initialQuery = initialQuery,
                             onNavigateBack = { navController.popBackStack() },
+                            onNavigateToPatientCenter = { patientId ->
+                                navController.popBackStack()
+                                navController.navigate("patient/$patientId")
+                            },
                             onPatientSaved = { addResult ->
                                 val savedId = addResult.patient.id
                                 scope.launch {
