@@ -1,5 +1,7 @@
 package com.aoclinic.app.domain.model
 
+const val CHILD_CUTOFF_AGE_YEARS = 12
+
 enum class PatientGender {
     MALE,
     FEMALE
@@ -25,7 +27,7 @@ enum class PatientAvatarType {
     GIRL;
 
     companion object {
-        fun resolve(gender: PatientGender, ageYears: Int, childCutoffAge: Int = 12): PatientAvatarType {
+        fun resolve(gender: PatientGender, ageYears: Int, childCutoffAge: Int = CHILD_CUTOFF_AGE_YEARS): PatientAvatarType {
             return when {
                 ageYears < childCutoffAge && gender == PatientGender.MALE -> BOY
                 ageYears < childCutoffAge && gender == PatientGender.FEMALE -> GIRL
@@ -66,4 +68,19 @@ data class Patient(
     val updatedAt: Long = System.currentTimeMillis(),
     val legacyId: String? = null,
     val schemaVersion: Int = 3
-)
+) {
+    fun currentAgeYears(nowMillis: Long = System.currentTimeMillis()): Int {
+        val diffMs = (nowMillis - ageAsOf).coerceAtLeast(0L)
+        val yearInMs = 365.25 * 24 * 60 * 60 * 1000L
+        val additionalYears = (diffMs / yearInMs).toInt()
+        return (ageYears + additionalYears).coerceAtLeast(ageYears)
+    }
+
+    fun shouldShowAgeMonths(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        if (ageMonths == null) return false
+        if (ageYears >= 3) return false
+        val registrationAgeMs = (nowMillis - createdAt).coerceAtLeast(0L)
+        val oneYearMs = (365.25 * 24 * 60 * 60 * 1000L).toLong()
+        return registrationAgeMs < oneYearMs
+    }
+}

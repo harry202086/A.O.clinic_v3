@@ -51,6 +51,7 @@ val appModule = module {
     viewModel { ClinicImportViewModel(get()) }
     viewModel { AddPatientViewModel(get()) }
     viewModel { PatientListViewModel(get()) }
+    viewModel { com.aoclinic.app.feature.patients.PatientCenterViewModel(get()) }
 }
 
 class AoClinicApp : Application() {

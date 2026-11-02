@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,16 +35,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,8 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,7 +122,7 @@ fun PatientListScreen(
                 },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Search,
+                        painter = painterResource(id = android.R.drawable.ic_menu_search),
                         contentDescription = null,
                         tint = AoTheme.colors.muted
                     )
@@ -363,7 +359,12 @@ private fun PatientRowItem(
     } else {
         stringResource(R.string.patient_gender_female)
     }
-    val ageStr = "${patient.ageYears} ${stringResource(R.string.patient_age_years_placeholder)}"
+    val currentAge = patient.currentAgeYears()
+    val ageStr = if (patient.shouldShowAgeMonths()) {
+        stringResource(R.string.age_years_months_text, currentAge, patient.ageMonths ?: 0)
+    } else {
+        stringResource(R.string.age_years_text, currentAge)
+    }
 
     AoCard(modifier = modifier.fillMaxWidth()) {
         Box(
@@ -382,7 +383,7 @@ private fun PatientRowItem(
                 // Avatar with shape + color
                 PatientAvatar(
                     gender = patient.gender,
-                    ageYears = patient.ageYears,
+                    ageYears = currentAge,
                     size = 52.dp
                 )
 
@@ -452,7 +453,8 @@ private fun PatientRowItem(
                     onClick = {
                         showContextMenu = false
                         val cleanPhone = patient.phone.replace("+", "").replace(" ", "")
-                        val whatsappUrl = "https://wa.me/2$cleanPhone"
+                        val formattedPhone = if (cleanPhone.startsWith("0")) "2" + cleanPhone else if (cleanPhone.startsWith("20")) cleanPhone else "20$cleanPhone"
+                        val whatsappUrl = "https://wa.me/$formattedPhone"
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
                         context.startActivity(intent)
                     }
@@ -483,7 +485,7 @@ private fun EmptyPatientsView(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Search,
+                painter = painterResource(id = android.R.drawable.ic_menu_search),
                 contentDescription = null,
                 tint = AoTheme.colors.primary,
                 modifier = Modifier.size(36.dp)

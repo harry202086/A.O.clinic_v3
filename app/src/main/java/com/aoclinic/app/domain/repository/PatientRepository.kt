@@ -1,12 +1,29 @@
 package com.aoclinic.app.domain.repository
 
 import com.aoclinic.app.domain.model.Patient
+import com.aoclinic.app.domain.model.PatientGender
+import com.aoclinic.app.domain.model.PhoneOwner
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 data class PatientAddResult(
     val patient: Patient,
     val codePending: Boolean
+)
+
+data class PatientEdit(
+    val fullName: String,
+    val gender: PatientGender,
+    val ageYears: Int,
+    val ageMonths: Int? = null,
+    val phone: String,
+    val phoneOwner: PhoneOwner = PhoneOwner.PATIENT,
+    val phone2: String? = null,
+    val address: String,
+    val source: String? = null,
+    val assignedDoctorId: String? = null,
+    val notes: String? = null
 )
 
 sealed class PatientSyncEvent {
@@ -32,6 +49,9 @@ interface PatientRepository {
     fun stopObservingPatients()
 
     fun addPatient(clinicId: String, patient: Patient, createdByUid: String): PatientAddResult
+    fun updatePatient(clinicId: String, patientId: String, edit: PatientEdit)
+    fun setArchived(clinicId: String, patientId: String, archived: Boolean)
+    fun observePatient(patientId: String): Flow<Patient?>
     fun checkDuplicate(phone: String, fullName: String, excludePatientId: String? = null): DuplicateCheckResult
     suspend fun getPatient(clinicId: String, patientId: String): Patient?
 }

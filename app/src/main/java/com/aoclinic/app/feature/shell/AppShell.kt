@@ -21,8 +21,10 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -129,7 +131,7 @@ fun AppShell(
     }
 
     LaunchedEffect(effectiveRole) {
-        if (tabs.none { it.route == currentRoute } && !currentRoute.startsWith("add_patient")) {
+        if (tabs.none { it.route == currentRoute } && !currentRoute.startsWith("add_patient") && !currentRoute.startsWith("patient/")) {
             navController.navigate("home") {
                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
@@ -186,12 +188,40 @@ fun AppShell(
                             member = member,
                             initialQuery = initialQuery,
                             onNavigateBack = { navController.popBackStack() },
-                            onPatientSaved = { _ ->
+                            onPatientSaved = { addResult ->
+                                val savedId = addResult.patient.id
                                 scope.launch {
-                                    val msg = context.getString(R.string.patient_saved)
-                                    snackbarHostState.showSnackbar(msg)
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = context.getString(R.string.patient_saved),
+                                        actionLabel = context.getString(R.string.patient_view),
+                                        duration = SnackbarDuration.Short
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        navController.navigate("patient/$savedId")
+                                    }
                                 }
                                 navController.popBackStack()
+                            }
+                        )
+                    }
+                    composable(
+                        route = "patient/{patientId}",
+                        arguments = listOf(
+                            navArgument("patientId") { type = NavType.StringType }
+                        )
+                    ) { backStackEntry ->
+                        val patientId = backStackEntry.arguments?.getString("patientId") ?: ""
+                        com.aoclinic.app.feature.patients.PatientCenterScreen(
+                            patientId = patientId,
+                            member = member,
+                            effectiveRole = effectiveRole,
+                            onNavigateBack = { navController.popBackStack() },
+                            onNavigateToPatient = { nextId -> navController.navigate("patient/$nextId") },
+                            onShowComingSoon = onShowComingSoon,
+                            onShowSnackbarMessage = { msg ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(msg)
+                                }
                             }
                         )
                     }
@@ -208,8 +238,8 @@ fun AppShell(
                                 val route = if (!query.isNullOrBlank()) "add_patient?query=$query" else "add_patient"
                                 navController.navigate(route)
                             },
-                            onPatientClick = { _ ->
-                                onShowComingSoon()
+                            onPatientClick = { patient ->
+                                navController.navigate("patient/${patient.id}")
                             }
                         )
                     }
@@ -220,8 +250,8 @@ fun AppShell(
                                 val route = if (!query.isNullOrBlank()) "add_patient?query=$query" else "add_patient"
                                 navController.navigate(route)
                             },
-                            onPatientClick = { _ ->
-                                onShowComingSoon()
+                            onPatientClick = { patient ->
+                                navController.navigate("patient/${patient.id}")
                             }
                         )
                     }
@@ -247,7 +277,7 @@ fun AppShell(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            val isSubRoute = currentRoute.startsWith("add_patient")
+            val isSubRoute = currentRoute.startsWith("add_patient") || currentRoute.startsWith("patient/")
             if (!isSubRoute) {
                 AoBottomBar(
                     items = tabs,

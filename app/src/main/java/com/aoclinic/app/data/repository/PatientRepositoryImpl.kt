@@ -8,18 +8,21 @@ import com.aoclinic.app.domain.model.PatientStatus
 import com.aoclinic.app.domain.model.PhoneOwner
 import com.aoclinic.app.domain.repository.DuplicateCheckResult
 import com.aoclinic.app.domain.repository.PatientAddResult
+import com.aoclinic.app.domain.repository.PatientEdit
 import com.aoclinic.app.domain.repository.PatientRepository
 import com.aoclinic.app.domain.repository.PatientSyncEvent
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 
 class PatientRepositoryImpl(
@@ -117,7 +120,116 @@ class PatientRepositoryImpl(
             now = now
         )
 
+        _patientsCache.value = listOf(createdPatient) + _patientsCache.value.filter { it.id != createdPatient.id }
+
         return PatientAddResult(createdPatient, codePending = true)
+    }
+
+    override fun updatePatient(
+        clinicId: String,
+        patientId: String,
+        edit: PatientEdit
+    ) {
+        val clinicRef = firestore.collection("clinics_v3").document(clinicId)
+        val patientDocRef = clinicRef.collection("patients").document(patientId)
+
+        val existing = _patientsCache.value.firstOrNull { it.id == patientId }
+        val now = System.currentTimeMillis()
+
+        val ageChanged = existing == null || existing.ageYears != edit.ageYears || existing.ageMonths != edit.ageMonths
+        val newAgeAsOf = if (ageChanged) now else existing.ageAsOf
+
+        val normalizedName = ArabicNormalizer.normalize(edit.fullName)
+        val normalizedPhone = ArabicNormalizer.normalizePhone(edit.phone)
+        val normalizedPhone2 = edit.phone2?.takeIf { it.isNotBlank() }?.let { ArabicNormalizer.normalizePhone(it) }
+
+        val updates = hashMapOf<String, Any?>(
+            "fullName" to edit.fullName.trim(),
+            "nameSearch" to normalizedName,
+            "gender" to edit.gender.name,
+            "ageYears" to edit.ageYears,
+            "ageMonths" to edit.ageMonths,
+            "ageAsOf" to newAgeAsOf,
+            "phone" to normalizedPhone,
+            "phoneOwner" to edit.phoneOwner.name,
+            "phone2" to normalizedPhone2,
+            "address" to edit.address.trim(),
+            "source" to edit.source?.trim()?.takeIf { it.isNotBlank() },
+            "assignedDoctorId" to edit.assignedDoctorId,
+            "notes" to edit.notes?.trim()?.takeIf { it.isNotBlank() },
+            "updatedAt" to now
+        )
+
+        val updateTask = patientDocRef.update(updates)
+        updateTask.addOnFailureListener { _ ->
+            _syncEvents.tryEmit(PatientSyncEvent.Rejected(edit.fullName.trim()))
+        }
+
+        if (existing != null) {
+            val updatedLocal = existing.copy(
+                fullName = edit.fullName.trim(),
+                nameSearch = normalizedName,
+                gender = edit.gender,
+                ageYears = edit.ageYears,
+                ageMonths = edit.ageMonths,
+                ageAsOf = newAgeAsOf,
+                phone = normalizedPhone,
+                phoneOwner = edit.phoneOwner,
+                phone2 = normalizedPhone2,
+                address = edit.address.trim(),
+                source = edit.source?.trim()?.takeIf { it.isNotBlank() },
+                assignedDoctorId = edit.assignedDoctorId,
+                notes = edit.notes?.trim()?.takeIf { it.isNotBlank() },
+                updatedAt = now
+            )
+            _patientsCache.value = _patientsCache.value.map { if (it.id == patientId) updatedLocal else it }
+        }
+    }
+
+    override fun setArchived(
+        clinicId: String,
+        patientId: String,
+        archived: Boolean
+    ) {
+        val clinicRef = firestore.collection("clinics_v3").document(clinicId)
+        val patientDocRef = clinicRef.collection("patients").document(patientId)
+
+        val existing = _patientsCache.value.firstOrNull { it.id == patientId }
+        val now = System.currentTimeMillis()
+        val newStatus = if (archived) PatientStatus.ARCHIVED else PatientStatus.ACTIVE
+
+        val updates = mapOf<String, Any>(
+            "status" to newStatus.name,
+            "updatedAt" to now
+        )
+
+        val updateTask = patientDocRef.update(updates)
+        updateTask.addOnFailureListener { _ ->
+            val name = existing?.fullName ?: ""
+            _syncEvents.tryEmit(PatientSyncEvent.Rejected(name))
+        }
+
+        if (existing != null) {
+            val updatedLocal = existing.copy(
+                status = newStatus,
+                updatedAt = now
+            )
+            _patientsCache.value = _patientsCache.value.map { if (it.id == patientId) updatedLocal else it }
+        }
+    }
+
+    override fun observePatient(patientId: String): Flow<Patient?> = flow {
+        val cached = _patientsCache.value.firstOrNull { it.id == patientId }
+        if (cached != null) {
+            emit(cached)
+        } else {
+            val fetched = activeClinicId?.let { getPatient(it, patientId) }
+            emit(fetched)
+        }
+        _patientsCache.collect { list ->
+            val p = list.firstOrNull { it.id == patientId }
+            emit(p)
+        }
     }
 
     private fun buildPatientMap(

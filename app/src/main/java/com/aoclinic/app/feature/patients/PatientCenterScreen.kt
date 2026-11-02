@@ -1,0 +1,739 @@
+package com.aoclinic.app.feature.patients
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aoclinic.app.R
+import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.components.AoButtonStyle
+import com.aoclinic.app.core.ui.components.AoCard
+import com.aoclinic.app.core.ui.components.AoPill
+import com.aoclinic.app.core.ui.components.AoPillTone
+import com.aoclinic.app.core.ui.components.PatientAvatar
+import com.aoclinic.app.core.ui.theme.AoTheme
+import com.aoclinic.app.domain.model.ClinicMember
+import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.model.Patient
+import com.aoclinic.app.domain.model.PatientGender
+import com.aoclinic.app.domain.model.PatientStatus
+import com.aoclinic.app.domain.model.PhoneOwner
+import org.koin.androidx.compose.koinViewModel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PatientCenterScreen(
+    patientId: String,
+    member: ClinicMember,
+    effectiveRole: ClinicRole,
+    onNavigateBack: () -> Unit,
+    onNavigateToPatient: (String) -> Unit,
+    onShowComingSoon: () -> Unit,
+    onShowSnackbarMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: PatientCenterViewModel = koinViewModel()
+) {
+    val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(patientId) {
+        viewModel.initPatientId(patientId)
+    }
+
+    val patient = state.patient
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(AoTheme.colors.background)
+    ) {
+        if (state.isLoading || patient == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = AoTheme.colors.primary)
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // Top App Bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = null,
+                            tint = AoTheme.colors.ink
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = patient.fullName,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Scrollable Content
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .imePadding()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Header Card
+                    PatientHeaderCard(
+                        patient = patient,
+                        onCallClick = {
+                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${patient.phone}"))
+                            context.startActivity(intent)
+                        },
+                        onWhatsAppClick = {
+                            val cleanPhone = patient.phone.replace("+", "").replace(" ", "")
+                            val formattedPhone = if (cleanPhone.startsWith("0")) "2" + cleanPhone else if (cleanPhone.startsWith("20")) cleanPhone else "20$cleanPhone"
+                            val whatsappUrl = "https://wa.me/$formattedPhone"
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
+                            context.startActivity(intent)
+                        }
+                    )
+
+                    // Scrollable Tab Row
+                    PatientTabRow(
+                        selectedIndex = state.selectedTab,
+                        onTabSelected = { index ->
+                            if (index == 0 || index == 1) {
+                                viewModel.selectTab(index)
+                            } else {
+                                onShowComingSoon()
+                            }
+                        }
+                    )
+
+                    // Tab Content
+                    if (state.selectedTab == 0) {
+                        OverviewTabContent(
+                            patient = patient,
+                            patientsCache = state.patient?.let { listOf(it) } ?: emptyList(),
+                            effectiveRole = effectiveRole,
+                            onNavigateToPatient = onNavigateToPatient
+                        )
+                    } else {
+                        DataTabContent(
+                            patient = patient,
+                            state = state,
+                            member = member,
+                            effectiveRole = effectiveRole,
+                            viewModel = viewModel,
+                            onShowSnackbarMessage = onShowSnackbarMessage
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+
+    // Confirmation dialog for Archive / Restore
+    if (state.isConfirmArchiveOpen && patient != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.closeArchiveDialog() },
+            title = { Text(stringResource(R.string.archive_confirm_title)) },
+            text = { Text(stringResource(R.string.archive_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val isArchiving = patient.status == PatientStatus.ACTIVE
+                        viewModel.confirmArchiveToggle(member.clinicId) { isArchived ->
+                            val msgRes = if (isArchived) R.string.patient_archived else R.string.patient_restored
+                            onShowSnackbarMessage(context.getString(msgRes))
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.archive_patient), color = AoTheme.colors.danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.closeArchiveDialog() }) {
+                    Text(stringResource(R.string.patient_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PatientHeaderCard(
+    patient: Patient,
+    onCallClick: () -> Unit,
+    onWhatsAppClick: () -> Unit
+) {
+    val currentAge = patient.currentAgeYears()
+    val genderStr = if (patient.gender == PatientGender.MALE) {
+        stringResource(R.string.patient_gender_male)
+    } else {
+        stringResource(R.string.patient_gender_female)
+    }
+    val ageStr = if (patient.shouldShowAgeMonths()) {
+        stringResource(R.string.age_years_months_text, currentAge, patient.ageMonths ?: 0)
+    } else {
+        stringResource(R.string.age_years_text, currentAge)
+    }
+
+    AoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PatientAvatar(
+                    gender = patient.gender,
+                    ageYears = currentAge,
+                    size = 72.dp
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = patient.fullName,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "$genderStr • $ageStr",
+                        fontSize = 13.sp,
+                        color = AoTheme.colors.muted
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (patient.fileCode != null) {
+                            AoPill(text = patient.fileCode, tone = AoPillTone.Info)
+                        } else {
+                            AoPill(text = stringResource(R.string.code_pending), tone = AoPillTone.Warning)
+                        }
+
+                        if (patient.status == PatientStatus.ARCHIVED) {
+                            AoPill(text = stringResource(R.string.archived_badge), tone = AoPillTone.Neutral)
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AoButton(
+                    text = stringResource(R.string.patient_call),
+                    onClick = onCallClick,
+                    style = AoButtonStyle.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                AoButton(
+                    text = stringResource(R.string.patient_whatsapp),
+                    onClick = onWhatsAppClick,
+                    style = AoButtonStyle.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatientTabRow(
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    val tabs = listOf(
+        stringResource(R.string.tab_overview),
+        stringResource(R.string.tab_data),
+        stringResource(R.string.tab_medical_history),
+        stringResource(R.string.tab_dental_history),
+        stringResource(R.string.tab_visits),
+        stringResource(R.string.tab_treatment_plan),
+        stringResource(R.string.tab_finance),
+        stringResource(R.string.tab_imaging),
+        stringResource(R.string.tab_documents)
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        tabs.forEachIndexed { index, label ->
+            val isSelected = index == selectedIndex
+            val isActive = index == 0 || index == 1
+            val bg = if (isSelected) AoTheme.colors.primary else AoTheme.colors.surface
+            val contentColor = when {
+                isSelected -> AoTheme.colors.onPrimary
+                isActive -> AoTheme.colors.ink
+                else -> AoTheme.colors.muted.copy(alpha = 0.5f)
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(AoTheme.shapes.chip)
+                    .background(bg)
+                    .clickable { onTabSelected(index) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    color = contentColor
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverviewTabContent(
+    patient: Patient,
+    patientsCache: List<Patient>,
+    effectiveRole: ClinicRole,
+    onNavigateToPatient: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // 1. Contact Card
+        AoCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val ownerLabel = when (patient.phoneOwner) {
+                    PhoneOwner.PATIENT -> stringResource(R.string.phone_owner_patient)
+                    PhoneOwner.FATHER -> stringResource(R.string.phone_owner_father)
+                    PhoneOwner.MOTHER -> stringResource(R.string.phone_owner_mother)
+                    PhoneOwner.SPOUSE -> stringResource(R.string.phone_owner_spouse)
+                    PhoneOwner.OTHER -> stringResource(R.string.phone_owner_other)
+                }
+                DetailRow(label = stringResource(R.string.patient_phone), value = "${patient.phone} ($ownerLabel)")
+
+                if (!patient.phone2.isNullOrBlank()) {
+                    DetailRow(label = stringResource(R.string.patient_phone2), value = patient.phone2)
+                }
+
+                if (patient.address.isNotBlank()) {
+                    DetailRow(label = stringResource(R.string.patient_address), value = patient.address)
+                }
+            }
+        }
+
+        // 2. Visits Card
+        AoCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.visits_card_title),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AoTheme.colors.ink
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.no_visits_yet),
+                    fontSize = 13.sp,
+                    color = AoTheme.colors.muted
+                )
+            }
+        }
+
+        // 3. Account Card (Visible ONLY for OWNER or ASSISTANT)
+        if (effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.ASSISTANT) {
+            AoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.account_card_title),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.balance_unknown),
+                        fontSize = 13.sp,
+                        color = AoTheme.colors.muted
+                    )
+                }
+            }
+        }
+
+        // 4. Family Card (Shown ONLY when familyId != null)
+        if (!patient.familyId.isNullOrBlank()) {
+            val familyMembers = patientsCache.filter { it.familyId == patient.familyId && it.id != patient.id }
+            if (familyMembers.isNotEmpty()) {
+                AoCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.family_card_title),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AoTheme.colors.ink
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        familyMembers.forEach { familyMember ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onNavigateToPatient(familyMember.id) }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PatientAvatar(
+                                    gender = familyMember.gender,
+                                    ageYears = familyMember.currentAgeYears(),
+                                    size = 40.dp
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = familyMember.fullName,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AoTheme.colors.ink
+                                    )
+                                    val roleLabel = familyRoleLabel(familyMember.familyRole)
+                                    if (roleLabel.isNotBlank()) {
+                                        Text(
+                                            text = roleLabel,
+                                            fontSize = 12.sp,
+                                            color = AoTheme.colors.muted
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Notes Card (Shown ONLY when notes is not blank)
+        if (!patient.notes.isNullOrBlank()) {
+            AoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.notes_card_title),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = patient.notes,
+                        fontSize = 13.sp,
+                        color = AoTheme.colors.ink
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DataTabContent(
+    patient: Patient,
+    state: PatientCenterUiState,
+    member: ClinicMember,
+    effectiveRole: ClinicRole,
+    viewModel: PatientCenterViewModel,
+    onShowSnackbarMessage: (String) -> Unit
+) {
+    val context = LocalContext.current
+
+    if (!state.isEditing) {
+        // Read-only View
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            AoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DetailRow(label = stringResource(R.string.patient_full_name), value = patient.fullName)
+
+                    val genderStr = if (patient.gender == PatientGender.MALE) stringResource(R.string.patient_gender_male) else stringResource(R.string.patient_gender_female)
+                    DetailRow(label = stringResource(R.string.patient_gender), value = genderStr)
+
+                    val currentAge = patient.currentAgeYears()
+                    val ageVal = if (patient.shouldShowAgeMonths()) {
+                        stringResource(R.string.age_years_months_text, currentAge, patient.ageMonths ?: 0)
+                    } else {
+                        stringResource(R.string.age_years_text, currentAge)
+                    }
+                    DetailRow(label = stringResource(R.string.patient_age), value = ageVal)
+
+                    val ownerLabel = when (patient.phoneOwner) {
+                        PhoneOwner.PATIENT -> stringResource(R.string.phone_owner_patient)
+                        PhoneOwner.FATHER -> stringResource(R.string.phone_owner_father)
+                        PhoneOwner.MOTHER -> stringResource(R.string.phone_owner_mother)
+                        PhoneOwner.SPOUSE -> stringResource(R.string.phone_owner_spouse)
+                        PhoneOwner.OTHER -> stringResource(R.string.phone_owner_other)
+                    }
+                    DetailRow(label = stringResource(R.string.patient_phone), value = "${patient.phone} ($ownerLabel)")
+
+                    if (!patient.phone2.isNullOrBlank()) {
+                        DetailRow(label = stringResource(R.string.patient_phone2), value = patient.phone2)
+                    }
+
+                    if (patient.address.isNotBlank()) {
+                        DetailRow(label = stringResource(R.string.patient_address), value = patient.address)
+                    }
+
+                    if (!patient.source.isNullOrBlank()) {
+                        DetailRow(label = stringResource(R.string.patient_source), value = patient.source)
+                    }
+
+                    if (!patient.notes.isNullOrBlank()) {
+                        DetailRow(label = stringResource(R.string.patient_notes), value = patient.notes)
+                    }
+
+                    DetailRow(label = stringResource(R.string.file_code_label), value = patient.fileCode ?: stringResource(R.string.code_pending))
+
+                    val dateFormatter = remember { DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()) }
+                    val formattedCreatedAt = remember(patient.createdAt) {
+                        Instant.ofEpochMilli(patient.createdAt).atZone(ZoneId.systemDefault()).format(dateFormatter)
+                    }
+                    DetailRow(label = stringResource(R.string.registered_on), value = formattedCreatedAt)
+                }
+            }
+
+            // Edit Button
+            AoButton(
+                text = stringResource(R.string.patient_edit),
+                onClick = { viewModel.openEditMode() },
+                style = AoButtonStyle.Secondary,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Archive / Restore Button (OWNER only)
+            if (effectiveRole == ClinicRole.OWNER) {
+                HorizontalDivider(color = AoTheme.colors.divider)
+                val archiveText = if (patient.status == PatientStatus.ACTIVE) {
+                    stringResource(R.string.archive_patient)
+                } else {
+                    stringResource(R.string.restore_patient)
+                }
+                AoButton(
+                    text = archiveText,
+                    onClick = { viewModel.openArchiveDialog() },
+                    style = AoButtonStyle.Danger,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    } else {
+        // Edit Mode Form using PatientFormFields
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    DetailRow(
+                        label = stringResource(R.string.file_code_label),
+                        value = patient.fileCode ?: stringResource(R.string.code_pending)
+                    )
+                }
+            }
+
+            PatientFormFields(
+                fullName = state.editFullName,
+                onFullNameChange = viewModel::onFullNameChange,
+                nameWarning = state.editNameWarning,
+                gender = state.editGender,
+                onGenderChange = viewModel::onGenderChange,
+                ageYearsText = state.editAgeYearsText,
+                onAgeYearsChange = viewModel::onAgeYearsChange,
+                showMonthsField = state.showMonthsField,
+                ageMonthsText = state.editAgeMonthsText,
+                onAgeMonthsChange = viewModel::onAgeMonthsChange,
+                phone = state.editPhone,
+                onPhoneChange = viewModel::onPhoneChange,
+                phoneOwner = state.editPhoneOwner,
+                onPhoneOwnerChange = viewModel::onPhoneOwnerChange,
+                showChildPhoneOwnerHint = state.showChildPhoneOwnerHint,
+                duplicateWarningContent = null, // No duplicate warning in edit mode
+                phone2 = state.editPhone2,
+                onPhone2Change = viewModel::onPhone2Change,
+                address = state.editAddress,
+                onAddressChange = viewModel::onAddressChange,
+                addressSuggestions = state.addressSuggestions,
+                onAddressSuggestionSelected = viewModel::onAddressSuggestionSelected,
+                source = state.editSource,
+                onSourceChange = viewModel::onSourceChange,
+                notes = state.editNotes,
+                onNotesChange = viewModel::onNotesChange
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AoButton(
+                    text = stringResource(R.string.patient_save),
+                    onClick = {
+                        viewModel.saveEdits(member.clinicId) {
+                            onShowSnackbarMessage(context.getString(R.string.patient_updated))
+                        }
+                    },
+                    enabled = state.canSaveEdit,
+                    loading = state.isSaving,
+                    modifier = Modifier.weight(1f)
+                )
+
+                AoButton(
+                    text = stringResource(R.string.patient_cancel),
+                    onClick = { viewModel.cancelEditMode() },
+                    style = AoButtonStyle.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = AoTheme.colors.muted
+        )
+        Text(
+            text = value,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AoTheme.colors.ink
+        )
+    }
+}
+
+@Composable
+private fun familyRoleLabel(roleKey: String?): String {
+    if (roleKey.isNullOrBlank()) return ""
+    return when (roleKey.lowercase()) {
+        "father", "الأب" -> stringResource(R.string.family_role_father)
+        "mother", "الأم" -> stringResource(R.string.family_role_mother)
+        "son", "الابن" -> stringResource(R.string.family_role_son)
+        "daughter", "الابنة" -> stringResource(R.string.family_role_daughter)
+        "husband", "الزوج" -> stringResource(R.string.family_role_husband)
+        "wife", "الزوجة" -> stringResource(R.string.family_role_wife)
+        "brother", "الأخ" -> stringResource(R.string.family_role_brother)
+        "sister", "الأخت" -> stringResource(R.string.family_role_sister)
+        "other", "آخر" -> stringResource(R.string.family_role_other)
+        else -> roleKey
+    }
+}

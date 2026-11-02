@@ -3,6 +3,7 @@ package com.aoclinic.app.feature.patients
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aoclinic.app.core.util.ArabicNormalizer
+import com.aoclinic.app.domain.model.CHILD_CUTOFF_AGE_YEARS
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PatientStatus
@@ -167,10 +168,12 @@ class PatientListViewModel(
             }
             if (!matchesText) return@filter false
 
+            val currentAge = patient.currentAgeYears(now)
+
             val matchesChip = when (chip) {
                 QuickFilterChip.ALL -> patient.status == PatientStatus.ACTIVE
                 QuickFilterChip.NEW_30D -> patient.createdAt >= thirtyDaysAgo && patient.status == PatientStatus.ACTIVE
-                QuickFilterChip.CHILDREN -> patient.ageYears < 12 && patient.status == PatientStatus.ACTIVE
+                QuickFilterChip.CHILDREN -> currentAge < CHILD_CUTOFF_AGE_YEARS && patient.status == PatientStatus.ACTIVE
                 QuickFilterChip.ARCHIVED -> patient.status == PatientStatus.ARCHIVED
             }
             if (!matchesChip) return@filter false
@@ -180,8 +183,8 @@ class PatientListViewModel(
             }
             when (sheet.selectedAgeGroup) {
                 AgeFilterGroup.ALL -> { /* pass */ }
-                AgeFilterGroup.CHILDREN_ONLY -> if (patient.ageYears >= 12) return@filter false
-                AgeFilterGroup.ADULTS_ONLY -> if (patient.ageYears < 12) return@filter false
+                AgeFilterGroup.CHILDREN_ONLY -> if (currentAge >= CHILD_CUTOFF_AGE_YEARS) return@filter false
+                AgeFilterGroup.ADULTS_ONLY -> if (currentAge < CHILD_CUTOFF_AGE_YEARS) return@filter false
             }
             if (sheet.selectedStatus != null && patient.status != sheet.selectedStatus) {
                 return@filter false
