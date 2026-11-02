@@ -280,4 +280,11 @@
     <string name="family_role_sister">Sister</string>
     <string name="family_role_other">Other</string>
     <string name="patient_sync_failed_with_reason">Could not save %1$s (%2$s)</string>
+
+    <!-- Task 4 Session Wipe Additions -->
+    <string name="sign_out_unsynced_title">Unsynced changes</string>
+    <string name="sign_out_unsynced_body">Some changes have not reached the server yet. If you sign out now they will be lost.</string>
+    <string name="sign_out_anyway">Sign out anyway</string>
+    <string name="stay_signed_in">Stay signed in</string>
+    <string name="signing_out">Signing out…</string>
 </resources>

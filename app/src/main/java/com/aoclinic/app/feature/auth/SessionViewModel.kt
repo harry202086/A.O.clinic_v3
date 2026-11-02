@@ -9,6 +9,9 @@ import com.aoclinic.app.domain.model.ClinicResolution
 import com.aoclinic.app.domain.model.MemberStatus
 import com.aoclinic.app.domain.repository.AuthRepository
 import com.aoclinic.app.domain.repository.MembershipRepository
+import com.aoclinic.app.domain.security.CleanerResult
+import com.aoclinic.app.domain.security.SessionCleaner
+import com.aoclinic.app.domain.security.SignOutReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +37,8 @@ sealed class GateState {
 
 class SessionViewModel(
     private val authRepository: AuthRepository,
-    private val membershipRepository: MembershipRepository
+    private val membershipRepository: MembershipRepository,
+    private val sessionCleaner: SessionCleaner
 ) : ViewModel() {
 
     val sessionState: Flow<AuthSession?> = authRepository.sessionState
@@ -43,12 +47,14 @@ class SessionViewModel(
         get() = authRepository.currentSession
 
     private val refreshTrigger = MutableStateFlow(0)
+    private var hasTriggeredSuspendedWipe = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val gateState: StateFlow<GateState> = authRepository.sessionState
         .flatMapLatest { session ->
             refreshTrigger.flatMapLatest {
                 flow {
+                    hasTriggeredSuspendedWipe = false
                     if (session == null) {
                         emit(GateState.SignedOut)
                     } else if (!session.isEmailVerified) {
@@ -64,12 +70,16 @@ class SessionViewModel(
                                             emit(GateState.NoClinic)
                                         } else if (updatedMember.status == MemberStatus.SUSPENDED) {
                                             emit(GateState.Suspended(updatedMember))
+                                            triggerSuspendedWipeOnce()
                                         } else {
                                             emit(GateState.ClinicReady(updatedMember))
                                         }
                                     }
                             }
-                            is ClinicResolution.Suspended -> emit(GateState.Suspended(res.member))
+                            is ClinicResolution.Suspended -> {
+                                emit(GateState.Suspended(res.member))
+                                triggerSuspendedWipeOnce()
+                            }
                             is ClinicResolution.ImportAvailable -> emit(GateState.ImportAvailable(res.legacyClinicId))
                             is ClinicResolution.WaitingForOwner -> emit(GateState.WaitingForOwner)
                             is ClinicResolution.NoClinic -> emit(GateState.NoClinic)
@@ -85,8 +95,30 @@ class SessionViewModel(
             initialValue = GateState.Loading
         )
 
+    private fun triggerSuspendedWipeOnce() {
+        if (!hasTriggeredSuspendedWipe) {
+            hasTriggeredSuspendedWipe = true
+            viewModelScope.launch {
+                sessionCleaner.signOutAndWipe(SignOutReason.Suspended, force = true)
+            }
+        }
+    }
+
     fun refresh() {
         refreshTrigger.value += 1
+    }
+
+    fun signOutWithCleaner(
+        reason: SignOutReason = SignOutReason.Explicit,
+        force: Boolean = false,
+        onNeedsConfirmation: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val result = sessionCleaner.signOutAndWipe(reason, force)
+            if (result == CleanerResult.NeedsConfirmation) {
+                onNeedsConfirmation()
+            }
+        }
     }
 
     fun signOut() {

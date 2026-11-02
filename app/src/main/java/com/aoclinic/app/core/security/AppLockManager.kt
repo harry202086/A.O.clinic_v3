@@ -3,6 +3,8 @@ package com.aoclinic.app.core.security
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.aoclinic.app.domain.security.SessionCleaner
+import com.aoclinic.app.domain.security.SignOutReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +20,7 @@ sealed class AppLockState {
 
 class AppLockManager(
     private val pinStore: PinStore,
+    private val sessionCleaner: SessionCleaner,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main)
 ) : DefaultLifecycleObserver {
 
@@ -70,6 +73,10 @@ class AppLockManager(
         val result = pinStore.verify(uid, pin)
         if (result is VerifyResult.Success) {
             _appLockState.value = AppLockState.Unlocked
+        } else if (result is VerifyResult.ResetAndSignedOut) {
+            scope.launch {
+                sessionCleaner.signOutAndWipe(SignOutReason.PinFailed, force = true)
+            }
         }
         return result
     }
@@ -85,6 +92,8 @@ class AppLockManager(
     suspend fun forgotPin(uid: String, onSignOut: () -> Unit) {
         pinStore.clear(uid)
         _appLockState.value = AppLockState.Locked
-        onSignOut()
+        scope.launch {
+            sessionCleaner.signOutAndWipe(SignOutReason.ForgotPin, force = true)
+        }
     }
 }

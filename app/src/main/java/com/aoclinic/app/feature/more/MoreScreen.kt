@@ -11,11 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,6 +44,7 @@ import com.aoclinic.app.core.ui.theme.AppThemeMode
 import com.aoclinic.app.core.ui.theme.ThemePreferences
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.security.SignOutReason
 import com.aoclinic.app.feature.auth.SessionViewModel
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -56,6 +62,9 @@ fun MoreScreen(
     val email = member.email ?: sessionViewModel.currentSession?.email ?: ""
     val initials = email.take(2).uppercase()
     val scope = rememberCoroutineScope()
+
+    var isSigningOut by remember { mutableStateOf(false) }
+    var showUnsyncedDialog by remember { mutableStateOf(false) }
 
     val currentThemeMode by themePreferences.themeMode.collectAsState(initial = AppThemeMode.SYSTEM)
 
@@ -158,8 +167,22 @@ fun MoreScreen(
             )
 
             AoButton(
-                text = stringResource(id = R.string.sign_out),
-                onClick = { sessionViewModel.signOut() },
+                text = if (isSigningOut) stringResource(R.string.signing_out) else stringResource(R.string.sign_out),
+                onClick = {
+                    if (!isSigningOut) {
+                        isSigningOut = true
+                        sessionViewModel.signOutWithCleaner(
+                            reason = SignOutReason.Explicit,
+                            force = false,
+                            onNeedsConfirmation = {
+                                isSigningOut = false
+                                showUnsyncedDialog = true
+                            }
+                        )
+                    }
+                },
+                enabled = !isSigningOut,
+                loading = isSigningOut,
                 style = AoButtonStyle.Danger,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -189,5 +212,41 @@ fun MoreScreen(
                 )
             }
         }
+    }
+
+    if (showUnsyncedDialog) {
+        AlertDialog(
+            onDismissRequest = { showUnsyncedDialog = false },
+            title = { Text(stringResource(R.string.sign_out_unsynced_title)) },
+            text = { Text(stringResource(R.string.sign_out_unsynced_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showUnsyncedDialog = false
+                        isSigningOut = true
+                        sessionViewModel.signOutWithCleaner(
+                            reason = SignOutReason.Explicit,
+                            force = true
+                        )
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.sign_out_anyway),
+                        color = AoTheme.colors.danger,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showUnsyncedDialog = false }
+                ) {
+                    Text(
+                        text = stringResource(R.string.stay_signed_in),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        )
     }
 }

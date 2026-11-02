@@ -280,4 +280,11 @@
     <string name="family_role_sister">الأخت</string>
     <string name="family_role_other">آخر</string>
     <string name="patient_sync_failed_with_reason">تعذّر حفظ %1$s (%2$s)</string>
+
+    <!-- Task 4 Session Wipe Additions -->
+    <string name="sign_out_unsynced_title">تغييرات غير مرسلة</string>
+    <string name="sign_out_unsynced_body">بعض التغييرات لم تصل للسيرفر بعد. لو سجّلت الخروج الآن ستضيع.</string>
+    <string name="sign_out_anyway">تسجيل الخروج رغم ذلك</string>
+    <string name="stay_signed_in">البقاء في الحساب</string>
+    <string name="signing_out">جارٍ تسجيل الخروج…</string>
 </resources>

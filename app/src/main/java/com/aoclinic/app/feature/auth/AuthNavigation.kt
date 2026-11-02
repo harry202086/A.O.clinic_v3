@@ -66,14 +66,14 @@ fun AuthNavigation(
         is GateState.Suspended -> {
             SuspendedScreen(
                 onRefresh = { sessionViewModel.refresh() },
-                onSignOut = { sessionViewModel.signOut() },
+                onSignOut = { sessionViewModel.signOutWithCleaner(com.aoclinic.app.domain.security.SignOutReason.Explicit, force = true) },
                 modifier = modifier
             )
         }
         is GateState.ImportAvailable -> {
             ImportAvailableScreen(
                 legacyClinicId = state.legacyClinicId,
-                onSignOut = { sessionViewModel.signOut() },
+                onSignOut = { sessionViewModel.signOutWithCleaner(com.aoclinic.app.domain.security.SignOutReason.Explicit, force = true) },
                 onContinue = { sessionViewModel.refresh() },
                 modifier = modifier
             )
@@ -81,21 +81,21 @@ fun AuthNavigation(
         is GateState.WaitingForOwner -> {
             WaitingForOwnerScreen(
                 onRefresh = { sessionViewModel.refresh() },
-                onSignOut = { sessionViewModel.signOut() },
+                onSignOut = { sessionViewModel.signOutWithCleaner(com.aoclinic.app.domain.security.SignOutReason.Explicit, force = true) },
                 modifier = modifier
             )
         }
         is GateState.NoClinic -> {
             NoClinicScreen(
                 onRefresh = { sessionViewModel.refresh() },
-                onSignOut = { sessionViewModel.signOut() },
+                onSignOut = { sessionViewModel.signOutWithCleaner(com.aoclinic.app.domain.security.SignOutReason.Explicit, force = true) },
                 modifier = modifier
             )
         }
         is GateState.ClinicError -> {
             ClinicErrorScreen(
                 onRefresh = { sessionViewModel.refresh() },
-                onSignOut = { sessionViewModel.signOut() },
+                onSignOut = { sessionViewModel.signOutWithCleaner(com.aoclinic.app.domain.security.SignOutReason.Explicit, force = true) },
                 modifier = modifier
             )
         }
