@@ -27,7 +27,7 @@ data class PatientEdit(
 )
 
 sealed class PatientSyncEvent {
-    data class Rejected(val patientName: String) : PatientSyncEvent()
+    data class Rejected(val patientName: String, val reason: String? = null) : PatientSyncEvent()
 }
 
 class PatientPermissionDeniedException : Exception("Permission denied")

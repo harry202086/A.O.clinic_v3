@@ -279,4 +279,5 @@
     <string name="family_role_brother">Brother</string>
     <string name="family_role_sister">Sister</string>
     <string name="family_role_other">Other</string>
+    <string name="patient_sync_failed_with_reason">Could not save %1$s (%2$s)</string>
 </resources>

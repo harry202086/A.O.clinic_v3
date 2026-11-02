@@ -94,8 +94,19 @@ fun AppShell(
         patientRepository.syncEvents.collect { event ->
             when (event) {
                 is PatientSyncEvent.Rejected -> {
-                    val msg = context.getString(R.string.patient_sync_failed, event.patientName)
-                    snackbarHostState.showSnackbar(msg)
+                    val msg = if (BuildConfig.DEBUG) {
+                        context.getString(
+                            R.string.patient_sync_failed_with_reason,
+                            event.patientName,
+                            event.reason ?: "UNKNOWN"
+                        )
+                    } else {
+                        context.getString(R.string.patient_sync_failed, event.patientName)
+                    }
+                    snackbarHostState.showSnackbar(
+                        message = msg,
+                        duration = SnackbarDuration.Long
+                    )
                 }
             }
         }

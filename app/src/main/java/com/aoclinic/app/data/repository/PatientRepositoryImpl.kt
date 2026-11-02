@@ -13,6 +13,7 @@ import com.aoclinic.app.domain.repository.PatientRepository
 import com.aoclinic.app.domain.repository.PatientSyncEvent
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.flow.Flow
@@ -104,8 +105,9 @@ class PatientRepositoryImpl(
         )
 
         val writeTask = patientDocRef.set(patientData)
-        writeTask.addOnFailureListener { _ ->
-            _syncEvents.tryEmit(PatientSyncEvent.Rejected(patient.fullName.trim()))
+        writeTask.addOnFailureListener { err ->
+            val reason = extractErrorReason(err)
+            _syncEvents.tryEmit(PatientSyncEvent.Rejected(patient.fullName.trim(), reason))
         }
 
         val createdPatient = buildPatientModel(
@@ -160,29 +162,36 @@ class PatientRepositoryImpl(
             "updatedAt" to now
         )
 
-        val updateTask = patientDocRef.update(updates)
-        updateTask.addOnFailureListener { _ ->
-            _syncEvents.tryEmit(PatientSyncEvent.Rejected(edit.fullName.trim()))
-        }
+        try {
+            val updateTask = patientDocRef.update(updates)
+            updateTask.addOnFailureListener { err ->
+                val reason = extractErrorReason(err)
+                _syncEvents.tryEmit(PatientSyncEvent.Rejected(edit.fullName.trim(), reason))
+            }
 
-        if (existing != null) {
-            val updatedLocal = existing.copy(
-                fullName = edit.fullName.trim(),
-                nameSearch = normalizedName,
-                gender = edit.gender,
-                ageYears = edit.ageYears,
-                ageMonths = edit.ageMonths,
-                ageAsOf = newAgeAsOf,
-                phone = normalizedPhone,
-                phoneOwner = edit.phoneOwner,
-                phone2 = normalizedPhone2,
-                address = edit.address.trim(),
-                source = edit.source?.trim()?.takeIf { it.isNotBlank() },
-                assignedDoctorId = edit.assignedDoctorId,
-                notes = edit.notes?.trim()?.takeIf { it.isNotBlank() },
-                updatedAt = now
-            )
-            _patientsCache.value = _patientsCache.value.map { if (it.id == patientId) updatedLocal else it }
+            if (existing != null) {
+                val updatedLocal = existing.copy(
+                    fullName = edit.fullName.trim(),
+                    nameSearch = normalizedName,
+                    gender = edit.gender,
+                    ageYears = edit.ageYears,
+                    ageMonths = edit.ageMonths,
+                    ageAsOf = newAgeAsOf,
+                    phone = normalizedPhone,
+                    phoneOwner = edit.phoneOwner,
+                    phone2 = normalizedPhone2,
+                    address = edit.address.trim(),
+                    source = edit.source?.trim()?.takeIf { it.isNotBlank() },
+                    assignedDoctorId = edit.assignedDoctorId,
+                    notes = edit.notes?.trim()?.takeIf { it.isNotBlank() },
+                    updatedAt = now
+                )
+                _patientsCache.value = _patientsCache.value.map { if (it.id == patientId) updatedLocal else it }
+            }
+        } catch (e: Exception) {
+            val reason = extractErrorReason(e)
+            _syncEvents.tryEmit(PatientSyncEvent.Rejected(edit.fullName.trim(), reason))
+            throw e
         }
     }
 
@@ -203,18 +212,26 @@ class PatientRepositoryImpl(
             "updatedAt" to now
         )
 
-        val updateTask = patientDocRef.update(updates)
-        updateTask.addOnFailureListener { _ ->
-            val name = existing?.fullName ?: ""
-            _syncEvents.tryEmit(PatientSyncEvent.Rejected(name))
-        }
+        try {
+            val updateTask = patientDocRef.update(updates)
+            updateTask.addOnFailureListener { err ->
+                val name = existing?.fullName ?: ""
+                val reason = extractErrorReason(err)
+                _syncEvents.tryEmit(PatientSyncEvent.Rejected(name, reason))
+            }
 
-        if (existing != null) {
-            val updatedLocal = existing.copy(
-                status = newStatus,
-                updatedAt = now
-            )
-            _patientsCache.value = _patientsCache.value.map { if (it.id == patientId) updatedLocal else it }
+            if (existing != null) {
+                val updatedLocal = existing.copy(
+                    status = newStatus,
+                    updatedAt = now
+                )
+                _patientsCache.value = _patientsCache.value.map { if (it.id == patientId) updatedLocal else it }
+            }
+        } catch (e: Exception) {
+            val name = existing?.fullName ?: ""
+            val reason = extractErrorReason(e)
+            _syncEvents.tryEmit(PatientSyncEvent.Rejected(name, reason))
+            throw e
         }
     }
 
@@ -230,6 +247,17 @@ class PatientRepositoryImpl(
             val p = list.firstOrNull { it.id == patientId }
             emit(p)
         }
+    }
+
+    private fun extractErrorReason(e: Throwable): String {
+        var current: Throwable? = e
+        while (current != null) {
+            if (current is FirebaseFirestoreException) {
+                return current.code.name
+            }
+            current = current.cause
+        }
+        return e::class.java.simpleName.ifBlank { "Error" }
     }
 
     private fun buildPatientMap(

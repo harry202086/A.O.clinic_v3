@@ -279,4 +279,5 @@
     <string name="family_role_brother">الأخ</string>
     <string name="family_role_sister">الأخت</string>
     <string name="family_role_other">آخر</string>
+    <string name="patient_sync_failed_with_reason">تعذّر حفظ %1$s (%2$s)</string>
 </resources>
