@@ -170,9 +170,10 @@ fun PatientCenterScreen(
 
                     // Tab Content
                     if (state.selectedTab == 0) {
+                        val patientsCache by viewModel.patientsCache.collectAsState()
                         OverviewTabContent(
                             patient = patient,
-                            patientsCache = state.patient?.let { listOf(it) } ?: emptyList(),
+                            patientsCache = patientsCache,
                             effectiveRole = effectiveRole,
                             onNavigateToPatient = onNavigateToPatient
                         )

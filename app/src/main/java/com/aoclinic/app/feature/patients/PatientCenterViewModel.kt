@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 data class PatientCenterUiState(
     val patient: Patient? = null,
@@ -58,65 +59,23 @@ class PatientCenterViewModel(
     private val patientRepository: PatientRepository
 ) : ViewModel() {
 
+    val patientsCache: StateFlow<List<Patient>> = patientRepository.patientsCache
+
     private val _patientId = MutableStateFlow<String?>(null)
-    private val _selectedTab = MutableStateFlow(0)
-    private val _isEditing = MutableStateFlow(false)
-    private val _isSaving = MutableStateFlow(false)
-    private val _isConfirmArchiveOpen = MutableStateFlow(false)
-
-    private val _editFullName = MutableStateFlow("")
-    private val _editGender = MutableStateFlow(PatientGender.MALE)
-    private val _editAgeYearsText = MutableStateFlow("")
-    private val _editAgeMonthsText = MutableStateFlow("")
-    private val _showMonthsField = MutableStateFlow(false)
-    private val _editPhone = MutableStateFlow("")
-    private val _editPhoneOwner = MutableStateFlow(PhoneOwner.PATIENT)
-    private val _hasUserChangedPhoneOwner = MutableStateFlow(false)
-    private val _editPhone2 = MutableStateFlow("")
-    private val _editAddress = MutableStateFlow("")
-    private val _addressSuggestions = MutableStateFlow<List<String>>(emptyList())
-    private val _editSource = MutableStateFlow("")
-    private val _editNotes = MutableStateFlow("")
-    private val _editNameWarning = MutableStateFlow(false)
-    private val _userToastMessage = MutableStateFlow<String?>(null)
-
-    fun initPatientId(patientId: String) {
-        if (_patientId.value == patientId) return
-        _patientId.value = patientId
-    }
+    private val _internalState = MutableStateFlow(PatientCenterUiState())
 
     val uiState: StateFlow<PatientCenterUiState> = combine(
+        _internalState,
         patientRepository.patientsCache,
-        _patientId,
-        _selectedTab,
-        _isEditing,
-        _isConfirmArchiveOpen
-    ) { cache, id, tab, editing, archiveOpen ->
+        patientRepository.isCacheLoaded,
+        _patientId
+    ) { state, cache, isCacheLoaded, id ->
         val currentPatient = if (id != null) cache.firstOrNull { it.id == id } else null
-        val isLoading = id != null && currentPatient == null && !patientRepository.isCacheLoaded.value
+        val isLoading = id != null && currentPatient == null && !isCacheLoaded
 
-        PatientCenterUiState(
+        state.copy(
             patient = currentPatient,
-            isLoading = isLoading,
-            selectedTab = tab,
-            isEditing = editing,
-            isSaving = _isSaving.value,
-            isConfirmArchiveOpen = archiveOpen,
-            editFullName = _editFullName.value,
-            editGender = _editGender.value,
-            editAgeYearsText = _editAgeYearsText.value,
-            editAgeMonthsText = _editAgeMonthsText.value,
-            showMonthsField = _showMonthsField.value,
-            editPhone = _editPhone.value,
-            editPhoneOwner = _editPhoneOwner.value,
-            hasUserChangedPhoneOwner = _hasUserChangedPhoneOwner.value,
-            editPhone2 = _editPhone2.value,
-            editAddress = _editAddress.value,
-            addressSuggestions = _addressSuggestions.value,
-            editSource = _editSource.value,
-            editNotes = _editNotes.value,
-            editNameWarning = _editNameWarning.value,
-            userToastMessage = _userToastMessage.value
+            isLoading = isLoading
         )
     }.stateIn(
         scope = viewModelScope,
@@ -124,82 +83,111 @@ class PatientCenterViewModel(
         initialValue = PatientCenterUiState()
     )
 
+    fun initPatientId(patientId: String) {
+        if (_patientId.value == patientId) return
+        _patientId.value = patientId
+    }
+
     fun selectTab(index: Int) {
-        _selectedTab.value = index
+        _internalState.update { it.copy(selectedTab = index) }
     }
 
     fun openEditMode() {
-        val p = uiState.value.patient ?: return
-        val currentAge = p.currentAgeYears()
-        _editFullName.value = p.fullName
-        _editGender.value = p.gender
-        _editAgeYearsText.value = currentAge.toString()
-        _editAgeMonthsText.value = p.ageMonths?.toString() ?: ""
-        _showMonthsField.value = currentAge < 3
-        _editPhone.value = p.phone
-        _editPhoneOwner.value = p.phoneOwner
-        _hasUserChangedPhoneOwner.value = true
-        _editPhone2.value = p.phone2 ?: ""
-        _editAddress.value = p.address
-        _editSource.value = p.source ?: ""
-        _editNotes.value = p.notes ?: ""
-        _isEditing.value = true
+        val currentPatient = uiState.value.patient ?: return
+        val currentAge = currentPatient.currentAgeYears()
+        _internalState.update {
+            it.copy(
+                isEditing = true,
+                editFullName = currentPatient.fullName,
+                editGender = currentPatient.gender,
+                editAgeYearsText = currentAge.toString(),
+                editAgeMonthsText = currentPatient.ageMonths?.toString() ?: "",
+                showMonthsField = currentAge < 3,
+                editPhone = currentPatient.phone,
+                editPhoneOwner = currentPatient.phoneOwner,
+                hasUserChangedPhoneOwner = true,
+                editPhone2 = currentPatient.phone2 ?: "",
+                editAddress = currentPatient.address,
+                editSource = currentPatient.source ?: "",
+                editNotes = currentPatient.notes ?: "",
+                editNameWarning = false,
+                addressSuggestions = emptyList()
+            )
+        }
     }
 
     fun cancelEditMode() {
-        _isEditing.value = false
+        _internalState.update { it.copy(isEditing = false) }
     }
 
     fun onFullNameChange(name: String) {
         val words = name.trim().split("\\s+".toRegex()).filter { it.isNotBlank() }
-        _editFullName.value = name
-        _editNameWarning.value = words.size in 1..1
+        val warning = words.size in 1..1
+        _internalState.update {
+            it.copy(
+                editFullName = name,
+                editNameWarning = warning
+            )
+        }
     }
 
     fun onGenderChange(gender: PatientGender) {
-        _editGender.value = gender
+        _internalState.update { it.copy(editGender = gender) }
     }
 
     fun onAgeYearsChange(age: String) {
         val filtered = age.filter { it.isDigit() }
         val ageNum = filtered.toIntOrNull()
         val showMonths = ageNum != null && ageNum < 3
-        _editAgeYearsText.value = filtered
-        _showMonthsField.value = showMonths
-        if (!showMonths) _editAgeMonthsText.value = ""
+        _internalState.update {
+            it.copy(
+                editAgeYearsText = filtered,
+                showMonthsField = showMonths,
+                editAgeMonthsText = if (showMonths) it.editAgeMonthsText else ""
+            )
+        }
     }
 
     fun onAgeMonthsChange(months: String) {
-        _editAgeMonthsText.value = months.filter { it.isDigit() }
+        val filtered = months.filter { it.isDigit() }
+        _internalState.update { it.copy(editAgeMonthsText = filtered) }
     }
 
     fun onPhoneChange(phone: String) {
-        _editPhone.value = phone
+        _internalState.update { it.copy(editPhone = phone) }
     }
 
     fun onPhoneOwnerChange(owner: PhoneOwner, fromUserAction: Boolean = true) {
-        _editPhoneOwner.value = owner
-        if (fromUserAction) _hasUserChangedPhoneOwner.value = true
+        _internalState.update {
+            it.copy(
+                editPhoneOwner = owner,
+                hasUserChangedPhoneOwner = if (fromUserAction) true else it.hasUserChangedPhoneOwner
+            )
+        }
     }
 
     fun onPhone2Change(phone: String) {
-        _editPhone2.value = phone
+        _internalState.update { it.copy(editPhone2 = phone) }
     }
 
     fun onAddressChange(address: String) {
-        _editAddress.value = address
+        _internalState.update { it.copy(editAddress = address) }
         updateAddressSuggestions(address)
     }
 
     fun onAddressSuggestionSelected(suggestion: String) {
-        _editAddress.value = suggestion
-        _addressSuggestions.value = emptyList()
+        _internalState.update {
+            it.copy(
+                editAddress = suggestion,
+                addressSuggestions = emptyList()
+            )
+        }
     }
 
     private fun updateAddressSuggestions(currentAddress: String) {
         val query = ArabicNormalizer.normalize(currentAddress.trim())
         if (query.length < 2) {
-            _addressSuggestions.value = emptyList()
+            _internalState.update { it.copy(addressSuggestions = emptyList()) }
             return
         }
 
@@ -215,54 +203,55 @@ class PatientCenterViewModel(
             .map { it.key }
             .take(5)
 
-        _addressSuggestions.value = suggestions
+        _internalState.update { it.copy(addressSuggestions = suggestions) }
     }
 
     fun onSourceChange(source: String) {
-        _editSource.value = source
+        _internalState.update { it.copy(editSource = source) }
     }
 
     fun onNotesChange(notes: String) {
-        _editNotes.value = notes
+        _internalState.update { it.copy(editNotes = notes) }
     }
 
     fun saveEdits(clinicId: String, onSaved: () -> Unit) {
+        val state = _internalState.value
         val p = uiState.value.patient ?: return
-        val ageYears = _editAgeYearsText.value.toIntOrNull() ?: return
-        val ageMonths = _editAgeMonthsText.value.toIntOrNull()
+        val ageYears = state.editAgeYearsText.toIntOrNull() ?: return
+        val ageMonths = state.editAgeMonthsText.toIntOrNull()
 
         val edit = PatientEdit(
-            fullName = _editFullName.value.trim(),
-            gender = _editGender.value,
+            fullName = state.editFullName.trim(),
+            gender = state.editGender,
             ageYears = ageYears,
-            ageMonths = ageMonths?.takeIf { _showMonthsField.value },
-            phone = _editPhone.value,
-            phoneOwner = _editPhoneOwner.value,
-            phone2 = _editPhone2.value.takeIf { it.isNotBlank() },
-            address = _editAddress.value.trim(),
-            source = _editSource.value.takeIf { it.isNotBlank() },
+            ageMonths = ageMonths?.takeIf { state.showMonthsField },
+            phone = state.editPhone,
+            phoneOwner = state.editPhoneOwner,
+            phone2 = state.editPhone2.takeIf { it.isNotBlank() },
+            address = state.editAddress.trim(),
+            source = state.editSource.takeIf { it.isNotBlank() },
             assignedDoctorId = p.assignedDoctorId,
-            notes = _editNotes.value.takeIf { it.isNotBlank() }
+            notes = state.editNotes.takeIf { it.isNotBlank() }
         )
 
         patientRepository.updatePatient(clinicId, p.id, edit)
-        _isEditing.value = false
+        _internalState.update { it.copy(isEditing = false) }
         onSaved()
     }
 
     fun openArchiveDialog() {
-        _isConfirmArchiveOpen.value = true
+        _internalState.update { it.copy(isConfirmArchiveOpen = true) }
     }
 
     fun closeArchiveDialog() {
-        _isConfirmArchiveOpen.value = false
+        _internalState.update { it.copy(isConfirmArchiveOpen = false) }
     }
 
     fun confirmArchiveToggle(clinicId: String, onArchivedToggle: (Boolean) -> Unit) {
         val p = uiState.value.patient ?: return
         val newArchivedState = p.status == PatientStatus.ACTIVE
         patientRepository.setArchived(clinicId, p.id, newArchivedState)
-        _isConfirmArchiveOpen.value = false
+        _internalState.update { it.copy(isConfirmArchiveOpen = false) }
         onArchivedToggle(newArchivedState)
     }
 }
