@@ -37,20 +37,22 @@ class CodeAssigner(
             combine(
                 sessionViewModel.gateState,
                 appLockManager.appLockState,
-                networkMonitor.isOnline
-            ) { gate, lock, isOnline ->
+                networkMonitor.isOnline,
+                patientRepository.patientsCache
+            ) { gate, lock, isOnline, cache ->
                 val isReady = gate is GateState.ClinicReady
                 val isUnlocked = lock == AppLockState.Unlocked || lock == AppLockState.NoPin
                 val clinicId = (gate as? GateState.ClinicReady)?.member?.clinicId
 
                 if (isReady && isUnlocked && isOnline && clinicId != null) {
-                    clinicId
+                    Triple(clinicId, isOnline, cache)
                 } else {
                     null
                 }
-            }.collect { activeClinicId ->
-                if (activeClinicId != null) {
-                    startAssigner(activeClinicId)
+            }.collect { activeState ->
+                if (activeState != null) {
+                    val (clinicId, _, _) = activeState
+                    ensureAssignerRunning(clinicId)
                 } else {
                     stopAssigner()
                 }
@@ -59,7 +61,7 @@ class CodeAssigner(
     }
 
     @Synchronized
-    private fun startAssigner(clinicId: String) {
+    private fun ensureAssignerRunning(clinicId: String) {
         if (assignerJob?.isActive == true) return
         assignerJob = scope.launch {
             backoffMs = 15_000L
@@ -74,12 +76,15 @@ class CodeAssigner(
                     }
                 } else {
                     val patientToAssign = pending.first()
-                    val success = assignCode(clinicId, patientToAssign.id)
-                    if (success) {
-                        backoffMs = 15_000L
-                    } else {
-                        delay(backoffMs)
-                        backoffMs = (backoffMs * 2).coerceAtMost(300_000L)
+                    val result = assignCodeWithRetries(clinicId, patientToAssign.id)
+                    when (result) {
+                        AssignResult.Success -> {
+                            backoffMs = 15_000L
+                        }
+                        AssignResult.RealFailure -> {
+                            delay(backoffMs)
+                            backoffMs = (backoffMs * 2).coerceAtMost(300_000L)
+                        }
                     }
                 }
             }
@@ -93,7 +98,37 @@ class CodeAssigner(
         backoffMs = 15_000L
     }
 
-    private suspend fun assignCode(clinicId: String, patientId: String): Boolean {
+    private enum class AssignResult {
+        Success,
+        RealFailure
+    }
+
+    private suspend fun assignCodeWithRetries(clinicId: String, patientId: String): AssignResult {
+        var attempts = 0
+        while (attempts < 5) {
+            attempts++
+            when (assignCodeSingleAttempt(clinicId, patientId)) {
+                SingleAttemptResult.Success -> return AssignResult.Success
+                SingleAttemptResult.DocNotFoundOnServer -> {
+                    if (attempts < 5) {
+                        delay(2000L)
+                    } else {
+                        return AssignResult.RealFailure
+                    }
+                }
+                SingleAttemptResult.RealFailure -> return AssignResult.RealFailure
+            }
+        }
+        return AssignResult.RealFailure
+    }
+
+    private enum class SingleAttemptResult {
+        Success,
+        DocNotFoundOnServer,
+        RealFailure
+    }
+
+    private suspend fun assignCodeSingleAttempt(clinicId: String, patientId: String): SingleAttemptResult {
         return try {
             val clinicRef = firestore.collection("clinics_v3").document(clinicId)
             val counterRef = clinicRef.collection("counters").document("patients")
@@ -101,13 +136,15 @@ class CodeAssigner(
 
             val now = System.currentTimeMillis()
 
-            firestore.runTransaction { tx ->
+            val txResult = firestore.runTransaction { tx ->
                 val patientSnap = tx.get(patientDocRef)
-                if (!patientSnap.exists()) return@runTransaction false
+                if (!patientSnap.exists()) {
+                    return@runTransaction SingleAttemptResult.DocNotFoundOnServer
+                }
 
                 val existingCode = patientSnap.getString("fileCode")
                 if (!existingCode.isNullOrBlank()) {
-                    return@runTransaction true
+                    return@runTransaction SingleAttemptResult.Success
                 }
 
                 val counterSnap = tx.get(counterRef)
@@ -131,10 +168,12 @@ class CodeAssigner(
                     )
                 )
 
-                true
+                SingleAttemptResult.Success
             }.await()
+
+            txResult
         } catch (e: Exception) {
-            false
+            SingleAttemptResult.RealFailure
         }
     }
 }

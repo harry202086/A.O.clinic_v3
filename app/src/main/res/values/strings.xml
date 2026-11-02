@@ -233,4 +233,6 @@
     <string name="patient_age_group_child">Child</string>
     <string name="patient_age_group_adult">Adult</string>
     <string name="duplicate_checking">Checking for duplicates…</string>
+    <string name="patient_saved">Patient saved</string>
+    <string name="patient_sync_failed">Could not save %1$s. The server rejected the change.</string>
 </resources>

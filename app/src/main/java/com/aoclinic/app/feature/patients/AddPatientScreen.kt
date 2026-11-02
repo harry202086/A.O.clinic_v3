@@ -1,8 +1,10 @@
 package com.aoclinic.app.feature.patients
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +32,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,9 +74,10 @@ import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PhoneOwner
 import com.aoclinic.app.domain.repository.DuplicateCheckResult
 import com.aoclinic.app.domain.repository.PatientAddResult
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun AddPatientScreen(
     member: ClinicMember,
@@ -88,10 +90,27 @@ fun AddPatientScreen(
     val state by viewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
     val fullNameFocusRequester = remember { FocusRequester() }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(initialQuery) {
         viewModel.prefillName(initialQuery)
         fullNameFocusRequester.requestFocus()
+    }
+
+    // Auto-scroll duplicate warning card into view without shifting keyboard focus
+    val firstCandidateId = when (val dup = state.duplicateWarning) {
+        is DuplicateCheckResult.SamePatient -> dup.candidates.firstOrNull()?.id
+        is DuplicateCheckResult.FamilyCandidate -> dup.candidates.firstOrNull()?.id
+        is DuplicateCheckResult.SimilarName -> dup.candidates.firstOrNull()?.id
+        else -> null
+    }
+
+    LaunchedEffect(firstCandidateId) {
+        if (firstCandidateId != null) {
+            bringIntoViewRequester.bringIntoView()
+        }
     }
 
     Column(
@@ -122,12 +141,13 @@ fun AddPatientScreen(
             )
         }
 
-        // Scrollable Form Content
+        // Single Scrolling Form Container with IME Padding so fields & Save button scroll above keyboard
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .imePadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -178,38 +198,6 @@ fun AddPatientScreen(
                 }
             }
 
-            // Duplicate warning banner if any
-            when (val dup = state.duplicateWarning) {
-                is DuplicateCheckResult.Checking -> {
-                    DuplicateWarningCard(
-                        message = stringResource(R.string.duplicate_checking),
-                        isCritical = false
-                    )
-                }
-                is DuplicateCheckResult.SamePatient -> {
-                    val names = dup.candidates.joinToString(", ") { it.fullName }
-                    DuplicateWarningCard(
-                        message = stringResource(R.string.dup_warning_same, names),
-                        isCritical = true
-                    )
-                }
-                is DuplicateCheckResult.FamilyCandidate -> {
-                    val names = dup.candidates.joinToString(", ") { it.fullName }
-                    DuplicateWarningCard(
-                        message = stringResource(R.string.dup_warning_family, names),
-                        isCritical = false
-                    )
-                }
-                is DuplicateCheckResult.SimilarName -> {
-                    val names = dup.candidates.joinToString(", ") { it.fullName }
-                    DuplicateWarningCard(
-                        message = stringResource(R.string.dup_warning_name, names),
-                        isCritical = false
-                    )
-                }
-                DuplicateCheckResult.None -> { /* no warning */ }
-            }
-
             // 1. Full Name (Required)
             AoTextField(
                 label = stringResource(R.string.patient_full_name) + " *",
@@ -247,6 +235,7 @@ fun AddPatientScreen(
             }
 
             // 3. Age (Required) - Years + optional Months if < 3
+            // Note: Uses KeyboardType.Number for numeric input with ImeAction.Next
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -284,7 +273,8 @@ fun AddPatientScreen(
                 }
             }
 
-            // 4. Phone & Owner (Required)
+            // 4. Phone & Phone Owner (Required)
+            // Note: Uses KeyboardType.Phone so soft keyboards display standard phone pad with ImeAction.Next
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -390,7 +380,41 @@ fun AddPatientScreen(
                 }
             }
 
-            // Optional second phone
+            // Duplicate Warning Card positioned directly BELOW Phone / Phone-Owner row (ABOVE Second Phone)
+            Box(modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester)) {
+                when (val dup = state.duplicateWarning) {
+                    is DuplicateCheckResult.Checking -> {
+                        DuplicateWarningCard(
+                            message = stringResource(R.string.duplicate_checking),
+                            isCritical = false
+                        )
+                    }
+                    is DuplicateCheckResult.SamePatient -> {
+                        val names = dup.candidates.joinToString(", ") { it.fullName }
+                        DuplicateWarningCard(
+                            message = stringResource(R.string.dup_warning_same, names),
+                            isCritical = true
+                        )
+                    }
+                    is DuplicateCheckResult.FamilyCandidate -> {
+                        val names = dup.candidates.joinToString(", ") { it.fullName }
+                        DuplicateWarningCard(
+                            message = stringResource(R.string.dup_warning_family, names),
+                            isCritical = false
+                        )
+                    }
+                    is DuplicateCheckResult.SimilarName -> {
+                        val names = dup.candidates.joinToString(", ") { it.fullName }
+                        DuplicateWarningCard(
+                            message = stringResource(R.string.dup_warning_name, names),
+                            isCritical = false
+                        )
+                    }
+                    DuplicateCheckResult.None -> { /* no warning */ }
+                }
+            }
+
+            // 5. Optional second phone
             AoTextField(
                 label = stringResource(R.string.patient_phone2),
                 value = state.phone2,
@@ -405,7 +429,7 @@ fun AddPatientScreen(
                 )
             )
 
-            // 5. Address (Required) with Suggestions
+            // 6. Address (Required) with Suggestions
             Column(modifier = Modifier.fillMaxWidth()) {
                 AoTextField(
                     label = stringResource(R.string.patient_address) + " *",
@@ -437,7 +461,7 @@ fun AddPatientScreen(
                 }
             }
 
-            // 6. Source (Optional)
+            // 7. Referral Source (Optional)
             AoTextField(
                 label = stringResource(R.string.patient_source),
                 value = state.source,
@@ -447,11 +471,16 @@ fun AddPatientScreen(
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(
-                    onDone = { focusManager.clearFocus() }
+                    onDone = {
+                        focusManager.clearFocus()
+                        coroutineScope.launch {
+                            scrollState.animateScrollTo(scrollState.maxValue)
+                        }
+                    }
                 )
             )
 
-            // 7. Administrative Notes (Optional)
+            // 8. Administrative Notes (Optional)
             AoTextField(
                 label = stringResource(R.string.patient_notes),
                 value = state.notes,
@@ -468,48 +497,24 @@ fun AddPatientScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+            Spacer(modifier = Modifier.height(8.dp))
 
-        // Pinned Bottom Bar with Save Button
-        val isDark = AoTheme.colors.isDark
-        val borderColor = if (isDark) AoTheme.colors.outline else AoTheme.colors.divider
+            // Save Button at the end of the scrolling form
+            AoButton(
+                text = stringResource(R.string.patient_save),
+                onClick = {
+                    viewModel.savePatient(
+                        clinicId = member.clinicId,
+                        createdByUid = member.uid,
+                        onSuccess = onPatientSaved
+                    )
+                },
+                enabled = state.canSave,
+                loading = state.isSaving,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(AoTheme.colors.surface)
-                .then(
-                    if (isDark) {
-                        Modifier.border(width = 1.dp, color = borderColor)
-                    } else {
-                        Modifier
-                    }
-                )
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-        ) {
-            Column {
-                if (!isDark) {
-                    HorizontalDivider(color = AoTheme.colors.divider)
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-
-                AoButton(
-                    text = stringResource(R.string.patient_save),
-                    onClick = {
-                        viewModel.savePatient(
-                            clinicId = member.clinicId,
-                            createdByUid = member.uid,
-                            onSuccess = onPatientSaved
-                        )
-                    },
-                    enabled = state.canSave,
-                    loading = state.isSaving,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

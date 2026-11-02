@@ -55,6 +55,7 @@ import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.repository.PatientRepository
+import com.aoclinic.app.domain.repository.PatientSyncEvent
 import com.aoclinic.app.feature.auth.SessionViewModel
 import com.aoclinic.app.feature.home.HomeDashboard
 import com.aoclinic.app.feature.more.MoreScreen
@@ -84,6 +85,17 @@ fun AppShell(
         patientRepository.startObservingPatients(member.clinicId)
         onDispose {
             patientRepository.stopObservingPatients()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        patientRepository.syncEvents.collect { event ->
+            when (event) {
+                is PatientSyncEvent.Rejected -> {
+                    val msg = context.getString(R.string.patient_sync_failed, event.patientName)
+                    snackbarHostState.showSnackbar(msg)
+                }
+            }
         }
     }
 
@@ -174,13 +186,9 @@ fun AppShell(
                             member = member,
                             initialQuery = initialQuery,
                             onNavigateBack = { navController.popBackStack() },
-                            onPatientSaved = { addResult ->
+                            onPatientSaved = { _ ->
                                 scope.launch {
-                                    val msg = if (addResult.codePending) {
-                                        context.getString(R.string.patient_saved_pending)
-                                    } else {
-                                        context.getString(R.string.patient_saved_code, addResult.patient.fileCode ?: "")
-                                    }
+                                    val msg = context.getString(R.string.patient_saved)
                                     snackbarHostState.showSnackbar(msg)
                                 }
                                 navController.popBackStack()

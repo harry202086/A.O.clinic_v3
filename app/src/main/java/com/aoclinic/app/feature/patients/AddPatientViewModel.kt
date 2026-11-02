@@ -2,7 +2,6 @@ package com.aoclinic.app.feature.patients
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.aoclinic.app.R
 import com.aoclinic.app.core.util.ArabicNormalizer
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
@@ -140,9 +139,17 @@ class AddPatientViewModel(
 
     private fun runDuplicateCheck() {
         val current = _uiState.value
+        if (current.isSaving) {
+            _uiState.update { it.copy(duplicateWarning = DuplicateCheckResult.None) }
+            return
+        }
         val phone = current.phone
         val name = current.fullName
-        val result = patientRepository.checkDuplicate(phone, name)
+        val result = patientRepository.checkDuplicate(
+            phone = phone,
+            fullName = name,
+            excludePatientId = current.savedResult?.patient?.id
+        )
         _uiState.update { it.copy(duplicateWarning = result) }
     }
 
@@ -174,40 +181,35 @@ class AddPatientViewModel(
 
         val ageYears = state.ageYears ?: return
 
-        _uiState.update { it.copy(isSaving = true, errorResId = null) }
-
-        viewModelScope.launch {
-            val patientToSave = Patient(
-                clinicId = clinicId,
-                fullName = state.fullName.trim(),
-                gender = state.gender,
-                ageYears = ageYears,
-                ageMonths = state.ageMonths?.takeIf { state.showMonthsField },
-                phone = state.phone,
-                phoneOwner = state.phoneOwner,
-                phone2 = state.phone2.takeIf { it.isNotBlank() },
-                address = state.address.trim(),
-                source = state.source.takeIf { it.isNotBlank() },
-                notes = state.notes.takeIf { it.isNotBlank() }
+        _uiState.update {
+            it.copy(
+                isSaving = true,
+                duplicateWarning = DuplicateCheckResult.None,
+                errorResId = null
             )
-
-            val result = patientRepository.addPatient(clinicId, patientToSave, createdByUid)
-            result.onSuccess { addResult ->
-                _uiState.update { it.copy(isSaving = false, savedResult = addResult) }
-                onSuccess(addResult)
-            }.onFailure { err ->
-                val errorRes = if (err is com.aoclinic.app.domain.repository.PatientPermissionDeniedException) {
-                    R.string.patient_error_permission
-                } else {
-                    R.string.patient_save_failed
-                }
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        errorResId = errorRes
-                    )
-                }
-            }
         }
+
+        val patientToSave = Patient(
+            clinicId = clinicId,
+            fullName = state.fullName.trim(),
+            gender = state.gender,
+            ageYears = ageYears,
+            ageMonths = state.ageMonths?.takeIf { state.showMonthsField },
+            phone = state.phone,
+            phoneOwner = state.phoneOwner,
+            phone2 = state.phone2.takeIf { it.isNotBlank() },
+            address = state.address.trim(),
+            source = state.source.takeIf { it.isNotBlank() },
+            notes = state.notes.takeIf { it.isNotBlank() }
+        )
+
+        val addResult = patientRepository.addPatient(clinicId, patientToSave, createdByUid)
+        _uiState.update {
+            it.copy(
+                isSaving = false,
+                savedResult = addResult
+            )
+        }
+        onSuccess(addResult)
     }
 }

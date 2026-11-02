@@ -1,7 +1,6 @@
 package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.core.util.ArabicNormalizer
-import com.aoclinic.app.core.util.FileCodeGenerator
 import com.aoclinic.app.core.util.NetworkMonitor
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
@@ -10,17 +9,18 @@ import com.aoclinic.app.domain.model.PhoneOwner
 import com.aoclinic.app.domain.repository.DuplicateCheckResult
 import com.aoclinic.app.domain.repository.PatientAddResult
 import com.aoclinic.app.domain.repository.PatientRepository
-import com.google.firebase.FirebaseNetworkException
+import com.aoclinic.app.domain.repository.PatientSyncEvent
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.tasks.await
-import java.io.IOException
 
 class PatientRepositoryImpl(
     private val firestore: FirebaseFirestore,
@@ -32,6 +32,9 @@ class PatientRepositoryImpl(
 
     private val _isCacheLoaded = MutableStateFlow(false)
     override val isCacheLoaded: StateFlow<Boolean> = _isCacheLoaded.asStateFlow()
+
+    private val _syncEvents = MutableSharedFlow<PatientSyncEvent>(extraBufferCapacity = 64)
+    override val syncEvents: SharedFlow<PatientSyncEvent> = _syncEvents.asSharedFlow()
 
     private var listenerRegistration: ListenerRegistration? = null
     private var activeClinicId: String? = null
@@ -68,13 +71,12 @@ class PatientRepositoryImpl(
         _isCacheLoaded.value = false
     }
 
-    override suspend fun addPatient(
+    override fun addPatient(
         clinicId: String,
         patient: Patient,
         createdByUid: String
-    ): Result<PatientAddResult> = runCatching {
+    ): PatientAddResult {
         val clinicRef = firestore.collection("clinics_v3").document(clinicId)
-        val counterRef = clinicRef.collection("counters").document("patients")
         val patientsCol = clinicRef.collection("patients")
 
         val patientId = "PAT_" + patientsCol.document().id
@@ -86,95 +88,6 @@ class PatientRepositoryImpl(
 
         val now = System.currentTimeMillis()
 
-        if (networkMonitor.isOnline.value) {
-            try {
-                val (savedPatient, pending) = firestore.runTransaction { tx ->
-                    val snapshot = tx.get(counterRef)
-                    val currentSeq = if (snapshot.exists()) (snapshot.getLong("lastSequence") ?: 0L) else 0L
-                    val nextSeq = currentSeq + 1L
-                    val generatedCode = FileCodeGenerator.fromNumber(nextSeq)
-
-                    tx.set(
-                        counterRef,
-                        mapOf(
-                            "lastSequence" to nextSeq,
-                            "updatedAt" to now
-                        )
-                    )
-
-                    val patientData = buildPatientMap(
-                        patientId = patientId,
-                        clinicId = clinicId,
-                        patient = patient,
-                        normalizedName = normalizedName,
-                        normalizedPhone = normalizedPhone,
-                        normalizedPhone2 = normalizedPhone2,
-                        fileCode = generatedCode,
-                        createdByUid = createdByUid,
-                        now = now
-                    )
-                    tx.set(patientDocRef, patientData)
-
-                    val createdPatient = buildPatientModel(
-                        patientId = patientId,
-                        clinicId = clinicId,
-                        patient = patient,
-                        normalizedName = normalizedName,
-                        normalizedPhone = normalizedPhone,
-                        normalizedPhone2 = normalizedPhone2,
-                        fileCode = generatedCode,
-                        createdByUid = createdByUid,
-                        now = now
-                    )
-                    createdPatient to false
-                }.await()
-
-                PatientAddResult(savedPatient, codePending = pending)
-            } catch (e: Exception) {
-                if (isNetworkOrUnavailableError(e)) {
-                    saveOfflinePatient(
-                        patientDocRef = patientDocRef,
-                        patientId = patientId,
-                        clinicId = clinicId,
-                        patient = patient,
-                        normalizedName = normalizedName,
-                        normalizedPhone = normalizedPhone,
-                        normalizedPhone2 = normalizedPhone2,
-                        createdByUid = createdByUid,
-                        now = now
-                    )
-                } else if (isPermissionDeniedError(e)) {
-                    throw com.aoclinic.app.domain.repository.PatientPermissionDeniedException()
-                } else {
-                    throw e
-                }
-            }
-        } else {
-            saveOfflinePatient(
-                patientDocRef = patientDocRef,
-                patientId = patientId,
-                clinicId = clinicId,
-                patient = patient,
-                normalizedName = normalizedName,
-                normalizedPhone = normalizedPhone,
-                normalizedPhone2 = normalizedPhone2,
-                createdByUid = createdByUid,
-                now = now
-            )
-        }
-    }
-
-    private suspend fun saveOfflinePatient(
-        patientDocRef: com.google.firebase.firestore.DocumentReference,
-        patientId: String,
-        clinicId: String,
-        patient: Patient,
-        normalizedName: String,
-        normalizedPhone: String,
-        normalizedPhone2: String?,
-        createdByUid: String,
-        now: Long
-    ): PatientAddResult {
         val patientData = buildPatientMap(
             patientId = patientId,
             clinicId = clinicId,
@@ -186,7 +99,11 @@ class PatientRepositoryImpl(
             createdByUid = createdByUid,
             now = now
         )
-        patientDocRef.set(patientData).await()
+
+        val writeTask = patientDocRef.set(patientData)
+        writeTask.addOnFailureListener { _ ->
+            _syncEvents.tryEmit(PatientSyncEvent.Rejected(patient.fullName.trim()))
+        }
 
         val createdPatient = buildPatientModel(
             patientId = patientId,
@@ -199,36 +116,8 @@ class PatientRepositoryImpl(
             createdByUid = createdByUid,
             now = now
         )
+
         return PatientAddResult(createdPatient, codePending = true)
-    }
-
-    private fun isNetworkOrUnavailableError(e: Throwable): Boolean {
-        var current: Throwable? = e
-        while (current != null) {
-            if (current is FirebaseNetworkException || current is IOException) {
-                return true
-            }
-            if (current is FirebaseFirestoreException) {
-                if (current.code == FirebaseFirestoreException.Code.UNAVAILABLE) {
-                    return true
-                }
-            }
-            current = current.cause
-        }
-        return false
-    }
-
-    private fun isPermissionDeniedError(e: Throwable): Boolean {
-        var current: Throwable? = e
-        while (current != null) {
-            if (current is FirebaseFirestoreException &&
-                current.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
-            ) {
-                return true
-            }
-            current = current.cause
-        }
-        return false
     }
 
     private fun buildPatientMap(
@@ -306,13 +195,17 @@ class PatientRepositoryImpl(
 
     override fun checkDuplicate(
         phone: String,
-        fullName: String
+        fullName: String,
+        excludePatientId: String?
     ): DuplicateCheckResult {
         if (!_isCacheLoaded.value) {
             return DuplicateCheckResult.Checking
         }
 
-        val cache = _patientsCache.value
+        val cache = _patientsCache.value.filter { p ->
+            p.id.isNotBlank() && p.id != excludePatientId
+        }
+
         val normalizedPhone = ArabicNormalizer.normalizePhone(phone)
         val normalizedName = ArabicNormalizer.normalize(fullName)
 

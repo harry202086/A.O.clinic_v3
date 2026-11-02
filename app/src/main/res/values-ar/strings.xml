@@ -233,4 +233,6 @@
     <string name="patient_age_group_child">طفل</string>
     <string name="patient_age_group_adult">بالغ</string>
     <string name="duplicate_checking">جارٍ التحقق من التكرار…</string>
+    <string name="patient_saved">تم حفظ المريض</string>
+    <string name="patient_sync_failed">تعذّر حفظ %1$s. رفض السيرفر هذا التغيير.</string>
 </resources>
