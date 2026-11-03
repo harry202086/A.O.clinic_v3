@@ -55,6 +55,7 @@ fun MoreScreen(
     sessionViewModel: SessionViewModel,
     effectiveRole: ClinicRole,
     onRolePreviewChange: (ClinicRole) -> Unit,
+    onNavigateToImportPatients: () -> Unit = {},
     modifier: Modifier = Modifier,
     appLockManager: AppLockManager = koinInject(),
     themePreferences: ThemePreferences = koinInject()
@@ -152,6 +153,27 @@ fun MoreScreen(
                 color = AoTheme.colors.ink
             )
             AoLanguageSwitch()
+        }
+
+        // Section "Data" (OWNER only)
+        if (effectiveRole == ClinicRole.OWNER) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.data_section_title),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AoTheme.colors.ink
+                )
+                AoButton(
+                    text = stringResource(id = R.string.import_patients_title),
+                    onClick = onNavigateToImportPatients,
+                    style = AoButtonStyle.Secondary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         // Lock now & Sign out buttons

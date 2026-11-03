@@ -294,4 +294,41 @@
     <string name="dup_different_person">شخص مختلف</string>
     <string name="dup_relation_question">ما صلة المريض الجديد بـ %1$s؟</string>
     <string name="dup_family_linked">سيُربط كـ %1$s لـ %2$s</string>
+
+    <!-- Task 3 Patient Import Additions -->
+    <string name="data_section_title">البيانات</string>
+    <string name="import_patients_title">استيراد المرضى من التطبيق القديم</string>
+    <string name="import_old_untouched">التطبيق القديم وبياناته لن تتغير.</string>
+    <string name="import_total_old">المرضى في التطبيق القديم</string>
+    <string name="import_active">نشط</string>
+    <string name="import_archived">مؤرشف</string>
+    <string name="import_already">مستورد مسبقاً</string>
+    <string name="import_ready">جاهز للاستيراد</string>
+    <string name="import_review_title">يحتاج مراجعة (لن يُستورد)</string>
+    <string name="import_review_note">يمكنك إضافة هؤلاء المرضى يدوياً من شاشة المرضى.</string>
+    <string name="import_reason_gender">جنس غير معروف</string>
+    <string name="import_reason_age">سن غير صالح</string>
+    <string name="import_reason_name">اسم فارغ</string>
+    <string name="import_missing_title">بيانات ناقصة (ستُستورد)</string>
+    <string name="import_missing_phone">بدون تليفون: %1$d</string>
+    <string name="import_missing_address">بدون عنوان: %1$d</string>
+    <string name="import_missing_note">أكملها عند تعديل بيانات المريض.</string>
+    <string name="import_gender_values_title">قيم الجنس الموجودة</string>
+    <string name="import_duplicates_title">تكرار محتمل</string>
+    <string name="import_duplicates_note">لا يتم الدمج تلقائياً.</string>
+    <string name="import_button">استيراد %1$d مريض</string>
+    <string name="import_refresh">تحديث</string>
+    <string name="import_confirm_title">استيراد المرضى؟</string>
+    <string name="import_confirm_body">سيتم نسخ %1$d مريض إلى التطبيق الجديد بأكواد ملفات من الأقدم للأحدث.</string>
+    <string name="import_progress">جارٍ استيراد %1$d من %2$d</string>
+    <string name="import_patients_done_title">انتهى الاستيراد</string>
+    <string name="import_patients_done_counts">تم استيراد: %1$d. تم تخطي (موجود مسبقاً): %2$d.</string>
+    <string name="import_failed_count">فشل: %1$d</string>
+    <string name="import_retry_failed">إعادة المحاولة</string>
+    <string name="import_open_patients">فتح المرضى</string>
+    <string name="import_done_button">تم</string>
+    <string name="import_error_offline">اتصل بالإنترنت للاستيراد.</string>
+    <string name="import_patients_error_permission">مالك العيادة فقط يمكنه استيراد المرضى.</string>
+    <string name="import_error_generic">حدث خطأ. حاول مرة أخرى.</string>
+    <string name="import_empty_names">(بدون اسم)</string>
 </resources>

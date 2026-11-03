@@ -294,4 +294,41 @@
     <string name="dup_different_person">Different person</string>
     <string name="dup_relation_question">What is the new patient to %1$s?</string>
     <string name="dup_family_linked">Linked as %1$s of %2$s</string>
+
+    <!-- Task 3 Patient Import Additions -->
+    <string name="data_section_title">Data</string>
+    <string name="import_patients_title">Import patients from the old app</string>
+    <string name="import_old_untouched">The old app and its data will not be changed.</string>
+    <string name="import_total_old">Patients in the old app</string>
+    <string name="import_active">Active</string>
+    <string name="import_archived">Archived</string>
+    <string name="import_already">Already imported</string>
+    <string name="import_ready">Ready to import</string>
+    <string name="import_review_title">Needs review (not imported)</string>
+    <string name="import_review_note">You can add these patients manually from the Patients screen.</string>
+    <string name="import_reason_gender">Unknown gender</string>
+    <string name="import_reason_age">Invalid age</string>
+    <string name="import_reason_name">Blank name</string>
+    <string name="import_missing_title">Missing data (imported)</string>
+    <string name="import_missing_phone">Without phone: %1$d</string>
+    <string name="import_missing_address">Without address: %1$d</string>
+    <string name="import_missing_note">Complete them when you edit the patient.</string>
+    <string name="import_gender_values_title">Gender values found</string>
+    <string name="import_duplicates_title">Possible duplicates</string>
+    <string name="import_duplicates_note">Nothing is merged automatically.</string>
+    <string name="import_button">Import %1$d patients</string>
+    <string name="import_refresh">Refresh</string>
+    <string name="import_confirm_title">Import patients?</string>
+    <string name="import_confirm_body">%1$d patients will be copied into the new app with file codes from oldest to newest.</string>
+    <string name="import_progress">Importing %1$d of %2$d</string>
+    <string name="import_patients_done_title">Import finished</string>
+    <string name="import_patients_done_counts">Imported: %1$d. Skipped (already there): %2$d.</string>
+    <string name="import_failed_count">Failed: %1$d</string>
+    <string name="import_retry_failed">Retry failed</string>
+    <string name="import_open_patients">Open patients</string>
+    <string name="import_done_button">Done</string>
+    <string name="import_error_offline">Connect to the internet to import.</string>
+    <string name="import_patients_error_permission">Only the clinic owner can import patients.</string>
+    <string name="import_error_generic">Something went wrong. Please try again.</string>
+    <string name="import_empty_names">(no name)</string>
 </resources>

@@ -142,7 +142,7 @@ fun AppShell(
     }
 
     LaunchedEffect(effectiveRole) {
-        if (tabs.none { it.route == currentRoute } && !currentRoute.startsWith("add_patient") && !currentRoute.startsWith("patient/")) {
+        if (tabs.none { it.route == currentRoute } && !currentRoute.startsWith("add_patient") && !currentRoute.startsWith("patient/") && !currentRoute.startsWith("import_patients")) {
             navController.navigate("home") {
                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
@@ -281,7 +281,19 @@ fun AppShell(
                             member = member,
                             sessionViewModel = sessionViewModel,
                             effectiveRole = effectiveRole,
-                            onRolePreviewChange = { debugRoleOverride = it }
+                            onRolePreviewChange = { debugRoleOverride = it },
+                            onNavigateToImportPatients = { navController.navigate("import_patients") }
+                        )
+                    }
+                    composable("import_patients") {
+                        com.aoclinic.app.feature.patients.PatientImportScreen(
+                            member = member,
+                            onNavigateBack = { navController.popBackStack() },
+                            onNavigateToPatients = {
+                                navController.navigate("patients") {
+                                    popUpTo("home") { saveState = true }
+                                }
+                            }
                         )
                     }
                 }
@@ -292,7 +304,7 @@ fun AppShell(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            val isSubRoute = currentRoute.startsWith("add_patient") || currentRoute.startsWith("patient/")
+            val isSubRoute = currentRoute.startsWith("add_patient") || currentRoute.startsWith("patient/") || currentRoute.startsWith("import_patients")
             if (!isSubRoute) {
                 AoBottomBar(
                     items = tabs,
