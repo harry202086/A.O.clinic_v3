@@ -331,4 +331,33 @@
     <string name="import_patients_error_permission">Only the clinic owner can import patients.</string>
     <string name="import_error_generic">Something went wrong. Please try again.</string>
     <string name="import_empty_names">(no name)</string>
+
+    <!-- Task 4 Price List Additions -->
+    <string name="price_list_title">Price list</string>
+    <string name="price_search_hint">Search procedures</string>
+    <string name="price_filter_all">All</string>
+    <string name="price_filter_missing">Missing prices</string>
+    <string name="price_progress">%1$d of %2$d priced</string>
+    <string name="price_not_used">Not used</string>
+    <string name="price_set_not_used">Mark as not used</string>
+    <string name="price_set_used">Use this price</string>
+    <string name="price_clear">Clear price</string>
+    <string name="price_same_row">Same price for this row</string>
+    <string name="price_same_all">Same price for all cells</string>
+    <string name="price_mark_all_used">Mark all as used</string>
+    <string name="price_enter_amount">Enter the price (EGP)</string>
+    <string name="price_apply">Apply</string>
+    <string name="price_base">Base price</string>
+    <string name="price_per_tooth">Per missing tooth</string>
+    <string name="price_example_teeth">For %1$d missing teeth: %2$s</string>
+    <string name="price_mode_fixed">Price per procedure</string>
+    <string name="price_mode_per_tooth">Price per tooth</string>
+    <string name="price_mode_per_unit">Price per unit</string>
+    <string name="price_mode_per_arch">Price per arch</string>
+    <string name="price_mode_staged">Price per stage</string>
+    <string name="price_mode_base_plus">Base price plus a price per missing tooth</string>
+    <string name="price_save_failed">Could not save the price</string>
+    <string name="price_currency">EGP</string>
+    <string name="price_confirm_same_all">Set the same price for all cells in this procedure?</string>
+    <string name="price_try">Try</string>
 </resources>

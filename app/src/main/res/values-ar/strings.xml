@@ -331,4 +331,33 @@
     <string name="import_patients_error_permission">مالك العيادة فقط يمكنه استيراد المرضى.</string>
     <string name="import_error_generic">حدث خطأ. حاول مرة أخرى.</string>
     <string name="import_empty_names">(بدون اسم)</string>
+
+    <!-- Task 4 Price List Additions -->
+    <string name="price_list_title">قايمة الأسعار</string>
+    <string name="price_search_hint">ابحث عن إجراء</string>
+    <string name="price_filter_all">الكل</string>
+    <string name="price_filter_missing">أسعار ناقصة</string>
+    <string name="price_progress">تم تسعير %1$d من %2$d</string>
+    <string name="price_not_used">غير مستخدم</string>
+    <string name="price_set_not_used">تعليم كغير مستخدم</string>
+    <string name="price_set_used">استخدام هذا السعر</string>
+    <string name="price_clear">مسح السعر</string>
+    <string name="price_same_row">نفس السعر لهذا الصف</string>
+    <string name="price_same_all">نفس السعر لكل الخلايا</string>
+    <string name="price_mark_all_used">تعليم الكل كمستخدم</string>
+    <string name="price_enter_amount">اكتب السعر (جنيه)</string>
+    <string name="price_apply">تطبيق</string>
+    <string name="price_base">السعر الأساسي</string>
+    <string name="price_per_tooth">لكل سن مفقود</string>
+    <string name="price_example_teeth">لـ %1$d أسنان مفقودة: %2$s</string>
+    <string name="price_mode_fixed">سعر الإجراء</string>
+    <string name="price_mode_per_tooth">سعر السن</string>
+    <string name="price_mode_per_unit">سعر الوحدة</string>
+    <string name="price_mode_per_arch">سعر القوس</string>
+    <string name="price_mode_staged">سعر المرحلة</string>
+    <string name="price_mode_base_plus">سعر أساسي + سعر لكل سن مفقود</string>
+    <string name="price_save_failed">تعذّر حفظ السعر</string>
+    <string name="price_currency">ج.م</string>
+    <string name="price_confirm_same_all">تعيين نفس السعر لكل خلايا هذا الإجراء؟</string>
+    <string name="price_try">تجربة</string>
 </resources>

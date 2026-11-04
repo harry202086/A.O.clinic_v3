@@ -56,8 +56,10 @@ import com.aoclinic.app.core.ui.components.BottomBarItem
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.model.PriceSyncEvent
 import com.aoclinic.app.domain.repository.PatientRepository
 import com.aoclinic.app.domain.repository.PatientSyncEvent
+import com.aoclinic.app.domain.repository.PriceRepository
 import com.aoclinic.app.feature.auth.SessionViewModel
 import com.aoclinic.app.feature.home.HomeDashboard
 import com.aoclinic.app.feature.more.MoreScreen
@@ -69,7 +71,8 @@ fun AppShell(
     member: ClinicMember,
     sessionViewModel: SessionViewModel,
     modifier: Modifier = Modifier,
-    patientRepository: PatientRepository = koinInject()
+    patientRepository: PatientRepository = koinInject(),
+    priceRepository: PriceRepository = koinInject()
 ) {
     var debugRoleOverride by remember { mutableStateOf<ClinicRole?>(null) }
     val effectiveRole = if (BuildConfig.DEBUG) (debugRoleOverride ?: member.role) else member.role
@@ -85,8 +88,10 @@ fun AppShell(
 
     DisposableEffect(member.clinicId) {
         patientRepository.startObservingPatients(member.clinicId)
+        priceRepository.startObserving(member.clinicId)
         onDispose {
             patientRepository.stopObservingPatients()
+            priceRepository.stopObserving()
         }
     }
 
@@ -102,6 +107,24 @@ fun AppShell(
                         )
                     } else {
                         context.getString(R.string.patient_sync_failed, event.patientName)
+                    }
+                    snackbarHostState.showSnackbar(
+                        message = msg,
+                        duration = SnackbarDuration.Long
+                    )
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        priceRepository.syncEvents.collect { event ->
+            when (event) {
+                is PriceSyncEvent.Rejected -> {
+                    val msg = if (BuildConfig.DEBUG) {
+                        context.getString(R.string.price_save_failed) + " (${event.reason ?: "UNKNOWN"})"
+                    } else {
+                        context.getString(R.string.price_save_failed)
                     }
                     snackbarHostState.showSnackbar(
                         message = msg,
@@ -142,7 +165,13 @@ fun AppShell(
     }
 
     LaunchedEffect(effectiveRole) {
-        if (tabs.none { it.route == currentRoute } && !currentRoute.startsWith("add_patient") && !currentRoute.startsWith("patient/") && !currentRoute.startsWith("import_patients")) {
+        if (tabs.none { it.route == currentRoute } &&
+            !currentRoute.startsWith("add_patient") &&
+            !currentRoute.startsWith("patient/") &&
+            !currentRoute.startsWith("import_patients") &&
+            !currentRoute.startsWith("price_list") &&
+            !currentRoute.startsWith("price_family/")
+        ) {
             navController.navigate("home") {
                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
@@ -282,7 +311,8 @@ fun AppShell(
                             sessionViewModel = sessionViewModel,
                             effectiveRole = effectiveRole,
                             onRolePreviewChange = { debugRoleOverride = it },
-                            onNavigateToImportPatients = { navController.navigate("import_patients") }
+                            onNavigateToImportPatients = { navController.navigate("import_patients") },
+                            onNavigateToPriceList = { navController.navigate("price_list") }
                         )
                     }
                     composable("import_patients") {
@@ -296,6 +326,30 @@ fun AppShell(
                             }
                         )
                     }
+                    composable("price_list") {
+                        com.aoclinic.app.feature.prices.PriceListScreen(
+                            member = member,
+                            effectiveRole = effectiveRole,
+                            onNavigateBack = { navController.popBackStack() },
+                            onNavigateToFamily = { familyId ->
+                                navController.navigate("price_family/$familyId")
+                            }
+                        )
+                    }
+                    composable(
+                        route = "price_family/{familyId}",
+                        arguments = listOf(
+                            navArgument("familyId") { type = NavType.StringType }
+                        )
+                    ) { backStackEntry ->
+                        val familyId = backStackEntry.arguments?.getString("familyId") ?: ""
+                        com.aoclinic.app.feature.prices.PriceFamilyScreen(
+                            familyId = familyId,
+                            member = member,
+                            effectiveRole = effectiveRole,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
                 }
             }
 
@@ -304,7 +358,12 @@ fun AppShell(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            val isSubRoute = currentRoute.startsWith("add_patient") || currentRoute.startsWith("patient/") || currentRoute.startsWith("import_patients")
+            val isSubRoute = currentRoute.startsWith("add_patient") ||
+                    currentRoute.startsWith("patient/") ||
+                    currentRoute.startsWith("import_patients") ||
+                    currentRoute.startsWith("price_list") ||
+                    currentRoute.startsWith("price_family/")
+
             if (!isSubRoute) {
                 AoBottomBar(
                     items = tabs,

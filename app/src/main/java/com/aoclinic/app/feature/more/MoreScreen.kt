@@ -56,6 +56,7 @@ fun MoreScreen(
     effectiveRole: ClinicRole,
     onRolePreviewChange: (ClinicRole) -> Unit,
     onNavigateToImportPatients: () -> Unit = {},
+    onNavigateToPriceList: () -> Unit = {},
     modifier: Modifier = Modifier,
     appLockManager: AppLockManager = koinInject(),
     themePreferences: ThemePreferences = koinInject()
@@ -166,6 +167,12 @@ fun MoreScreen(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = AoTheme.colors.ink
+                )
+                AoButton(
+                    text = stringResource(id = R.string.price_list_title),
+                    onClick = onNavigateToPriceList,
+                    style = AoButtonStyle.Secondary,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 AoButton(
                     text = stringResource(id = R.string.import_patients_title),

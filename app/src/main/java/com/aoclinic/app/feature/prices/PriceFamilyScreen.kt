@@ -1,0 +1,744 @@
+package com.aoclinic.app.feature.prices
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aoclinic.app.BuildConfig
+import com.aoclinic.app.R
+import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.components.AoCard
+import com.aoclinic.app.core.ui.theme.AoTheme
+import com.aoclinic.app.domain.model.Bilingual
+import com.aoclinic.app.domain.model.ClinicMember
+import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.model.PriceCatalog
+import com.aoclinic.app.domain.model.PriceFamily
+import com.aoclinic.app.domain.model.PriceResolution
+import com.aoclinic.app.domain.model.PriceResolver
+import com.aoclinic.app.domain.model.PriceRow
+import com.aoclinic.app.domain.model.PricingMode
+import com.aoclinic.app.domain.model.canonicalKey
+import com.aoclinic.app.domain.model.keyToDocId
+import org.koin.androidx.compose.koinViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PriceFamilyScreen(
+    familyId: String,
+    member: ClinicMember,
+    effectiveRole: ClinicRole,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: PriceFamilyViewModel = koinViewModel()
+) {
+    if (effectiveRole != ClinicRole.OWNER) {
+        onNavigateBack()
+        return
+    }
+
+    LaunchedEffect(familyId) {
+        viewModel.initFamilyId(familyId)
+    }
+
+    val state by viewModel.uiState.collectAsState()
+    val family = state.family ?: return
+    val isArabic = LocalConfiguration.current.locales[0].language == "ar"
+
+    var isTopMenuOpen by remember { mutableStateOf(false) }
+    var isConfirmSameAllOpen by remember { mutableStateOf(false) }
+    var sameAllAmountText by remember { mutableStateOf("") }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(AoTheme.colors.background)
+    ) {
+        // Top App Bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = AoTheme.colors.ink
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Column {
+                    Text(
+                        text = family.name.forLocale(isArabic),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
+                    )
+                    Text(
+                        text = modeString(family.mode),
+                        fontSize = 12.sp,
+                        color = AoTheme.colors.muted
+                    )
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // DEBUG TOOL - price resolver preview
+                if (BuildConfig.DEBUG) {
+                    IconButton(onClick = { viewModel.openTryDialog() }) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = "Try",
+                            tint = AoTheme.colors.primary
+                        )
+                    }
+                }
+
+                Box {
+                    IconButton(onClick = { isTopMenuOpen = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = null,
+                            tint = AoTheme.colors.ink
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = isTopMenuOpen,
+                        onDismissRequest = { isTopMenuOpen = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.price_same_all)) },
+                            onClick = {
+                                isTopMenuOpen = false
+                                isConfirmSameAllOpen = true
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.price_mark_all_used)) },
+                            onClick = {
+                                isTopMenuOpen = false
+                                viewModel.markAllAsUsed(member.clinicId, member.uid)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            FamilyEditorContent(
+                family = family,
+                rowsMap = state.rowsMap,
+                clinicId = member.clinicId,
+                byUid = member.uid,
+                isArabic = isArabic,
+                viewModel = viewModel
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+
+    if (isConfirmSameAllOpen) {
+        AlertDialog(
+            onDismissRequest = { isConfirmSameAllOpen = false },
+            title = { Text(stringResource(R.string.price_same_all)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.price_confirm_same_all))
+                    OutlinedTextField(
+                        value = sameAllAmountText,
+                        onValueChange = { sameAllAmountText = it.filter { c -> c.isDigit() || c == '.' } },
+                        label = { Text(stringResource(R.string.price_enter_amount)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val amount = sameAllAmountText.toDoubleOrNull()
+                        if (amount != null) {
+                            viewModel.setSamePriceForAllCells(
+                                clinicId = member.clinicId,
+                                price = amount,
+                                base = if (family.mode == PricingMode.BASE_PLUS_PER_TOOTH) amount else null,
+                                perTooth = null,
+                                byUid = member.uid
+                            )
+                        }
+                        isConfirmSameAllOpen = false
+                        sameAllAmountText = ""
+                    }
+                ) {
+                    Text(stringResource(R.string.price_apply), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { isConfirmSameAllOpen = false }) {
+                    Text(stringResource(R.string.patient_cancel))
+                }
+            }
+        )
+    }
+
+    // DEBUG TOOL Dialog - price resolver preview
+    if (BuildConfig.DEBUG && state.isTryDialogOpen) {
+        TryResolverDialog(
+            family = family,
+            state = state,
+            isArabic = isArabic,
+            viewModel = viewModel,
+            onDismiss = { viewModel.closeTryDialog() }
+        )
+    }
+}
+
+@Composable
+private fun FamilyEditorContent(
+    family: PriceFamily,
+    rowsMap: Map<String, PriceRow>,
+    clinicId: String,
+    byUid: String,
+    isArabic: Boolean,
+    viewModel: PriceFamilyViewModel
+) {
+    val colDimId = PriceFamilyViewModel.getColumnDimensionId(family)
+    val rowDimIds = PriceFamilyViewModel.getRowDimensionIds(family)
+
+    if (family.dimensionIds.isEmpty()) {
+        SingleCellEditor(
+            family = family,
+            rowsMap = rowsMap,
+            clinicId = clinicId,
+            byUid = byUid,
+            viewModel = viewModel
+        )
+    } else if (family.mode == PricingMode.BASE_PLUS_PER_TOOTH) {
+        BasePlusPerToothEditor(
+            family = family,
+            rowsMap = rowsMap,
+            clinicId = clinicId,
+            byUid = byUid,
+            isArabic = isArabic,
+            viewModel = viewModel
+        )
+    } else {
+        MatrixGridEditor(
+            family = family,
+            colDimId = colDimId!!,
+            rowDimIds = rowDimIds,
+            rowsMap = rowsMap,
+            clinicId = clinicId,
+            byUid = byUid,
+            isArabic = isArabic,
+            viewModel = viewModel
+        )
+    }
+}
+
+@Composable
+private fun SingleCellEditor(
+    family: PriceFamily,
+    rowsMap: Map<String, PriceRow>,
+    clinicId: String,
+    byUid: String,
+    viewModel: PriceFamilyViewModel
+) {
+    val canonical = canonicalKey(family.id, emptyMap(), emptyList())
+    val docId = keyToDocId(canonical)
+    val row = rowsMap[docId]
+
+    var textValue by remember(row?.price) {
+        mutableStateOf(row?.price?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+    }
+
+    AoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = textValue,
+                onValueChange = { textValue = it.filter { c -> c.isDigit() || c == '.' } },
+                label = { Text(stringResource(R.string.price_enter_amount)) },
+                suffix = { Text(stringResource(R.string.price_currency)) },
+                placeholder = { Text("—") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    val p = textValue.toDoubleOrNull()
+                    viewModel.updateCellPrice(clinicId, emptyMap(), p, null, null, byUid)
+                }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focusState ->
+                        if (!focusState.isFocused) {
+                            val p = textValue.toDoubleOrNull()
+                            viewModel.updateCellPrice(clinicId, emptyMap(), p, null, null, byUid)
+                        }
+                    }
+            )
+        }
+    }
+}
+
+@Composable
+private fun BasePlusPerToothEditor(
+    family: PriceFamily,
+    rowsMap: Map<String, PriceRow>,
+    clinicId: String,
+    byUid: String,
+    isArabic: Boolean,
+    viewModel: PriceFamilyViewModel
+) {
+    val dimId = family.dimensionIds.firstOrNull() ?: return
+    val dim = PriceCatalog.dimensionById(dimId) ?: return
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        dim.values.forEach { valObj ->
+            val selections = mapOf(dimId to valObj.id)
+            val canonical = canonicalKey(family.id, selections, family.dimensionIds)
+            val docId = keyToDocId(canonical)
+            val row = rowsMap[docId]
+
+            var baseText by remember(row?.base) {
+                mutableStateOf(row?.base?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+            }
+            var perToothText by remember(row?.perTooth) {
+                mutableStateOf(row?.perTooth?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+            }
+
+            AoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = valObj.label.forLocale(isArabic),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = baseText,
+                            onValueChange = { baseText = it.filter { c -> c.isDigit() || c == '.' } },
+                            label = { Text(stringResource(R.string.price_base)) },
+                            placeholder = { Text("—") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { focusState ->
+                                    if (!focusState.isFocused) {
+                                        viewModel.updateCellPrice(clinicId, selections, null, baseText.toDoubleOrNull(), perToothText.toDoubleOrNull(), byUid)
+                                    }
+                                }
+                        )
+
+                        OutlinedTextField(
+                            value = perToothText,
+                            onValueChange = { perToothText = it.filter { c -> c.isDigit() || c == '.' } },
+                            label = { Text(stringResource(R.string.price_per_tooth)) },
+                            placeholder = { Text("—") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                viewModel.updateCellPrice(clinicId, selections, null, baseText.toDoubleOrNull(), perToothText.toDoubleOrNull(), byUid)
+                            }),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { focusState ->
+                                    if (!focusState.isFocused) {
+                                        viewModel.updateCellPrice(clinicId, selections, null, baseText.toDoubleOrNull(), perToothText.toDoubleOrNull(), byUid)
+                                    }
+                                }
+                        )
+                    }
+
+                    val resolved = PriceResolver.resolve(
+                        family = family,
+                        selections = selections,
+                        rows = rowsMap,
+                        unitsCount = 4,
+                        isArabic = isArabic
+                    )
+                    val exampleAmountStr = when (resolved) {
+                        is PriceResolution.Priced -> "${resolved.amount.toInt()} ${stringResource(R.string.price_currency)}"
+                        else -> "—"
+                    }
+                    Text(
+                        text = stringResource(R.string.price_example_teeth, 4, exampleAmountStr),
+                        fontSize = 12.sp,
+                        color = AoTheme.colors.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatrixGridEditor(
+    family: PriceFamily,
+    colDimId: String,
+    rowDimIds: List<String>,
+    rowsMap: Map<String, PriceRow>,
+    clinicId: String,
+    byUid: String,
+    isArabic: Boolean,
+    viewModel: PriceFamilyViewModel
+) {
+    val colDim = PriceCatalog.dimensionById(colDimId) ?: return
+    val rowCombinations = PriceFamilyViewModel.generateAllSelectionsCombinations(
+        PriceFamily("tmp", "tmp", Bilingual("", ""), PricingMode.FIXED, rowDimIds)
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Header Row
+                Row(
+                    modifier = Modifier.padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.width(130.dp))
+                    colDim.values.forEach { colVal ->
+                        Box(
+                            modifier = Modifier.width(100.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = colVal.label.forLocale(isArabic),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AoTheme.colors.primary
+                            )
+                        }
+                    }
+                }
+
+                // Data Rows
+                rowCombinations.forEach { rowSel ->
+                    val rowLabelText = rowSel.entries.joinToString(" • ") { (dId, vId) ->
+                        val dObj = PriceCatalog.dimensionById(dId)
+                        val vObj = dObj?.values?.firstOrNull { it.id == vId }
+                        vObj?.label?.forLocale(isArabic) ?: vId
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.width(130.dp)
+                        ) {
+                            Text(
+                                text = rowLabelText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AoTheme.colors.ink
+                            )
+                        }
+
+                        colDim.values.forEach { colVal ->
+                            val fullSel = rowSel + (colDimId to colVal.id)
+                            val canonical = canonicalKey(family.id, fullSel, family.dimensionIds)
+                            val docId = keyToDocId(canonical)
+                            val row = rowsMap[docId]
+
+                            GridCellInput(
+                                row = row,
+                                family = family,
+                                selections = fullSel,
+                                clinicId = clinicId,
+                                byUid = byUid,
+                                viewModel = viewModel
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridCellInput(
+    row: PriceRow?,
+    family: PriceFamily,
+    selections: Map<String, String>,
+    clinicId: String,
+    byUid: String,
+    viewModel: PriceFamilyViewModel
+) {
+    val isActive = row?.active != false
+    val hasPrice = row?.price != null
+
+    var textValue by remember(row?.price) {
+        mutableStateOf(row?.price?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+    }
+
+    var isMenuOpen by remember { mutableStateOf(false) }
+
+    val borderModifier = if (isActive && !hasPrice) {
+        Modifier.border(1.dp, AoTheme.colors.warning, RoundedCornerShape(8.dp))
+    } else Modifier
+
+    Box(
+        modifier = Modifier
+            .width(100.dp)
+            .then(borderModifier)
+    ) {
+        OutlinedTextField(
+            value = if (isActive) textValue else stringResource(R.string.price_not_used),
+            onValueChange = {
+                if (isActive) {
+                    textValue = it.filter { c -> c.isDigit() || c == '.' }
+                }
+            },
+            enabled = isActive,
+            placeholder = { Text("—") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+            keyboardActions = KeyboardActions(onNext = {
+                val p = textValue.toDoubleOrNull()
+                viewModel.updateCellPrice(clinicId, selections, p, null, null, byUid)
+            }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focusState ->
+                    if (!focusState.isFocused && isActive) {
+                        val p = textValue.toDoubleOrNull()
+                        viewModel.updateCellPrice(clinicId, selections, p, null, null, byUid)
+                    }
+                }
+        )
+
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = { isMenuOpen = true }
+                )
+        )
+
+        DropdownMenu(
+            expanded = isMenuOpen,
+            onDismissRequest = { isMenuOpen = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.price_same_row)) },
+                onClick = {
+                    isMenuOpen = false
+                    val p = textValue.toDoubleOrNull()
+                    if (p != null) {
+                        viewModel.setRowPrice(clinicId, selections, p, null, null, byUid)
+                    }
+                }
+            )
+            val toggleLabel = if (isActive) stringResource(R.string.price_set_not_used) else stringResource(R.string.price_set_used)
+            DropdownMenuItem(
+                text = { Text(toggleLabel) },
+                onClick = {
+                    isMenuOpen = false
+                    viewModel.setCellActive(clinicId, selections, !isActive, byUid)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.price_clear)) },
+                onClick = {
+                    isMenuOpen = false
+                    textValue = ""
+                    viewModel.updateCellPrice(clinicId, selections, null, null, null, byUid)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun TryResolverDialog(
+    family: PriceFamily,
+    state: PriceFamilyUiState,
+    isArabic: Boolean,
+    viewModel: PriceFamilyViewModel,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.price_try) + ": " + family.name.forLocale(isArabic)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = state.tryTeethText,
+                    onValueChange = viewModel::onTryTeethChange,
+                    label = { Text("Teeth FDI (e.g. 16, 17)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = state.tryUnitsCountText,
+                    onValueChange = viewModel::onTryUnitsCountChange,
+                    label = { Text("Units / Arches count") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                family.dimensionIds.forEach { dimId ->
+                    val dim = PriceCatalog.dimensionById(dimId) ?: return@forEach
+                    Text(text = dim.label.forLocale(isArabic), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        dim.values.forEach { valObj ->
+                            val isSelected = state.trySelections[dimId] == valObj.id
+                            Box(
+                                modifier = Modifier
+                                    .clip(AoTheme.shapes.chip)
+                                    .background(if (isSelected) AoTheme.colors.primary else AoTheme.colors.surface)
+                                    .clickable { viewModel.onTryDimensionSelectionChange(dimId, valObj.id) }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = valObj.label.forLocale(isArabic),
+                                    fontSize = 11.sp,
+                                    color = if (isSelected) AoTheme.colors.onPrimary else AoTheme.colors.ink
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                when (val res = state.tryResolution) {
+                    is PriceResolution.Priced -> {
+                        AoCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(text = "Result: ${res.amount.toInt()} EGP", fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
+                                Text(text = res.breakdown, fontSize = 12.sp, color = AoTheme.colors.ink)
+                            }
+                        }
+                    }
+                    is PriceResolution.NeedsSelection -> {
+                        Text(text = "Needs Selection: ${res.missingDimensionIds.joinToString()}", color = AoTheme.colors.warning)
+                    }
+                    is PriceResolution.NoPrice -> {
+                        Text(text = "No Price set for key: ${res.missingKey}", color = AoTheme.colors.danger)
+                    }
+                    is PriceResolution.Inactive -> {
+                        Text(text = "Cell is inactive: ${res.key}", color = AoTheme.colors.muted)
+                    }
+                    null -> {}
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.import_done_button))
+            }
+        }
+    )
+}
+
+@Composable
+private fun modeString(mode: PricingMode): String {
+    return when (mode) {
+        PricingMode.FIXED -> stringResource(R.string.price_mode_fixed)
+        PricingMode.PER_TOOTH -> stringResource(R.string.price_mode_per_tooth)
+        PricingMode.PER_UNIT -> stringResource(R.string.price_mode_per_unit)
+        PricingMode.PER_ARCH -> stringResource(R.string.price_mode_per_arch)
+        PricingMode.STAGED -> stringResource(R.string.price_mode_staged)
+        PricingMode.BASE_PLUS_PER_TOOTH -> stringResource(R.string.price_mode_base_plus)
+    }
+}
