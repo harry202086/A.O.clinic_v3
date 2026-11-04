@@ -114,11 +114,15 @@ class PriceFamilyViewModel(
         byUid: String
     ) {
         val family = uiState.value.family ?: return
-        val columnDimId = getColumnDimensionId(family) ?: return
-        val colDim = PriceCatalog.dimensionById(columnDimId) ?: return
+        val remainingDims = family.dimensionIds.filter { !rowSelections.containsKey(it) }
+        if (remainingDims.isEmpty()) {
+            priceRepository.setPrice(clinicId, family, rowSelections, price, base, perTooth, byUid)
+            return
+        }
 
-        for (valObj in colDim.values) {
-            val fullSelections = rowSelections + (columnDimId to valObj.id)
+        val combinations = generateCombinationsForDimensionIds(remainingDims)
+        for (comb in combinations) {
+            val fullSelections = rowSelections + comb
             priceRepository.setPrice(clinicId, family, fullSelections, price, base, perTooth, byUid)
         }
     }
@@ -169,22 +173,11 @@ class PriceFamilyViewModel(
     }
 
     companion object {
-        fun getColumnDimensionId(family: PriceFamily): String? {
-            if (family.dimensionIds.isEmpty()) return null
-            return family.dimensionIds.firstOrNull { it.startsWith("tooth") }
-                ?: family.dimensionIds.last()
-        }
-
-        fun getRowDimensionIds(family: PriceFamily): List<String> {
-            val colDimId = getColumnDimensionId(family) ?: return emptyList()
-            return family.dimensionIds.filter { it != colDimId }
-        }
-
-        fun generateAllSelectionsCombinations(family: PriceFamily): List<Map<String, String>> {
-            if (family.dimensionIds.isEmpty()) return listOf(emptyMap())
+        fun generateCombinationsForDimensionIds(dimensionIds: List<String>): List<Map<String, String>> {
+            if (dimensionIds.isEmpty()) return listOf(emptyMap())
 
             var current = listOf(emptyMap<String, String>())
-            for (dimId in family.dimensionIds) {
+            for (dimId in dimensionIds) {
                 val dim = PriceCatalog.dimensionById(dimId) ?: continue
                 val next = mutableListOf<Map<String, String>>()
                 for (comb in current) {
@@ -195,6 +188,10 @@ class PriceFamilyViewModel(
                 current = next
             }
             return current
+        }
+
+        fun generateAllSelectionsCombinations(family: PriceFamily): List<Map<String, String>> {
+            return generateCombinationsForDimensionIds(family.dimensionIds)
         }
     }
 }
