@@ -16,14 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aoclinic.app.BuildConfig
 import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoButtonStyle
@@ -61,6 +59,7 @@ import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PatientStatus
 import com.aoclinic.app.domain.model.PhoneOwner
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -160,7 +159,7 @@ fun PatientCenterScreen(
                     PatientTabRow(
                         selectedIndex = state.selectedTab,
                         onTabSelected = { index ->
-                            if (index == 0 || index == 1) {
+                            if (index in 0..2) {
                                 viewModel.selectTab(index)
                             } else {
                                 onShowComingSoon()
@@ -169,23 +168,29 @@ fun PatientCenterScreen(
                     )
 
                     // Tab Content
-                    if (state.selectedTab == 0) {
-                        val patientsCache by viewModel.patientsCache.collectAsState()
-                        OverviewTabContent(
-                            patient = patient,
-                            patientsCache = patientsCache,
-                            effectiveRole = effectiveRole,
-                            onNavigateToPatient = onNavigateToPatient
-                        )
-                    } else {
-                        DataTabContent(
-                            patient = patient,
-                            state = state,
-                            member = member,
-                            effectiveRole = effectiveRole,
-                            viewModel = viewModel,
-                            onShowSnackbarMessage = onShowSnackbarMessage
-                        )
+                    when (state.selectedTab) {
+                        0 -> {
+                            val patientsCache by viewModel.patientsCache.collectAsState()
+                            OverviewTabContent(
+                                patient = patient,
+                                patientsCache = patientsCache,
+                                effectiveRole = effectiveRole,
+                                onNavigateToPatient = onNavigateToPatient
+                            )
+                        }
+                        1 -> {
+                            DataTabContent(
+                                patient = patient,
+                                state = state,
+                                member = member,
+                                effectiveRole = effectiveRole,
+                                viewModel = viewModel,
+                                onShowSnackbarMessage = onShowSnackbarMessage
+                            )
+                        }
+                        2 -> {
+                            TeethTabContent(patient = patient)
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(24.dp))
@@ -219,6 +224,106 @@ fun PatientCenterScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun TeethTabContent(
+    patient: Patient,
+    chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
+    themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
+) {
+    val selectionState by chartViewModel.selectionState.collectAsState()
+    val viewMode by chartViewModel.viewMode.collectAsState()
+    val dentitionMode by chartViewModel.dentitionMode.collectAsState()
+    val demoVisuals by chartViewModel.demoVisuals.collectAsState()
+    val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
+
+    LaunchedEffect(patient.ageYears) {
+        chartViewModel.initDentitionForAge(patient.currentAgeYears())
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Tooth Chart
+        com.aoclinic.app.feature.chart.ToothChart(
+            visuals = demoVisuals,
+            selectionState = selectionState,
+            onSelectionChange = chartViewModel::onSelectionChange,
+            notation = notation,
+            dentitionMode = dentitionMode,
+            viewMode = viewMode,
+            onViewModeChange = chartViewModel::onViewModeChange,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        // Selection & Action Card
+        AoCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                val scopeWords = when (val scope = selectionState.scope(dentitionMode)) {
+                    is com.aoclinic.app.domain.model.ToothScope.None -> stringResource(R.string.selection_none)
+                    is com.aoclinic.app.domain.model.ToothScope.Quadrant -> stringResource(R.string.selection_scope_quadrant, scope.q)
+                    is com.aoclinic.app.domain.model.ToothScope.Arch -> if (scope.isUpper) stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
+                    is com.aoclinic.app.domain.model.ToothScope.FullMouth -> stringResource(R.string.selection_scope_full)
+                    is com.aoclinic.app.domain.model.ToothScope.Teeth -> stringResource(R.string.selection_count_teeth, scope.fdis.size, scope.fdis.sorted().joinToString(", "))
+                }
+
+                Text(
+                    text = scopeWords,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AoTheme.colors.ink
+                )
+
+                Text(
+                    text = stringResource(R.string.chart_coming_next),
+                    fontSize = 12.sp,
+                    color = AoTheme.colors.muted
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    AoButton(
+                        text = stringResource(R.string.start_procedure),
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AoButton(
+                        text = stringResource(R.string.add_finding),
+                        onClick = {},
+                        enabled = false,
+                        style = AoButtonStyle.Secondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // DEBUG TOOL - demo data, memory only
+                if (BuildConfig.DEBUG) {
+                    TextButton(
+                        onClick = {
+                            if (demoVisuals.isEmpty()) chartViewModel.fillDemoData() else chartViewModel.clearDemoData()
+                        },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(
+                            text = if (demoVisuals.isEmpty()) stringResource(R.string.chart_demo_fill) else "Clear demo data",
+                            fontSize = 12.sp,
+                            color = AoTheme.colors.primary
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -318,6 +423,7 @@ private fun PatientTabRow(
     val tabs = listOf(
         stringResource(R.string.tab_overview),
         stringResource(R.string.tab_data),
+        stringResource(R.string.tab_teeth),
         stringResource(R.string.tab_medical_history),
         stringResource(R.string.tab_dental_history),
         stringResource(R.string.tab_visits),
@@ -335,7 +441,7 @@ private fun PatientTabRow(
     ) {
         tabs.forEachIndexed { index, label ->
             val isSelected = index == selectedIndex
-            val isActive = index == 0 || index == 1
+            val isActive = index in 0..2
             val bg = if (isSelected) AoTheme.colors.primary else AoTheme.colors.surface
             val contentColor = when {
                 isSelected -> AoTheme.colors.onPrimary

@@ -116,6 +116,8 @@ fun MoreScreen(
         }
 
         // Section "Appearance"
+        val currentNotation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
+
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -136,6 +138,29 @@ fun MoreScreen(
                 onOptionSelected = { mode ->
                     scope.launch {
                         themePreferences.setThemeMode(mode)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = stringResource(id = R.string.tooth_notation),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = AoTheme.colors.ink
+            )
+            AoSegmentedControl(
+                options = listOf(
+                    SegmentedOption(com.aoclinic.app.domain.model.ToothNotation.PALMER, stringResource(R.string.notation_palmer)),
+                    SegmentedOption(com.aoclinic.app.domain.model.ToothNotation.FDI, stringResource(R.string.notation_fdi)),
+                    SegmentedOption(com.aoclinic.app.domain.model.ToothNotation.UNIVERSAL, stringResource(R.string.notation_universal))
+                ),
+                selectedOption = currentNotation,
+                onOptionSelected = { notation ->
+                    scope.launch {
+                        themePreferences.setToothNotation(notation)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
