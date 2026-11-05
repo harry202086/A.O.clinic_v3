@@ -1,6 +1,7 @@
 package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.domain.model.CATALOG_VERSION
+import com.aoclinic.app.domain.model.PriceCellUpdate
 import com.aoclinic.app.domain.model.PriceFamily
 import com.aoclinic.app.domain.model.PriceRow
 import com.aoclinic.app.domain.model.PriceSyncEvent
@@ -80,6 +81,12 @@ class PriceRepositoryImpl(
     ) {
         val canonical = canonicalKey(family.id, selections, family.dimensionIds)
         val docId = keyToDocId(canonical)
+        val oldRow = _rows.value[docId]
+
+        if (oldRow != null && oldRow.active && oldRow.price == price && oldRow.base == base && oldRow.perTooth == perTooth) {
+            return
+        }
+
         val docRef = firestore.collection("clinics_v3")
             .document(clinicId)
             .collection("price_rows")
@@ -89,7 +96,6 @@ class PriceRepositoryImpl(
             .document(clinicId)
             .collection("price_events")
 
-        val oldRow = _rows.value[docId]
         val now = System.currentTimeMillis()
 
         val data = hashMapOf<String, Any>(
@@ -140,6 +146,90 @@ class PriceRepositoryImpl(
         }
     }
 
+    override fun setPriceBatch(
+        clinicId: String,
+        family: PriceFamily,
+        updates: List<PriceCellUpdate>,
+        byUid: String
+    ) {
+        if (updates.isEmpty()) return
+
+        val priceRowsCol = firestore.collection("clinics_v3")
+            .document(clinicId)
+            .collection("price_rows")
+        val priceEventsCol = firestore.collection("clinics_v3")
+            .document(clinicId)
+            .collection("price_events")
+
+        val now = System.currentTimeMillis()
+        val batch = firestore.batch()
+        var updatedRows = _rows.value
+        var hasBatchOperations = false
+
+        for (update in updates) {
+            val canonical = canonicalKey(family.id, update.selections, family.dimensionIds)
+            val docId = keyToDocId(canonical)
+            val oldRow = _rows.value[docId]
+
+            val isNoChange = oldRow != null &&
+                    oldRow.active &&
+                    oldRow.price == update.price &&
+                    oldRow.base == update.base &&
+                    oldRow.perTooth == update.perTooth
+
+            if (isNoChange) continue
+
+            val docRef = priceRowsCol.document(docId)
+            val data = hashMapOf<String, Any>(
+                "familyId" to family.id,
+                "key" to canonical,
+                "active" to true,
+                "catalogVersion" to CATALOG_VERSION,
+                "updatedAt" to now,
+                "updatedBy" to byUid
+            )
+            if (update.price != null) data["price"] = update.price
+            if (update.base != null) data["base"] = update.base
+            if (update.perTooth != null) data["perTooth"] = update.perTooth
+
+            batch.set(docRef, data)
+
+            val eventDocRef = priceEventsCol.document()
+            val eventData = hashMapOf<String, Any?>(
+                "rowId" to docId,
+                "familyId" to family.id,
+                "key" to canonical,
+                "oldPrice" to oldRow?.price,
+                "newPrice" to update.price,
+                "at" to now,
+                "by" to byUid
+            )
+            batch.set(eventDocRef, eventData)
+
+            val newRow = PriceRow(
+                familyId = family.id,
+                key = canonical,
+                price = update.price,
+                base = update.base,
+                perTooth = update.perTooth,
+                active = true,
+                updatedAt = now,
+                updatedBy = byUid
+            )
+            updatedRows = updatedRows + (docId to newRow)
+            hasBatchOperations = true
+        }
+
+        if (hasBatchOperations) {
+            val task = batch.commit()
+            task.addOnFailureListener { err ->
+                val reason = extractErrorReason(err)
+                _syncEvents.tryEmit(PriceSyncEvent.Rejected(reason))
+            }
+            _rows.value = updatedRows
+        }
+    }
+
     override fun setActive(
         clinicId: String,
         family: PriceFamily,
@@ -149,6 +239,10 @@ class PriceRepositoryImpl(
     ) {
         val canonical = canonicalKey(family.id, selections, family.dimensionIds)
         val docId = keyToDocId(canonical)
+        val oldRow = _rows.value[docId]
+
+        if (oldRow?.active == active) return
+
         val docRef = firestore.collection("clinics_v3")
             .document(clinicId)
             .collection("price_rows")
@@ -172,7 +266,6 @@ class PriceRepositoryImpl(
                 _syncEvents.tryEmit(PriceSyncEvent.Rejected(reason))
             }
 
-            val oldRow = _rows.value[docId]
             val updatedRow = oldRow?.copy(
                 active = active,
                 updatedAt = now,
@@ -189,6 +282,68 @@ class PriceRepositoryImpl(
         } catch (e: Exception) {
             val reason = extractErrorReason(e)
             _syncEvents.tryEmit(PriceSyncEvent.Rejected(reason))
+        }
+    }
+
+    override fun setActiveBatch(
+        clinicId: String,
+        family: PriceFamily,
+        selectionsList: List<Map<String, String>>,
+        active: Boolean,
+        byUid: String
+    ) {
+        if (selectionsList.isEmpty()) return
+
+        val priceRowsCol = firestore.collection("clinics_v3")
+            .document(clinicId)
+            .collection("price_rows")
+
+        val now = System.currentTimeMillis()
+        val batch = firestore.batch()
+        var updatedRows = _rows.value
+        var hasBatchOperations = false
+
+        for (selections in selectionsList) {
+            val canonical = canonicalKey(family.id, selections, family.dimensionIds)
+            val docId = keyToDocId(canonical)
+            val oldRow = _rows.value[docId]
+
+            if (oldRow?.active == active) continue
+
+            val docRef = priceRowsCol.document(docId)
+            val data = mapOf<String, Any>(
+                "familyId" to family.id,
+                "key" to canonical,
+                "active" to active,
+                "catalogVersion" to CATALOG_VERSION,
+                "updatedAt" to now,
+                "updatedBy" to byUid
+            )
+
+            batch.set(docRef, data, SetOptions.merge())
+
+            val newRow = oldRow?.copy(
+                active = active,
+                updatedAt = now,
+                updatedBy = byUid
+            ) ?: PriceRow(
+                familyId = family.id,
+                key = canonical,
+                active = active,
+                updatedAt = now,
+                updatedBy = byUid
+            )
+            updatedRows = updatedRows + (docId to newRow)
+            hasBatchOperations = true
+        }
+
+        if (hasBatchOperations) {
+            val task = batch.commit()
+            task.addOnFailureListener { err ->
+                val reason = extractErrorReason(err)
+                _syncEvents.tryEmit(PriceSyncEvent.Rejected(reason))
+            }
+            _rows.value = updatedRows
         }
     }
 

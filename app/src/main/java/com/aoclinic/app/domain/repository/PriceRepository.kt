@@ -1,5 +1,6 @@
 package com.aoclinic.app.domain.repository
 
+import com.aoclinic.app.domain.model.PriceCellUpdate
 import com.aoclinic.app.domain.model.PriceFamily
 import com.aoclinic.app.domain.model.PriceRow
 import com.aoclinic.app.domain.model.PriceSyncEvent
@@ -24,10 +25,25 @@ interface PriceRepository {
         byUid: String
     )
 
+    fun setPriceBatch(
+        clinicId: String,
+        family: PriceFamily,
+        updates: List<PriceCellUpdate>,
+        byUid: String
+    )
+
     fun setActive(
         clinicId: String,
         family: PriceFamily,
         selections: Map<String, String>,
+        active: Boolean,
+        byUid: String
+    )
+
+    fun setActiveBatch(
+        clinicId: String,
+        family: PriceFamily,
+        selectionsList: List<Map<String, String>>,
         active: Boolean,
         byUid: String
     )

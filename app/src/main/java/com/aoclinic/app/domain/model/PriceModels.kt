@@ -52,6 +52,13 @@ data class PriceRow(
     val updatedBy: String = ""
 )
 
+data class PriceCellUpdate(
+    val selections: Map<String, String>,
+    val price: Double? = null,
+    val base: Double? = null,
+    val perTooth: Double? = null
+)
+
 enum class ToothGroup {
     ANTERIOR,
     PREMOLAR,

@@ -1,5 +1,6 @@
 package com.aoclinic.app.feature.prices
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,10 +37,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,12 +52,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.aoclinic.app.BuildConfig
 import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoCard
@@ -103,6 +106,29 @@ fun PriceFamilyScreen(
     var isConfirmSameAllOpen by remember { mutableStateOf(false) }
     var sameAllAmountText by remember { mutableStateOf("") }
 
+    val handleBackNavigation = {
+        viewModel.commitPendingDrafts(member.clinicId, member.uid)
+        onNavigateBack()
+    }
+
+    BackHandler(enabled = true) {
+        handleBackNavigation()
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                viewModel.commitPendingDrafts(member.clinicId, member.uid)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.commitPendingDrafts(member.clinicId, member.uid)
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -120,7 +146,7 @@ fun PriceFamilyScreen(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onNavigateBack) {
+                IconButton(onClick = handleBackNavigation) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = null,
@@ -198,7 +224,7 @@ fun PriceFamilyScreen(
         ) {
             FamilyEditorContent(
                 family = family,
-                rowsMap = state.rowsMap,
+                state = state,
                 clinicId = member.clinicId,
                 byUid = member.uid,
                 isArabic = isArabic,
@@ -218,7 +244,7 @@ fun PriceFamilyScreen(
                     Text(stringResource(R.string.price_confirm_same_all))
                     OutlinedTextField(
                         value = sameAllAmountText,
-                        onValueChange = { sameAllAmountText = it.filter { c -> c.isDigit() || c == '.' } },
+                        onValueChange = { sameAllAmountText = viewModel.sanitizeInput(it) },
                         label = { Text(stringResource(R.string.price_enter_amount)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true
@@ -268,7 +294,7 @@ fun PriceFamilyScreen(
 @Composable
 private fun FamilyEditorContent(
     family: PriceFamily,
-    rowsMap: Map<String, PriceRow>,
+    state: PriceFamilyUiState,
     clinicId: String,
     byUid: String,
     isArabic: Boolean,
@@ -280,7 +306,7 @@ private fun FamilyEditorContent(
         dimCount == 0 -> {
             SingleCellEditor(
                 family = family,
-                rowsMap = rowsMap,
+                state = state,
                 clinicId = clinicId,
                 byUid = byUid,
                 viewModel = viewModel
@@ -289,7 +315,7 @@ private fun FamilyEditorContent(
         family.mode == PricingMode.BASE_PLUS_PER_TOOTH -> {
             BasePlusPerToothEditor(
                 family = family,
-                rowsMap = rowsMap,
+                state = state,
                 clinicId = clinicId,
                 byUid = byUid,
                 isArabic = isArabic,
@@ -299,7 +325,7 @@ private fun FamilyEditorContent(
         dimCount == 1 -> {
             OneDimensionEditor(
                 family = family,
-                rowsMap = rowsMap,
+                state = state,
                 clinicId = clinicId,
                 byUid = byUid,
                 isArabic = isArabic,
@@ -309,7 +335,7 @@ private fun FamilyEditorContent(
         else -> {
             MultiDimensionSectionedEditor(
                 family = family,
-                rowsMap = rowsMap,
+                state = state,
                 clinicId = clinicId,
                 byUid = byUid,
                 isArabic = isArabic,
@@ -322,20 +348,27 @@ private fun FamilyEditorContent(
 @Composable
 private fun SingleCellEditor(
     family: PriceFamily,
-    rowsMap: Map<String, PriceRow>,
+    state: PriceFamilyUiState,
     clinicId: String,
     byUid: String,
     viewModel: PriceFamilyViewModel
 ) {
     val canonical = canonicalKey(family.id, emptyMap(), emptyList())
     val docId = keyToDocId(canonical)
-    val row = rowsMap[docId]
+    val row = state.rowsMap[docId]
+    val isActive = row?.active != false
 
-    var textValue by remember(row?.price) {
-        mutableStateOf(row?.price?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+    val storedText = remember(row?.price) {
+        row?.price?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: ""
     }
+    val currentText = state.drafts[docId] ?: storedText
+    val isUnpricedActive = isActive && row?.price == null && (state.drafts[docId] == null || state.drafts[docId]!!.isBlank())
 
-    AoCard(modifier = Modifier.fillMaxWidth()) {
+    val borderModifier = if (isUnpricedActive) {
+        Modifier.border(1.dp, AoTheme.colors.warning, RoundedCornerShape(12.dp))
+    } else Modifier
+
+    AoCard(modifier = Modifier.fillMaxWidth().then(borderModifier)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -343,22 +376,20 @@ private fun SingleCellEditor(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedTextField(
-                value = textValue,
-                onValueChange = { textValue = it.filter { c -> c.isDigit() || c == '.' } },
+                value = currentText,
+                onValueChange = { viewModel.onDraftPriceChange(docId, it) },
                 label = { Text(stringResource(R.string.price_enter_amount)) },
                 suffix = { Text(stringResource(R.string.price_currency)) },
                 placeholder = { Text("—") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
-                    val p = textValue.toDoubleOrNull()
-                    viewModel.updateCellPrice(clinicId, emptyMap(), p, null, null, byUid)
+                    viewModel.commitPendingDrafts(clinicId, byUid)
                 }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { focusState ->
                         if (!focusState.isFocused) {
-                            val p = textValue.toDoubleOrNull()
-                            viewModel.updateCellPrice(clinicId, emptyMap(), p, null, null, byUid)
+                            viewModel.commitPendingDrafts(clinicId, byUid)
                         }
                     }
             )
@@ -369,7 +400,7 @@ private fun SingleCellEditor(
 @Composable
 private fun OneDimensionEditor(
     family: PriceFamily,
-    rowsMap: Map<String, PriceRow>,
+    state: PriceFamilyUiState,
     clinicId: String,
     byUid: String,
     isArabic: Boolean,
@@ -386,13 +417,15 @@ private fun OneDimensionEditor(
             val selections = mapOf(dimId to valObj.id)
             val canonical = canonicalKey(family.id, selections, family.dimensionIds)
             val docId = keyToDocId(canonical)
-            val row = rowsMap[docId]
+            val row = state.rowsMap[docId]
 
             PriceItemCard(
                 title = valObj.label.forLocale(isArabic),
                 row = row,
+                docId = docId,
                 selections = selections,
                 family = family,
+                state = state,
                 clinicId = clinicId,
                 byUid = byUid,
                 viewModel = viewModel
@@ -404,7 +437,7 @@ private fun OneDimensionEditor(
 @Composable
 private fun MultiDimensionSectionedEditor(
     family: PriceFamily,
-    rowsMap: Map<String, PriceRow>,
+    state: PriceFamilyUiState,
     clinicId: String,
     byUid: String,
     isArabic: Boolean,
@@ -470,7 +503,7 @@ private fun MultiDimensionSectionedEditor(
                         val fullSel = sectionSel + remComb
                         val canonical = canonicalKey(family.id, fullSel, family.dimensionIds)
                         val docId = keyToDocId(canonical)
-                        val row = rowsMap[docId]
+                        val row = state.rowsMap[docId]
 
                         val subLabel = remComb.entries.joinToString(" • ") { (dId, vId) ->
                             val dObj = PriceCatalog.dimensionById(dId)
@@ -481,8 +514,10 @@ private fun MultiDimensionSectionedEditor(
                         PriceRowInput(
                             label = subLabel,
                             row = row,
+                            docId = docId,
                             selections = fullSel,
                             family = family,
+                            state = state,
                             clinicId = clinicId,
                             byUid = byUid,
                             viewModel = viewModel
@@ -500,7 +535,7 @@ private fun MultiDimensionSectionedEditor(
             text = {
                 OutlinedTextField(
                     value = sectionPriceText,
-                    onValueChange = { sectionPriceText = it.filter { c -> c.isDigit() || c == '.' } },
+                    onValueChange = { sectionPriceText = viewModel.sanitizeInput(it) },
                     label = { Text(stringResource(R.string.price_enter_amount)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true
@@ -538,7 +573,7 @@ private fun MultiDimensionSectionedEditor(
 @Composable
 private fun BasePlusPerToothEditor(
     family: PriceFamily,
-    rowsMap: Map<String, PriceRow>,
+    state: PriceFamilyUiState,
     clinicId: String,
     byUid: String,
     isArabic: Boolean,
@@ -555,19 +590,28 @@ private fun BasePlusPerToothEditor(
             val selections = mapOf(dimId to valObj.id)
             val canonical = canonicalKey(family.id, selections, family.dimensionIds)
             val docId = keyToDocId(canonical)
-            val row = rowsMap[docId]
+            val row = state.rowsMap[docId]
 
-            var baseText by remember(row?.base) {
-                mutableStateOf(row?.base?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+            val storedBaseText = remember(row?.base) {
+                row?.base?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: ""
             }
-            var perToothText by remember(row?.perTooth) {
-                mutableStateOf(row?.perTooth?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+            val storedPerToothText = remember(row?.perTooth) {
+                row?.perTooth?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: ""
             }
+
+            val currentBaseText = state.draftBases[docId] ?: storedBaseText
+            val currentPerToothText = state.draftPerTooths[docId] ?: storedPerToothText
 
             var isMenuOpen by remember { mutableStateOf(false) }
             val isActive = row?.active != false
+            val isPriced = row?.base != null || row?.perTooth != null || currentBaseText.isNotBlank() || currentPerToothText.isNotBlank()
+            val isUnpricedActive = isActive && !isPriced
 
-            AoCard(modifier = Modifier.fillMaxWidth()) {
+            val borderModifier = if (isUnpricedActive) {
+                Modifier.border(1.dp, AoTheme.colors.warning, RoundedCornerShape(12.dp))
+            } else Modifier
+
+            AoCard(modifier = Modifier.fillMaxWidth().then(borderModifier)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -610,8 +654,6 @@ private fun BasePlusPerToothEditor(
                                     text = { Text(stringResource(R.string.price_clear)) },
                                     onClick = {
                                         isMenuOpen = false
-                                        baseText = ""
-                                        perToothText = ""
                                         viewModel.updateCellPrice(clinicId, selections, null, null, null, byUid)
                                     }
                                 )
@@ -625,8 +667,8 @@ private fun BasePlusPerToothEditor(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             OutlinedTextField(
-                                value = baseText,
-                                onValueChange = { baseText = it.filter { c -> c.isDigit() || c == '.' } },
+                                value = currentBaseText,
+                                onValueChange = { viewModel.onDraftBaseChange(docId, it) },
                                 label = { Text(stringResource(R.string.price_base)) },
                                 placeholder = { Text("—") },
                                 singleLine = true,
@@ -636,27 +678,27 @@ private fun BasePlusPerToothEditor(
                                     .weight(1f)
                                     .onFocusChanged { focusState ->
                                         if (!focusState.isFocused) {
-                                            viewModel.updateCellPrice(clinicId, selections, null, baseText.toDoubleOrNull(), perToothText.toDoubleOrNull(), byUid)
+                                            viewModel.commitPendingDrafts(clinicId, byUid)
                                         }
                                     }
                             )
 
                             OutlinedTextField(
-                                value = perToothText,
-                                onValueChange = { perToothText = it.filter { c -> c.isDigit() || c == '.' } },
+                                value = currentPerToothText,
+                                onValueChange = { viewModel.onDraftPerToothChange(docId, it) },
                                 label = { Text(stringResource(R.string.price_per_tooth)) },
                                 placeholder = { Text("—") },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(onDone = {
-                                    viewModel.updateCellPrice(clinicId, selections, null, baseText.toDoubleOrNull(), perToothText.toDoubleOrNull(), byUid)
+                                    viewModel.commitPendingDrafts(clinicId, byUid)
                                 }),
                                 modifier = Modifier
                                     .weight(1f)
                                     .onFocusChanged { focusState ->
                                         if (!focusState.isFocused) {
-                                            viewModel.updateCellPrice(clinicId, selections, null, baseText.toDoubleOrNull(), perToothText.toDoubleOrNull(), byUid)
+                                            viewModel.commitPendingDrafts(clinicId, byUid)
                                         }
                                     }
                             )
@@ -665,7 +707,7 @@ private fun BasePlusPerToothEditor(
                         val resolved = PriceResolver.resolve(
                             family = family,
                             selections = selections,
-                            rows = rowsMap,
+                            rows = state.rowsMap,
                             unitsCount = 4,
                             isArabic = isArabic
                         )
@@ -695,22 +737,28 @@ private fun BasePlusPerToothEditor(
 private fun PriceItemCard(
     title: String,
     row: PriceRow?,
+    docId: String,
     selections: Map<String, String>,
     family: PriceFamily,
+    state: PriceFamilyUiState,
     clinicId: String,
     byUid: String,
     viewModel: PriceFamilyViewModel
 ) {
     val isActive = row?.active != false
-    val hasPrice = row?.price != null
-
-    var textValue by remember(row?.price) {
-        mutableStateOf(row?.price?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+    val storedText = remember(row?.price) {
+        row?.price?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: ""
     }
+    val currentText = state.drafts[docId] ?: storedText
+    val isUnpricedActive = isActive && row?.price == null && (state.drafts[docId] == null || state.drafts[docId]!!.isBlank())
 
     var isMenuOpen by remember { mutableStateOf(false) }
 
-    AoCard(modifier = Modifier.fillMaxWidth()) {
+    val borderModifier = if (isUnpricedActive) {
+        Modifier.border(1.dp, AoTheme.colors.warning, RoundedCornerShape(12.dp))
+    } else Modifier
+
+    AoCard(modifier = Modifier.fillMaxWidth().then(borderModifier)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -753,7 +801,6 @@ private fun PriceItemCard(
                             text = { Text(stringResource(R.string.price_clear)) },
                             onClick = {
                                 isMenuOpen = false
-                                textValue = ""
                                 viewModel.updateCellPrice(clinicId, selections, null, null, null, byUid)
                             }
                         )
@@ -763,8 +810,8 @@ private fun PriceItemCard(
 
             if (isActive) {
                 OutlinedTextField(
-                    value = textValue,
-                    onValueChange = { textValue = it.filter { c -> c.isDigit() || c == '.' } },
+                    value = currentText,
+                    onValueChange = { viewModel.onDraftPriceChange(docId, it) },
                     label = { Text(stringResource(R.string.price_enter_amount)) },
                     suffix = { Text(stringResource(R.string.price_currency)) },
                     placeholder = { Text("—") },
@@ -772,15 +819,13 @@ private fun PriceItemCard(
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
-                        val p = textValue.toDoubleOrNull()
-                        viewModel.updateCellPrice(clinicId, selections, p, null, null, byUid)
+                        viewModel.commitPendingDrafts(clinicId, byUid)
                     }),
                     modifier = Modifier
                         .fillMaxWidth()
                         .onFocusChanged { focusState ->
                             if (!focusState.isFocused) {
-                                val p = textValue.toDoubleOrNull()
-                                viewModel.updateCellPrice(clinicId, selections, p, null, null, byUid)
+                                viewModel.commitPendingDrafts(clinicId, byUid)
                             }
                         }
                 )
@@ -798,19 +843,26 @@ private fun PriceItemCard(
 private fun PriceRowInput(
     label: String,
     row: PriceRow?,
+    docId: String,
     selections: Map<String, String>,
     family: PriceFamily,
+    state: PriceFamilyUiState,
     clinicId: String,
     byUid: String,
     viewModel: PriceFamilyViewModel
 ) {
     val isActive = row?.active != false
-
-    var textValue by remember(row?.price) {
-        mutableStateOf(row?.price?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: "")
+    val storedText = remember(row?.price) {
+        row?.price?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: ""
     }
+    val currentText = state.drafts[docId] ?: storedText
+    val isUnpricedActive = isActive && row?.price == null && (state.drafts[docId] == null || state.drafts[docId]!!.isBlank())
 
     var isMenuOpen by remember { mutableStateOf(false) }
+
+    val borderModifier = if (isUnpricedActive) {
+        Modifier.border(1.dp, AoTheme.colors.warning, RoundedCornerShape(12.dp))
+    } else Modifier
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -856,7 +908,6 @@ private fun PriceRowInput(
                         text = { Text(stringResource(R.string.price_clear)) },
                         onClick = {
                             isMenuOpen = false
-                            textValue = ""
                             viewModel.updateCellPrice(clinicId, selections, null, null, null, byUid)
                         }
                     )
@@ -866,8 +917,8 @@ private fun PriceRowInput(
 
         if (isActive) {
             OutlinedTextField(
-                value = textValue,
-                onValueChange = { textValue = it.filter { c -> c.isDigit() || c == '.' } },
+                value = currentText,
+                onValueChange = { viewModel.onDraftPriceChange(docId, it) },
                 label = { Text(stringResource(R.string.price_enter_amount)) },
                 suffix = { Text(stringResource(R.string.price_currency)) },
                 placeholder = { Text("—") },
@@ -875,15 +926,14 @@ private fun PriceRowInput(
                 shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = {
-                    val p = textValue.toDoubleOrNull()
-                    viewModel.updateCellPrice(clinicId, selections, p, null, null, byUid)
+                    viewModel.commitPendingDrafts(clinicId, byUid)
                 }),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(borderModifier)
                     .onFocusChanged { focusState ->
                         if (!focusState.isFocused) {
-                            val p = textValue.toDoubleOrNull()
-                            viewModel.updateCellPrice(clinicId, selections, p, null, null, byUid)
+                            viewModel.commitPendingDrafts(clinicId, byUid)
                         }
                     }
             )
