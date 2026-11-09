@@ -33,7 +33,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.aoclinic.app.core.ui.chart.ToothSelectionFormatter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -189,7 +193,12 @@ fun PatientCenterScreen(
                             )
                         }
                         2 -> {
-                            TeethTabContent(patient = patient)
+                            TeethTabContent(
+                                patient = patient,
+                                member = member,
+                                effectiveRole = effectiveRole,
+                                onShowSnackbarMessage = onShowSnackbarMessage
+                            )
                         }
                     }
 
@@ -227,23 +236,43 @@ fun PatientCenterScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TeethTabContent(
     patient: Patient,
+    member: ClinicMember,
+    effectiveRole: ClinicRole,
+    onShowSnackbarMessage: (String) -> Unit,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
 ) {
+    val context = LocalContext.current
     val selectionState by chartViewModel.selectionState.collectAsState()
     val viewMode by chartViewModel.viewMode.collectAsState()
     val keepPrimary by chartViewModel.keepPrimary.collectAsState()
-    val overrides by chartViewModel.overrides.collectAsState()
+    val overrides by chartViewModel.effectiveOverrides.collectAsState()
+    val visuals by chartViewModel.visuals.collectAsState()
+    val rawFindings by chartViewModel.rawFindings.collectAsState()
     val demoVisuals by chartViewModel.demoVisuals.collectAsState()
     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
 
     val currentAge = patient.currentAgeYears()
+    val isArabic = remember { Locale.getDefault().language == "ar" }
 
-    LaunchedEffect(patient.id, currentAge) {
-        chartViewModel.initForAge(currentAge)
+    var showAddFindingSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(patient.id, currentAge, member.clinicId) {
+        chartViewModel.initForPatient(member.clinicId, patient.id, currentAge)
+    }
+
+    LaunchedEffect(Unit) {
+        chartViewModel.syncEvents.collect { event ->
+            if (event is com.aoclinic.app.domain.repository.FindingSyncEvent.Rejected) {
+                val failMsg = context.getString(R.string.finding_save_failed) +
+                    if (BuildConfig.DEBUG && event.reason != null) " (${event.reason})" else ""
+                onShowSnackbarMessage(failMsg)
+            }
+        }
     }
 
     Column(
@@ -252,7 +281,7 @@ private fun TeethTabContent(
     ) {
         // Tooth Chart
         com.aoclinic.app.feature.chart.ToothChart(
-            visuals = demoVisuals,
+            visuals = visuals,
             selection = selectionState,
             onSelectionChange = chartViewModel::onSelectionChange,
             notation = notation,
@@ -260,6 +289,7 @@ private fun TeethTabContent(
             view = viewMode,
             onViewChange = chartViewModel::onViewChange,
             keepPrimary = keepPrimary,
+            onKeepPrimaryChange = chartViewModel::onKeepPrimaryChange,
             overrides = overrides,
             onOverridesChange = chartViewModel::onOverridesChange,
             modifier = Modifier.fillMaxWidth()
@@ -280,12 +310,13 @@ private fun TeethTabContent(
                         color = AoTheme.colors.muted
                     )
                 } else {
-                    val scopeWords = when (val scope = selectionState.scope()) {
-                        is com.aoclinic.app.domain.model.ToothScope.None -> ""
-                        is com.aoclinic.app.domain.model.ToothScope.Quadrant -> stringResource(R.string.selection_scope_quadrant, scope.q)
-                        is com.aoclinic.app.domain.model.ToothScope.Arch -> if (scope.isUpper) stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
-                        is com.aoclinic.app.domain.model.ToothScope.FullMouth -> stringResource(R.string.selection_scope_full)
-                        is com.aoclinic.app.domain.model.ToothScope.Teeth -> stringResource(R.string.selection_count_teeth, scope.fdis.size, scope.fdis.sorted().joinToString(", "))
+                    val presentNonAbsentTeeth = remember(visuals) {
+                        visuals.filter { (_, v) -> v.state != com.aoclinic.app.domain.model.ToothState.MISSING && v.state != com.aoclinic.app.domain.model.ToothState.EXTRACTED }.keys
+                    }
+                    val scopeWords = remember(selectionState.selected, presentNonAbsentTeeth, notation, isArabic) {
+                        val countPart = context.resources.getQuantityString(R.plurals.selection_count, selectionState.selected.size, selectionState.selected.size)
+                        val formatPart = ToothSelectionFormatter.formatSelection(selectionState.selected, presentNonAbsentTeeth, notation, context)
+                        "$countPart - $formatPart"
                     }
 
                     Text(
@@ -301,6 +332,8 @@ private fun TeethTabContent(
                         color = AoTheme.colors.muted
                     )
 
+                    val canAddFinding = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -313,10 +346,18 @@ private fun TeethTabContent(
                         )
                         AoButton(
                             text = stringResource(R.string.add_finding),
-                            onClick = {},
-                            enabled = false,
+                            onClick = { showAddFindingSheet = true },
+                            enabled = canAddFinding,
                             style = AoButtonStyle.Secondary,
                             modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    if (effectiveRole == ClinicRole.ASSISTANT) {
+                        Text(
+                            text = stringResource(R.string.finding_clinician_only),
+                            fontSize = 11.sp,
+                            color = AoTheme.colors.muted
                         )
                     }
                 }
@@ -337,6 +378,47 @@ private fun TeethTabContent(
                     }
                 }
             }
+        }
+
+        // Findings List Card
+        FindingsCard(
+            findings = rawFindings,
+            effectiveRole = effectiveRole,
+            notation = notation,
+            isArabic = isArabic,
+            onSelectTooth = { fdi ->
+                chartViewModel.onSelectionChange(selectionState.copy(selected = setOf(fdi)))
+            },
+            onUpdateNote = { findingId, newNote ->
+                chartViewModel.updateNote(member.clinicId, patient.id, findingId, newNote, member.uid)
+            },
+            onResolveFinding = { findingId, reason ->
+                chartViewModel.resolveFinding(member.clinicId, patient.id, findingId, reason, member.uid)
+            },
+            onCancelFinding = { findingId ->
+                chartViewModel.cancelFinding(member.clinicId, patient.id, findingId, member.uid)
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        if (showAddFindingSheet) {
+            val sheetState = rememberModalBottomSheetState()
+            val presentNonAbsentTeeth = remember(visuals) {
+                visuals.filter { (_, v) -> v.state != com.aoclinic.app.domain.model.ToothState.MISSING && v.state != com.aoclinic.app.domain.model.ToothState.EXTRACTED }.keys
+            }
+            AddFindingSheet(
+                sheetState = sheetState,
+                selection = selectionState,
+                presentNonAbsentTeeth = presentNonAbsentTeeth,
+                notation = notation,
+                isArabic = isArabic,
+                onDismissRequest = { showAddFindingSheet = false },
+                onSaveFindings = { requests ->
+                    chartViewModel.addFindings(member.clinicId, patient.id, requests, member.uid)
+                    showAddFindingSheet = false
+                    onShowSnackbarMessage(context.getString(R.string.finding_saved))
+                }
+            )
         }
     }
 }

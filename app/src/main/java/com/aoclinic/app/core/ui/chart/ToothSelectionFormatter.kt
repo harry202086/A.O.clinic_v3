@@ -39,7 +39,7 @@ object ToothSelectionFormatter {
 
             val isAllQ = qPresent.isNotEmpty() && qSelected.containsAll(qPresent)
             val teethStr = if (isAllQ) {
-                "all"
+                context.getString(R.string.selection_all_in_quadrant)
             } else {
                 formatTeethGroup(qSelected, notation)
             }
