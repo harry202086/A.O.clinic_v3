@@ -21,7 +21,7 @@ data class ToothPlacement(
 object ToothGeometry {
 
     private val SRC = intArrayOf(1, 2, 3, 6, 7)
-    private val SC = floatArrayOf(0.62f, 0.60f, 0.64f, 0.50f, 0.52f)
+    private val SC = floatArrayOf(0.56f, 0.54f, 0.58f, 0.38f, 0.40f)
 
     fun computePlacements(
         teethArtMap: Map<Int, ToothArt>,
@@ -34,7 +34,7 @@ object ToothGeometry {
         val showPermanent = ToothDentitionRules.showPermanent(ageYears)
         val showPrimary = ToothDentitionRules.showPrimary(ageYears, keepPrimary)
 
-        val hh = if (primaryOnly) 250f else 322f
+        val hh = if (primaryOnly) 170f else 322f
 
         val placements = mutableListOf<ToothPlacement>()
 
@@ -55,14 +55,15 @@ object ToothGeometry {
             val sy = if (isLowerJaw) -1f else 1f
 
             val matrix = Matrix()
+            matrix.translate(14f, 14f)
             matrix.translate(tx, ty)
             matrix.scale(sx, sy)
 
             if (isPrimary) {
-                val sc = if (primaryOnly) SC[primUnit - 1] * 1.4f else SC[primUnit - 1]
+                val sc = if (primaryOnly) SC[primUnit - 1] * 1.3f else SC[primUnit - 1]
                 val permArt = teethArtMap[primUnit] ?: art
-                val ps = if (primaryOnly) 1.0f else 0.74f
-                val pyVal = if (primaryOnly) 0f else 82f
+                val ps = if (primaryOnly) 1.0f else 0.76f
+                val pyVal = if (primaryOnly) 0f else 84f
 
                 val px = 215f + (permArt.slotCenter.x - 215f) * ps
                 val py = pyVal + permArt.slotCenter.y * ps

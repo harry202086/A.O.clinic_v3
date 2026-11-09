@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="selection_count">
+        <item quantity="zero">لا أسنان</item>
+        <item quantity="one">سن واحد</item>
+        <item quantity="two">سنّان</item>
+        <item quantity="few">%d أسنان</item>
+        <item quantity="many">%d سناً</item>
+        <item quantity="other">%d سن</item>
+    </plurals>
+</resources>

@@ -419,4 +419,8 @@
     <string name="selection_primary_present">اللبنية الموجودة</string>
     <string name="selection_permanent_present">الدائمة الموجودة</string>
     <string name="licenses_title">تراخيص المصادر المفتوحة</string>
+    <string name="quadrant_ur">علوي أيمن</string>
+    <string name="quadrant_ul">علوي أيسر</string>
+    <string name="quadrant_ll">سفلي أيسر</string>
+    <string name="quadrant_lr">سفلي أيمن</string>
 </resources>

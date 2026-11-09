@@ -419,4 +419,8 @@
     <string name="selection_primary_present">Primary teeth present</string>
     <string name="selection_permanent_present">Permanent teeth present</string>
     <string name="licenses_title">Open-source licenses</string>
+    <string name="quadrant_ur">Upper right</string>
+    <string name="quadrant_ul">Upper left</string>
+    <string name="quadrant_ll">Lower left</string>
+    <string name="quadrant_lr">Lower right</string>
 </resources>
