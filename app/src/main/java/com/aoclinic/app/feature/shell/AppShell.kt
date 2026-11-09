@@ -312,7 +312,13 @@ fun AppShell(
                             effectiveRole = effectiveRole,
                             onRolePreviewChange = { debugRoleOverride = it },
                             onNavigateToImportPatients = { navController.navigate("import_patients") },
-                            onNavigateToPriceList = { navController.navigate("price_list") }
+                            onNavigateToPriceList = { navController.navigate("price_list") },
+                            onNavigateToLicenses = { navController.navigate("licenses") }
+                        )
+                    }
+                    composable("licenses") {
+                        com.aoclinic.app.feature.more.LicensesScreen(
+                            onNavigateBack = { navController.popBackStack() }
                         )
                     }
                     composable("import_patients") {

@@ -410,4 +410,13 @@
     <string name="treatment_in_progress">جارٍ</string>
     <string name="treatment_completed">مكتمل</string>
     <string name="chart_demo_fill">بيانات تجريبية</string>
+    <string name="chart_view_upper">الفك العلوي</string>
+    <string name="chart_view_lower">الفك السفلي</string>
+    <string name="chart_view_both">الفكان</string>
+    <string name="chart_ghost_hint">الأسنان الباهتة غير متوقعة في هذا السن. اضغط على السن لو موجود فعلاً.</string>
+    <string name="chart_retained_primary">أسنان لبنية باقية؟</string>
+    <string name="chart_hide_primary">إخفاء الأسنان اللبنية</string>
+    <string name="selection_primary_present">اللبنية الموجودة</string>
+    <string name="selection_permanent_present">الدائمة الموجودة</string>
+    <string name="licenses_title">تراخيص المصادر المفتوحة</string>
 </resources>

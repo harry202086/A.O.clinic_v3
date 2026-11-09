@@ -410,4 +410,13 @@
     <string name="treatment_in_progress">in progress</string>
     <string name="treatment_completed">completed</string>
     <string name="chart_demo_fill">Fill demo data</string>
+    <string name="chart_view_upper">Upper jaw</string>
+    <string name="chart_view_lower">Lower jaw</string>
+    <string name="chart_view_both">Both jaws</string>
+    <string name="chart_ghost_hint">Faded teeth are not expected at this age. Tap one if it is actually present.</string>
+    <string name="chart_retained_primary">Retained primary teeth?</string>
+    <string name="chart_hide_primary">Hide primary teeth</string>
+    <string name="selection_primary_present">Primary teeth present</string>
+    <string name="selection_permanent_present">Permanent teeth present</string>
+    <string name="licenses_title">Open-source licenses</string>
 </resources>

@@ -57,6 +57,7 @@ fun MoreScreen(
     onRolePreviewChange: (ClinicRole) -> Unit,
     onNavigateToImportPatients: () -> Unit = {},
     onNavigateToPriceList: () -> Unit = {},
+    onNavigateToLicenses: () -> Unit = {},
     modifier: Modifier = Modifier,
     appLockManager: AppLockManager = koinInject(),
     themePreferences: ThemePreferences = koinInject()
@@ -208,11 +209,18 @@ fun MoreScreen(
             }
         }
 
-        // Lock now & Sign out buttons
+        // Lock now & Sign out & Licenses buttons
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            AoButton(
+                text = stringResource(id = R.string.licenses_title),
+                onClick = onNavigateToLicenses,
+                style = AoButtonStyle.Secondary,
+                modifier = Modifier.fillMaxWidth()
+            )
+
             AoButton(
                 text = stringResource(id = R.string.lock_now),
                 onClick = { appLockManager.lockNow() },

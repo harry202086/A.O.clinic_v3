@@ -235,12 +235,15 @@ private fun TeethTabContent(
 ) {
     val selectionState by chartViewModel.selectionState.collectAsState()
     val viewMode by chartViewModel.viewMode.collectAsState()
-    val dentitionMode by chartViewModel.dentitionMode.collectAsState()
+    val keepPrimary by chartViewModel.keepPrimary.collectAsState()
+    val overrides by chartViewModel.overrides.collectAsState()
     val demoVisuals by chartViewModel.demoVisuals.collectAsState()
     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
 
-    LaunchedEffect(patient.ageYears) {
-        chartViewModel.initDentitionForAge(patient.currentAgeYears())
+    val currentAge = patient.currentAgeYears()
+
+    LaunchedEffect(patient.id, currentAge) {
+        chartViewModel.initForAge(currentAge)
     }
 
     Column(
@@ -250,12 +253,15 @@ private fun TeethTabContent(
         // Tooth Chart
         com.aoclinic.app.feature.chart.ToothChart(
             visuals = demoVisuals,
-            selectionState = selectionState,
+            selection = selectionState,
             onSelectionChange = chartViewModel::onSelectionChange,
             notation = notation,
-            dentitionMode = dentitionMode,
-            viewMode = viewMode,
-            onViewModeChange = chartViewModel::onViewModeChange,
+            ageYears = currentAge,
+            view = viewMode,
+            onViewChange = chartViewModel::onViewChange,
+            keepPrimary = keepPrimary,
+            overrides = overrides,
+            onOverridesChange = chartViewModel::onOverridesChange,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -267,7 +273,7 @@ private fun TeethTabContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                val scopeWords = when (val scope = selectionState.scope(dentitionMode)) {
+                val scopeWords = when (val scope = selectionState.scope()) {
                     is com.aoclinic.app.domain.model.ToothScope.None -> stringResource(R.string.selection_none)
                     is com.aoclinic.app.domain.model.ToothScope.Quadrant -> stringResource(R.string.selection_scope_quadrant, scope.q)
                     is com.aoclinic.app.domain.model.ToothScope.Arch -> if (scope.isUpper) stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)

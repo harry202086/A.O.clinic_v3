@@ -29,25 +29,10 @@ data class PalmerLabel(
 
 object ToothNumbering {
 
-    val PERMANENT_UPPER_ARCH_ORDER = listOf(
-        18, 17, 16, 15, 14, 13, 12, 11,
-        21, 22, 23, 24, 25, 26, 27, 28
-    )
-
-    val PERMANENT_LOWER_ARCH_ORDER = listOf(
-        48, 47, 46, 45, 44, 43, 42, 41,
-        31, 32, 33, 34, 35, 36, 37, 38
-    )
-
-    val PRIMARY_UPPER_ARCH_ORDER = listOf(
-        55, 54, 53, 52, 51,
-        61, 62, 63, 64, 65
-    )
-
-    val PRIMARY_LOWER_ARCH_ORDER = listOf(
-        85, 84, 83, 82, 81,
-        71, 72, 73, 74, 75
-    )
+    val PERMANENT_UPPER_ARCH_ORDER = ToothDentitionRules.UPPER_PERM
+    val PERMANENT_LOWER_ARCH_ORDER = ToothDentitionRules.LOWER_PERM
+    val PRIMARY_UPPER_ARCH_ORDER = ToothDentitionRules.UPPER_PRIM
+    val PRIMARY_LOWER_ARCH_ORDER = ToothDentitionRules.LOWER_PRIM
 
     private val PERMANENT_UNIVERSAL_MAP = mapOf(
         18 to "1", 17 to "2", 16 to "3", 15 to "4", 14 to "5", 13 to "6", 12 to "7", 11 to "8",
@@ -66,12 +51,12 @@ object ToothNumbering {
     fun allPermanent(): List<ToothInfo> {
         val list = mutableListOf<ToothInfo>()
         PERMANENT_UPPER_ARCH_ORDER.forEach { fdi ->
-            val q = fdi / 10
+            val q = ToothDentitionRules.quadrantIndex(fdi)
             val idx = fdi % 10
             list.add(ToothInfo(fdi, ToothDentition.PERMANENT, q, idx, isUpper = true))
         }
         PERMANENT_LOWER_ARCH_ORDER.forEach { fdi ->
-            val q = fdi / 10
+            val q = ToothDentitionRules.quadrantIndex(fdi)
             val idx = fdi % 10
             list.add(ToothInfo(fdi, ToothDentition.PERMANENT, q, idx, isUpper = false))
         }
@@ -81,33 +66,22 @@ object ToothNumbering {
     fun allPrimary(): List<ToothInfo> {
         val list = mutableListOf<ToothInfo>()
         PRIMARY_UPPER_ARCH_ORDER.forEach { fdi ->
-            val q = fdi / 10
+            val q = ToothDentitionRules.quadrantIndex(fdi)
             val idx = fdi % 10
-            val normalizedQ = when (q) { 5 -> 1; 6 -> 2; else -> q }
-            list.add(ToothInfo(fdi, ToothDentition.PRIMARY, normalizedQ, idx, isUpper = true))
+            list.add(ToothInfo(fdi, ToothDentition.PRIMARY, q, idx, isUpper = true))
         }
         PRIMARY_LOWER_ARCH_ORDER.forEach { fdi ->
-            val q = fdi / 10
+            val q = ToothDentitionRules.quadrantIndex(fdi)
             val idx = fdi % 10
-            val normalizedQ = when (q) { 8 -> 4; 7 -> 3; else -> q }
-            list.add(ToothInfo(fdi, ToothDentition.PRIMARY, normalizedQ, idx, isUpper = false))
+            list.add(ToothInfo(fdi, ToothDentition.PRIMARY, q, idx, isUpper = false))
         }
         return list
     }
 
     fun palmerLabel(fdi: Int): PalmerLabel {
-        val rawQ = fdi / 10
         val idx = fdi % 10
         val isPrimary = fdi >= 50
-        val normalizedQ = if (isPrimary) {
-            when (rawQ) {
-                5 -> 1
-                6 -> 2
-                7 -> 3
-                8 -> 4
-                else -> rawQ
-            }
-        } else rawQ
+        val normalizedQ = ToothDentitionRules.quadrantIndex(fdi)
 
         val numberStr = if (isPrimary) {
             when (idx) {
@@ -139,144 +113,129 @@ object ToothNumbering {
 sealed class ToothScope {
     data object None : ToothScope()
     data class Teeth(val fdis: Set<Int>) : ToothScope()
-    data class Quadrant(val q: Int, val dentition: ToothDentition) : ToothScope()
-    data class Arch(val isUpper: Boolean, val dentition: ToothDentition) : ToothScope()
-    data class FullMouth(val dentition: ToothDentition) : ToothScope()
-}
-
-enum class SelectionMode {
-    SINGLE,
-    MULTI
+    data class Quadrant(val q: Int) : ToothScope()
+    data class Arch(val isUpper: Boolean) : ToothScope()
+    data object FullMouth : ToothScope()
 }
 
 data class ToothSelectionState(
-    val selected: Set<Int> = emptySet(),
-    val mode: SelectionMode = SelectionMode.MULTI,
-    val mixedDentition: Boolean = false
+    val selected: Set<Int> = emptySet()
 ) {
-    fun toggle(fdi: Int, absentFdis: Set<Int> = emptySet()): ToothSelectionState {
-        if (mode == SelectionMode.SINGLE) {
-            val newSet = setOf(fdi)
-            return copy(selected = newSet, mixedDentition = checkMixed(newSet))
+    fun toggle(
+        fdi: Int,
+        absentFdis: Set<Int> = emptySet(),
+        ageYears: Int = 18,
+        overrides: Set<Int> = emptySet(),
+        onOverrideAdded: ((Int) -> Unit)? = null
+    ): ToothSelectionState {
+        val isPres = ToothDentitionRules.isPresent(fdi, ageYears, overrides)
+        if (!isPres) {
+            onOverrideAdded?.invoke(fdi)
+            return copy(selected = selected + fdi)
         }
         val newSet = if (fdi in selected) selected - fdi else selected + fdi
-        return copy(selected = newSet, mixedDentition = checkMixed(newSet))
+        return copy(selected = newSet)
     }
 
-    fun selectQuadrant(q: Int, dentition: ToothDentition, absentFdis: Set<Int> = emptySet()): ToothSelectionState {
-        val quadTeeth = if (dentition == ToothDentition.PERMANENT) {
+    fun selectQuadrant(
+        q: Int,
+        isPrimary: Boolean = false,
+        absentFdis: Set<Int> = emptySet(),
+        ageYears: Int = 18,
+        overrides: Set<Int> = emptySet()
+    ): ToothSelectionState {
+        val quadTeeth = if (!isPrimary) {
             when (q) {
-                1 -> 11..18
-                2 -> 21..28
-                3 -> 31..38
-                4 -> 41..48
+                1 -> ToothDentitionRules.UPPER_PERM.filter { it in 11..18 }
+                2 -> ToothDentitionRules.UPPER_PERM.filter { it in 21..28 }
+                3 -> ToothDentitionRules.LOWER_PERM.filter { it in 31..38 }
+                4 -> ToothDentitionRules.LOWER_PERM.filter { it in 41..48 }
                 else -> emptyList()
-            }.toSet()
+            }
         } else {
             when (q) {
-                1 -> 51..55
-                2 -> 61..65
-                3 -> 71..75
-                4 -> 81..85
+                1 -> ToothDentitionRules.UPPER_PRIM.filter { it in 51..55 }
+                2 -> ToothDentitionRules.UPPER_PRIM.filter { it in 61..65 }
+                3 -> ToothDentitionRules.LOWER_PRIM.filter { it in 71..75 }
+                4 -> ToothDentitionRules.LOWER_PRIM.filter { it in 81..85 }
                 else -> emptyList()
-            }.toSet()
+            }
         }
-        val validTeeth = quadTeeth - absentFdis
-        val newSet = if (mode == SelectionMode.SINGLE) validTeeth.take(1).toSet() else selected + validTeeth
-        return copy(selected = newSet, mixedDentition = checkMixed(newSet))
+        val validTeeth = quadTeeth.filter { fdi ->
+            ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+        }.toSet()
+        return copy(selected = selected + validTeeth)
     }
 
-    fun selectArch(isUpper: Boolean, dentition: ToothDentition, absentFdis: Set<Int> = emptySet()): ToothSelectionState {
-        val archTeeth = if (dentition == ToothDentition.PERMANENT) {
-            if (isUpper) (11..18).toSet() + (21..28).toSet()
-            else (41..48).toSet() + (31..38).toSet()
+    fun selectArch(
+        isUpper: Boolean,
+        isPrimary: Boolean = false,
+        absentFdis: Set<Int> = emptySet(),
+        ageYears: Int = 18,
+        overrides: Set<Int> = emptySet()
+    ): ToothSelectionState {
+        val archTeeth = if (!isPrimary) {
+            if (isUpper) ToothDentitionRules.UPPER_PERM else ToothDentitionRules.LOWER_PERM
         } else {
-            if (isUpper) (51..55).toSet() + (61..65).toSet()
-            else (81..85).toSet() + (71..75).toSet()
+            if (isUpper) ToothDentitionRules.UPPER_PRIM else ToothDentitionRules.LOWER_PRIM
         }
-        val validTeeth = archTeeth - absentFdis
-        val newSet = if (mode == SelectionMode.SINGLE) validTeeth.take(1).toSet() else selected + validTeeth
-        return copy(selected = newSet, mixedDentition = checkMixed(newSet))
+        val validTeeth = archTeeth.filter { fdi ->
+            ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+        }.toSet()
+        return copy(selected = selected + validTeeth)
     }
 
-    fun selectFullMouth(dentition: ToothDentition, absentFdis: Set<Int> = emptySet()): ToothSelectionState {
-        val fullTeeth = if (dentition == ToothDentition.PERMANENT) {
-            (11..18).toSet() + (21..28).toSet() + (31..38).toSet() + (41..48).toSet()
+    fun selectFullMouth(
+        isPrimary: Boolean = false,
+        absentFdis: Set<Int> = emptySet(),
+        ageYears: Int = 18,
+        overrides: Set<Int> = emptySet()
+    ): ToothSelectionState {
+        val fullTeeth = if (!isPrimary) {
+            ToothDentitionRules.UPPER_PERM + ToothDentitionRules.LOWER_PERM
         } else {
-            (51..55).toSet() + (61..65).toSet() + (71..75).toSet() + (81..85).toSet()
+            ToothDentitionRules.UPPER_PRIM + ToothDentitionRules.LOWER_PRIM
         }
-        val validTeeth = fullTeeth - absentFdis
-        val newSet = if (mode == SelectionMode.SINGLE) validTeeth.take(1).toSet() else selected + validTeeth
-        return copy(selected = newSet, mixedDentition = checkMixed(newSet))
+        val validTeeth = fullTeeth.filter { fdi ->
+            ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+        }.toSet()
+        return copy(selected = selected + validTeeth)
     }
 
-    fun selectRange(fromFdi: Int, toFdi: Int, absentFdis: Set<Int> = emptySet()): ToothSelectionState {
-        val orders = listOf(
-            ToothNumbering.PERMANENT_UPPER_ARCH_ORDER,
-            ToothNumbering.PERMANENT_LOWER_ARCH_ORDER,
-            ToothNumbering.PRIMARY_UPPER_ARCH_ORDER,
-            ToothNumbering.PRIMARY_LOWER_ARCH_ORDER
+    fun selectRange(
+        fromFdi: Int,
+        toFdi: Int,
+        absentFdis: Set<Int> = emptySet(),
+        ageYears: Int = 18,
+        overrides: Set<Int> = emptySet()
+    ): ToothSelectionState {
+        val rows = listOf(
+            ToothDentitionRules.UPPER_PERM,
+            ToothDentitionRules.LOWER_PERM,
+            ToothDentitionRules.UPPER_PRIM,
+            ToothDentitionRules.LOWER_PRIM
         )
+        val matchingRow = rows.firstOrNull { fromFdi in it && toFdi in it } ?: return this
 
-        val matchingOrder = orders.firstOrNull { fromFdi in it && toFdi in it }
-        if (matchingOrder == null) {
-            return this
-        }
-
-        val idxA = matchingOrder.indexOf(fromFdi)
-        val idxB = matchingOrder.indexOf(toFdi)
+        val idxA = matchingRow.indexOf(fromFdi)
+        val idxB = matchingRow.indexOf(toFdi)
         val start = min(idxA, idxB)
         val end = max(idxA, idxB)
 
-        val rangeTeeth = matchingOrder.subList(start, end + 1).toSet() - absentFdis
-        val newSet = if (mode == SelectionMode.SINGLE) rangeTeeth.take(1).toSet() else selected + rangeTeeth
-        return copy(selected = newSet, mixedDentition = checkMixed(newSet))
+        val rangeTeeth = matchingRow.subList(start, end + 1).filter { fdi ->
+            ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+        }.toSet()
+
+        return copy(selected = selected + rangeTeeth)
     }
 
     fun clear(): ToothSelectionState {
-        return copy(selected = emptySet(), mixedDentition = false)
+        return copy(selected = emptySet())
     }
 
-    fun scope(dentition: ToothDentition = ToothDentition.PERMANENT): ToothScope {
+    fun scope(): ToothScope {
         if (selected.isEmpty()) return ToothScope.None
-
-        val fullMouthTeeth = if (dentition == ToothDentition.PERMANENT) {
-            (11..18).toSet() + (21..28).toSet() + (31..38).toSet() + (41..48).toSet()
-        } else {
-            (51..55).toSet() + (61..65).toSet() + (71..75).toSet() + (81..85).toSet()
-        }
-        if (selected == fullMouthTeeth) return ToothScope.FullMouth(dentition)
-
-        val upperArchTeeth = if (dentition == ToothDentition.PERMANENT) {
-            (11..18).toSet() + (21..28).toSet()
-        } else {
-            (51..55).toSet() + (61..65).toSet()
-        }
-        if (selected == upperArchTeeth) return ToothScope.Arch(true, dentition)
-
-        val lowerArchTeeth = if (dentition == ToothDentition.PERMANENT) {
-            (41..48).toSet() + (31..38).toSet()
-        } else {
-            (81..85).toSet() + (71..75).toSet()
-        }
-        if (selected == lowerArchTeeth) return ToothScope.Arch(false, dentition)
-
-        for (q in 1..4) {
-            val quadTeeth = if (dentition == ToothDentition.PERMANENT) {
-                when (q) { 1 -> 11..18; 2 -> 21..28; 3 -> 31..38; 4 -> 41..48; else -> emptyList() }.toSet()
-            } else {
-                when (q) { 1 -> 51..55; 2 -> 61..65; 3 -> 71..75; 4 -> 81..85; else -> emptyList() }.toSet()
-            }
-            if (selected == quadTeeth) return ToothScope.Quadrant(q, dentition)
-        }
-
         return ToothScope.Teeth(selected)
-    }
-
-    private fun checkMixed(set: Set<Int>): Boolean {
-        val hasPermanent = set.any { it < 50 }
-        val hasPrimary = set.any { it >= 50 }
-        return hasPermanent && hasPrimary
     }
 }
 
