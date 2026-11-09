@@ -273,44 +273,52 @@ private fun TeethTabContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                val scopeWords = when (val scope = selectionState.scope()) {
-                    is com.aoclinic.app.domain.model.ToothScope.None -> stringResource(R.string.selection_none)
-                    is com.aoclinic.app.domain.model.ToothScope.Quadrant -> stringResource(R.string.selection_scope_quadrant, scope.q)
-                    is com.aoclinic.app.domain.model.ToothScope.Arch -> if (scope.isUpper) stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
-                    is com.aoclinic.app.domain.model.ToothScope.FullMouth -> stringResource(R.string.selection_scope_full)
-                    is com.aoclinic.app.domain.model.ToothScope.Teeth -> stringResource(R.string.selection_count_teeth, scope.fdis.size, scope.fdis.sorted().joinToString(", "))
-                }
-
-                Text(
-                    text = scopeWords,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AoTheme.colors.ink
-                )
-
-                Text(
-                    text = stringResource(R.string.chart_coming_next),
-                    fontSize = 12.sp,
-                    color = AoTheme.colors.muted
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AoButton(
-                        text = stringResource(R.string.start_procedure),
-                        onClick = {},
-                        enabled = false,
-                        modifier = Modifier.weight(1f)
+                if (selectionState.selected.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.chart_coming_next),
+                        fontSize = 12.sp,
+                        color = AoTheme.colors.muted
                     )
-                    AoButton(
-                        text = stringResource(R.string.add_finding),
-                        onClick = {},
-                        enabled = false,
-                        style = AoButtonStyle.Secondary,
-                        modifier = Modifier.weight(1f)
+                } else {
+                    val scopeWords = when (val scope = selectionState.scope()) {
+                        is com.aoclinic.app.domain.model.ToothScope.None -> ""
+                        is com.aoclinic.app.domain.model.ToothScope.Quadrant -> stringResource(R.string.selection_scope_quadrant, scope.q)
+                        is com.aoclinic.app.domain.model.ToothScope.Arch -> if (scope.isUpper) stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
+                        is com.aoclinic.app.domain.model.ToothScope.FullMouth -> stringResource(R.string.selection_scope_full)
+                        is com.aoclinic.app.domain.model.ToothScope.Teeth -> stringResource(R.string.selection_count_teeth, scope.fdis.size, scope.fdis.sorted().joinToString(", "))
+                    }
+
+                    Text(
+                        text = scopeWords,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
                     )
+
+                    Text(
+                        text = stringResource(R.string.chart_coming_next),
+                        fontSize = 12.sp,
+                        color = AoTheme.colors.muted
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AoButton(
+                            text = stringResource(R.string.start_procedure),
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        AoButton(
+                            text = stringResource(R.string.add_finding),
+                            onClick = {},
+                            enabled = false,
+                            style = AoButtonStyle.Secondary,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
 
                 // DEBUG TOOL - demo data, memory only
