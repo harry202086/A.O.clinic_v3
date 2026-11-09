@@ -460,4 +460,8 @@
     <string name="finding_filter_all">All</string>
     <string name="finding_general">General</string>
     <string name="finding_change_type">Change</string>
+    <string name="finding_per_tooth_hint">This finding is recorded on each tooth.</string>
+    <string name="finding_scope_label">Scope: %1$s</string>
+    <string name="finding_cancel_batch">Entered by mistake for all %1$d findings recorded together</string>
+    <string name="finding_cancel_batch_confirm">Mark %1$d findings as entered by mistake?</string>
 </resources>

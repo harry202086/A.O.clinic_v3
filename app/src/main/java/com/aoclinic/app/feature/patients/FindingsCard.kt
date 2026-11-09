@@ -13,10 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,12 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aoclinic.app.R
+import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.components.AoButtonStyle
 import com.aoclinic.app.core.ui.components.AoCard
 import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
@@ -70,14 +68,15 @@ fun FindingsCard(
     onUpdateNote: (findingId: String, note: String?) -> Unit,
     onResolveFinding: (findingId: String, reason: String?) -> Unit,
     onCancelFinding: (findingId: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCancelBatchFinding: (findingIds: List<String>) -> Unit = {}
 ) {
-    val context = LocalContext.current
     var currentFilter by remember { mutableStateOf(FindingFilter.ACTIVE) }
 
     var editingNoteFinding by remember { mutableStateOf<Finding?>(null) }
     var resolvingFinding by remember { mutableStateOf<Finding?>(null) }
     var cancellingFinding by remember { mutableStateOf<Finding?>(null) }
+    var cancellingBatchList by remember { mutableStateOf<List<Finding>?>(null) }
 
     val filteredFindings = remember(findings, currentFilter) {
         when (currentFilter) {
@@ -88,6 +87,17 @@ fun FindingsCard(
     }
 
     val canManage = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
+
+    // Identify batch creation groups (2 or more active findings sharing recordedBy, typeId, recordedAt)
+    val batchGroups = remember(findings, canManage) {
+        if (!canManage) emptyList()
+        else {
+            findings.filter { it.status == FindingStatus.ACTIVE }
+                .groupBy { Triple(it.recordedBy, it.typeId, it.recordedAt) }
+                .values
+                .filter { it.size >= 2 }
+        }
+    }
 
     AoCard(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -125,6 +135,20 @@ fun FindingsCard(
                     onClick = { currentFilter = FindingFilter.ALL },
                     label = { Text(stringResource(R.string.finding_filter_all), fontSize = 13.sp) }
                 )
+            }
+
+            // Batch cancel buttons if applicable
+            if (batchGroups.isNotEmpty()) {
+                batchGroups.forEach { group ->
+                    val type = FindingCatalog.getType(group.first().typeId)
+                    val typeName = type?.name?.forLocale(isArabic) ?: group.first().typeId
+                    AoButton(
+                        text = stringResource(R.string.finding_cancel_batch, group.size) + " ($typeName)",
+                        onClick = { cancellingBatchList = group },
+                        style = AoButtonStyle.Secondary,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             if (filteredFindings.isEmpty()) {
@@ -190,15 +214,26 @@ fun FindingsCard(
                             color = AoTheme.colors.primary
                         )
                         generalFindings.forEach { finding ->
-                            FindingRow(
-                                finding = finding,
-                                isArabic = isArabic,
-                                canManage = canManage,
-                                onSelect = {},
-                                onEditNote = { editingNoteFinding = finding },
-                                onResolve = { resolvingFinding = finding },
-                                onCancel = { cancellingFinding = finding }
-                            )
+                            val scopeLabel = when (finding.scope) {
+                                FindingScope.FULL_MOUTH -> stringResource(R.string.selection_scope_full)
+                                FindingScope.ARCH -> if (finding.arch == "UPPER") stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
+                                FindingScope.QUADRANT -> stringResource(R.string.selection_scope_quadrant, finding.quadrant ?: 1)
+                                else -> ""
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (scopeLabel.isNotBlank()) {
+                                    Text(text = scopeLabel, fontSize = 11.sp, color = AoTheme.colors.muted)
+                                }
+                                FindingRow(
+                                    finding = finding,
+                                    isArabic = isArabic,
+                                    canManage = canManage,
+                                    onSelect = {},
+                                    onEditNote = { editingNoteFinding = finding },
+                                    onResolve = { resolvingFinding = finding },
+                                    onCancel = { cancellingFinding = finding }
+                                )
+                            }
                         }
                     }
                 }
@@ -291,6 +326,30 @@ fun FindingsCard(
             },
             dismissButton = {
                 TextButton(onClick = { cancellingFinding = null }) {
+                    Text(stringResource(R.string.patient_cancel))
+                }
+            }
+        )
+    }
+
+    // Batch Cancel Dialog
+    cancellingBatchList?.let { group ->
+        AlertDialog(
+            onDismissRequest = { cancellingBatchList = null },
+            title = { Text(stringResource(R.string.finding_cancel_batch_confirm, group.size)) },
+            text = { Text(stringResource(R.string.finding_cancel_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onCancelBatchFinding(group.map { it.id })
+                        cancellingBatchList = null
+                    }
+                ) {
+                    Text(stringResource(R.string.finding_cancel), color = AoTheme.colors.danger, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { cancellingBatchList = null }) {
                     Text(stringResource(R.string.patient_cancel))
                 }
             }

@@ -1,10 +1,8 @@
 package com.aoclinic.app.feature.patients
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,10 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -54,15 +50,16 @@ import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.chart.ToothSelectionFormatter
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoCard
-import com.aoclinic.app.core.ui.components.AoPill
-import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.FindingCatalog
 import com.aoclinic.app.domain.model.FindingGroup
 import com.aoclinic.app.domain.model.FindingScope
 import com.aoclinic.app.domain.model.FindingType
 import com.aoclinic.app.domain.model.NewFinding
+import com.aoclinic.app.domain.model.SelectionScope
+import com.aoclinic.app.domain.model.ToothDentitionRules
 import com.aoclinic.app.domain.model.ToothNotation
+import com.aoclinic.app.domain.model.ToothScopeDetector
 import com.aoclinic.app.domain.model.ToothSelectionState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,8 +78,32 @@ fun AddFindingSheet(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val selectionText = remember(selection.selected, presentNonAbsentTeeth, notation, isArabic) {
-        ToothSelectionFormatter.formatSelection(selection.selected, presentNonAbsentTeeth, notation, context)
+
+    val presentNonAbsentByRow = remember(presentNonAbsentTeeth) {
+        mapOf(
+            ToothDentitionRules.UPPER_PERM to presentNonAbsentTeeth.filter { it in ToothDentitionRules.UPPER_PERM }.toSet(),
+            ToothDentitionRules.LOWER_PERM to presentNonAbsentTeeth.filter { it in ToothDentitionRules.LOWER_PERM }.toSet(),
+            ToothDentitionRules.UPPER_PRIM to presentNonAbsentTeeth.filter { it in ToothDentitionRules.UPPER_PRIM }.toSet(),
+            ToothDentitionRules.LOWER_PRIM to presentNonAbsentTeeth.filter { it in ToothDentitionRules.LOWER_PRIM }.toSet()
+        )
+    }
+
+    val detectedScopeResult = remember(selection.selected, presentNonAbsentByRow) {
+        ToothScopeDetector.detect(selection.selected, presentNonAbsentByRow)
+    }
+
+    val (scope, targetQuadrant, targetArch) = when (detectedScopeResult) {
+        is SelectionScope.FullMouth -> Triple(FindingScope.FULL_MOUTH, null, null)
+        is SelectionScope.Arch -> Triple(FindingScope.ARCH, null, if (detectedScopeResult.isUpper) "UPPER" else "LOWER")
+        is SelectionScope.Quadrant -> Triple(FindingScope.QUADRANT, detectedScopeResult.q, null)
+        is SelectionScope.Teeth -> Triple(FindingScope.TOOTH, null, null)
+    }
+
+    val scopeNameText = when (detectedScopeResult) {
+        is SelectionScope.FullMouth -> stringResource(R.string.selection_scope_full)
+        is SelectionScope.Arch -> if (detectedScopeResult.isUpper) stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
+        is SelectionScope.Quadrant -> stringResource(R.string.selection_scope_quadrant, detectedScopeResult.q)
+        is SelectionScope.Teeth -> ToothSelectionFormatter.formatSelection(selection.selected, presentNonAbsentTeeth, notation, context)
     }
 
     var searchQuery by remember { mutableStateOf("") }
@@ -94,16 +115,10 @@ fun AddFindingSheet(
     var applyAsGeneral by remember { mutableStateOf(true) }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    val scope = remember(selection.selected, presentNonAbsentTeeth) {
-        val sel = selection.selected
-        when {
-            sel.isEmpty() -> FindingScope.TOOTH
-            presentNonAbsentTeeth.isNotEmpty() && sel.containsAll(presentNonAbsentTeeth) -> FindingScope.FULL_MOUTH
-            else -> FindingScope.TOOTH
-        }
-    }
-
-    val isGroupScopePossible = selectedType != null && selectedType!!.allowedScopes.size > 1 && scope != FindingScope.TOOTH
+    val isGroupScope = scope != FindingScope.TOOTH
+    val allowsGroupScope = selectedType != null && (selectedType!!.allowedScopes.contains(scope) || selectedType!!.allowedScopes.size > 1)
+    val showGroupOptions = isGroupScope && allowsGroupScope
+    val showPerToothHint = isGroupScope && selectedType != null && !allowsGroupScope
 
     val isNoteValid = if (selectedType?.noteRequired == true) note.isNotBlank() else true
     val isSaveValid = selectedType != null && isNoteValid && examDate <= System.currentTimeMillis()
@@ -135,7 +150,7 @@ fun AddFindingSheet(
                         color = AoTheme.colors.ink
                     )
                     Text(
-                        text = selectionText,
+                        text = stringResource(R.string.finding_scope_label, scopeNameText),
                         fontSize = 13.sp,
                         color = AoTheme.colors.primary,
                         fontWeight = FontWeight.SemiBold
@@ -316,8 +331,8 @@ fun AddFindingSheet(
                     }
                 }
 
-                // Group Scope option if applicable
-                if (isGroupScopePossible) {
+                // Group Scope options or hint
+                if (showGroupOptions) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -340,6 +355,12 @@ fun AddFindingSheet(
                             Text(text = stringResource(R.string.finding_apply_each), fontSize = 14.sp, color = AoTheme.colors.ink)
                         }
                     }
+                } else if (showPerToothHint) {
+                    Text(
+                        text = stringResource(R.string.finding_per_tooth_hint),
+                        fontSize = 12.sp,
+                        color = AoTheme.colors.warning
+                    )
                 }
 
                 // Exam Date Picker
@@ -403,11 +424,13 @@ fun AddFindingSheet(
                         val requests = mutableListOf<NewFinding>()
                         val surfacesList = selectedSurfaces.toList()
 
-                        if (isGroupScopePossible && applyAsGeneral) {
+                        if (isGroupScope && allowsGroupScope && applyAsGeneral) {
                             requests.add(
                                 NewFinding(
                                     scope = scope,
-                                    teeth = selection.selected.toList(),
+                                    teeth = emptyList(), // General findings omit teeth list
+                                    quadrant = targetQuadrant,
+                                    arch = targetArch,
                                     typeId = type.id,
                                     surfaces = surfacesList,
                                     severityId = selectedSeverity,

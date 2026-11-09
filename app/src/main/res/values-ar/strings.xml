@@ -460,4 +460,8 @@
     <string name="finding_filter_all">الكل</string>
     <string name="finding_general">عام</string>
     <string name="finding_change_type">تغيير</string>
+    <string name="finding_per_tooth_hint">تُسجَّل هذه النتيجة على كل سن.</string>
+    <string name="finding_scope_label">النطاق: %1$s</string>
+    <string name="finding_cancel_batch">أُدخلت بالخطأ لكل الـ %1$d نتيجة المسجلة معاً</string>
+    <string name="finding_cancel_batch_confirm">تعليم %1$d نتيجة على إنها أُدخلت بالخطأ؟</string>
 </resources>

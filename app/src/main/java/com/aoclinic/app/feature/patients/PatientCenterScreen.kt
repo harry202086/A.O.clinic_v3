@@ -398,6 +398,9 @@ private fun TeethTabContent(
             onCancelFinding = { findingId ->
                 chartViewModel.cancelFinding(member.clinicId, patient.id, findingId, member.uid)
             },
+            onCancelBatchFinding = { findingIds ->
+                chartViewModel.cancelBatchFinding(member.clinicId, patient.id, findingIds, member.uid)
+            },
             modifier = Modifier.fillMaxWidth()
         )
 

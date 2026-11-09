@@ -106,6 +106,10 @@ class ToothChartViewModel(
         findingRepository.cancel(clinicId, patientId, findingId, byUid)
     }
 
+    fun cancelBatchFinding(clinicId: String, patientId: String, findingIds: List<String>, byUid: String) {
+        findingRepository.cancelBatch(clinicId, patientId, findingIds, byUid)
+    }
+
     // DEBUG TOOL - demo data, memory only
     fun fillDemoData() {
         val sampleMap = mapOf(

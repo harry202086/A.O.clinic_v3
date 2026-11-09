@@ -282,4 +282,39 @@ class FindingRepositoryImpl(
         }
     }
 
+    override fun cancelBatch(
+        clinicId: String,
+        patientId: String,
+        findingIds: List<String>,
+        byUid: String
+    ) {
+        if (findingIds.isEmpty()) return
+
+        val collectionRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+            .collection("findings")
+
+        val batch = firestore.batch()
+        val now = System.currentTimeMillis()
+
+        for (id in findingIds) {
+            val docRef = collectionRef.document(id)
+            val updateMap = mutableMapOf<String, Any>()
+            updateMap["status"] = "CANCELLED"
+            updateMap["resolvedAt"] = now
+            updateMap["resolvedBy"] = byUid
+            updateMap["updatedAt"] = now
+            updateMap["updatedBy"] = byUid
+            batch.update(docRef, updateMap)
+        }
+
+        batch.commit().addOnFailureListener { error ->
+            if (BuildConfig.DEBUG) {
+                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
+            }
+        }
+    }
 }

@@ -19,4 +19,5 @@ interface FindingRepository {
     fun updateNote(clinicId: String, patientId: String, findingId: String, note: String?, byUid: String)
     fun resolve(clinicId: String, patientId: String, findingId: String, reason: String?, byUid: String)
     fun cancel(clinicId: String, patientId: String, findingId: String, byUid: String)
+    fun cancelBatch(clinicId: String, patientId: String, findingIds: List<String>, byUid: String)
 }
