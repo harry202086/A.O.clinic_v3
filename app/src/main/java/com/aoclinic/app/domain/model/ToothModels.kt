@@ -142,29 +142,34 @@ data class ToothSelectionState(
         isPrimary: Boolean = false,
         absentFdis: Set<Int> = emptySet(),
         ageYears: Int = 18,
-        overrides: Set<Int> = emptySet()
+        overrides: Set<Int> = emptySet(),
+        selectableTeeth: SelectableTeeth? = null
     ): ToothSelectionState {
-        val quadTeeth = if (!isPrimary) {
-            when (q) {
-                1 -> ToothDentitionRules.UPPER_PERM.filter { it in 11..18 }
-                2 -> ToothDentitionRules.UPPER_PERM.filter { it in 21..28 }
-                3 -> ToothDentitionRules.LOWER_PERM.filter { it in 31..38 }
-                4 -> ToothDentitionRules.LOWER_PERM.filter { it in 41..48 }
-                else -> emptyList()
-            }
+        val quadTeeth = if (selectableTeeth != null) {
+            selectableTeeth.all.filter { ToothDentitionRules.quadrantIndex(it) == q }
         } else {
-            when (q) {
-                1 -> ToothDentitionRules.UPPER_PRIM.filter { it in 51..55 }
-                2 -> ToothDentitionRules.UPPER_PRIM.filter { it in 61..65 }
-                3 -> ToothDentitionRules.LOWER_PRIM.filter { it in 71..75 }
-                4 -> ToothDentitionRules.LOWER_PRIM.filter { it in 81..85 }
-                else -> emptyList()
+            val quadList = if (!isPrimary) {
+                when (q) {
+                    1 -> ToothDentitionRules.UPPER_PERM.filter { it in 11..18 }
+                    2 -> ToothDentitionRules.UPPER_PERM.filter { it in 21..28 }
+                    3 -> ToothDentitionRules.LOWER_PERM.filter { it in 31..38 }
+                    4 -> ToothDentitionRules.LOWER_PERM.filter { it in 41..48 }
+                    else -> emptyList()
+                }
+            } else {
+                when (q) {
+                    1 -> ToothDentitionRules.UPPER_PRIM.filter { it in 51..55 }
+                    2 -> ToothDentitionRules.UPPER_PRIM.filter { it in 61..65 }
+                    3 -> ToothDentitionRules.LOWER_PRIM.filter { it in 71..75 }
+                    4 -> ToothDentitionRules.LOWER_PRIM.filter { it in 81..85 }
+                    else -> emptyList()
+                }
             }
+            quadList.filter { fdi ->
+                ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+            }.toSet()
         }
-        val validTeeth = quadTeeth.filter { fdi ->
-            ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
-        }.toSet()
-        return copy(selected = selected + validTeeth)
+        return copy(selected = selected + quadTeeth)
     }
 
     fun selectArch(
@@ -172,34 +177,52 @@ data class ToothSelectionState(
         isPrimary: Boolean = false,
         absentFdis: Set<Int> = emptySet(),
         ageYears: Int = 18,
-        overrides: Set<Int> = emptySet()
+        overrides: Set<Int> = emptySet(),
+        selectableTeeth: SelectableTeeth? = null
     ): ToothSelectionState {
-        val archTeeth = if (!isPrimary) {
-            if (isUpper) ToothDentitionRules.UPPER_PERM else ToothDentitionRules.LOWER_PERM
+        val archTeeth = if (selectableTeeth != null) {
+            if (!isPrimary) {
+                if (isUpper) selectableTeeth.upperPerm else selectableTeeth.lowerPerm
+            } else {
+                if (isUpper) selectableTeeth.upperPrim else selectableTeeth.lowerPrim
+            }
         } else {
-            if (isUpper) ToothDentitionRules.UPPER_PRIM else ToothDentitionRules.LOWER_PRIM
+            val fullList = if (!isPrimary) {
+                if (isUpper) ToothDentitionRules.UPPER_PERM else ToothDentitionRules.LOWER_PERM
+            } else {
+                if (isUpper) ToothDentitionRules.UPPER_PRIM else ToothDentitionRules.LOWER_PRIM
+            }
+            fullList.filter { fdi ->
+                ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+            }.toSet()
         }
-        val validTeeth = archTeeth.filter { fdi ->
-            ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
-        }.toSet()
-        return copy(selected = selected + validTeeth)
+        return copy(selected = selected + archTeeth)
     }
 
     fun selectFullMouth(
         isPrimary: Boolean = false,
         absentFdis: Set<Int> = emptySet(),
         ageYears: Int = 18,
-        overrides: Set<Int> = emptySet()
+        overrides: Set<Int> = emptySet(),
+        selectableTeeth: SelectableTeeth? = null
     ): ToothSelectionState {
-        val fullTeeth = if (!isPrimary) {
-            ToothDentitionRules.UPPER_PERM + ToothDentitionRules.LOWER_PERM
+        val fullTeeth = if (selectableTeeth != null) {
+            if (!isPrimary) {
+                selectableTeeth.upperPerm + selectableTeeth.lowerPerm
+            } else {
+                selectableTeeth.upperPrim + selectableTeeth.lowerPrim
+            }
         } else {
-            ToothDentitionRules.UPPER_PRIM + ToothDentitionRules.LOWER_PRIM
+            val fullList = if (!isPrimary) {
+                ToothDentitionRules.UPPER_PERM + ToothDentitionRules.LOWER_PERM
+            } else {
+                ToothDentitionRules.UPPER_PRIM + ToothDentitionRules.LOWER_PRIM
+            }
+            fullList.filter { fdi ->
+                ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+            }.toSet()
         }
-        val validTeeth = fullTeeth.filter { fdi ->
-            ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
-        }.toSet()
-        return copy(selected = selected + validTeeth)
+        return copy(selected = selected + fullTeeth)
     }
 
     fun selectRange(
@@ -207,7 +230,8 @@ data class ToothSelectionState(
         toFdi: Int,
         absentFdis: Set<Int> = emptySet(),
         ageYears: Int = 18,
-        overrides: Set<Int> = emptySet()
+        overrides: Set<Int> = emptySet(),
+        selectableTeeth: SelectableTeeth? = null
     ): ToothSelectionState {
         val rows = listOf(
             ToothDentitionRules.UPPER_PERM,
@@ -223,7 +247,11 @@ data class ToothSelectionState(
         val end = max(idxA, idxB)
 
         val rangeTeeth = matchingRow.subList(start, end + 1).filter { fdi ->
-            ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+            if (selectableTeeth != null) {
+                fdi in selectableTeeth.all
+            } else {
+                ToothDentitionRules.isPresent(fdi, ageYears, overrides) && fdi !in absentFdis
+            }
         }.toSet()
 
         return copy(selected = selected + rangeTeeth)
@@ -256,6 +284,7 @@ enum class ToothState {
 
 enum class TreatmentState {
     PLANNED,
+    ACCEPTED,
     IN_PROGRESS,
     COMPLETED
 }
@@ -278,6 +307,7 @@ data class ToothVisual(
     val fdi: Int,
     val state: ToothState = ToothState.HEALTHY,
     val treatment: TreatmentState? = null,
+    val itemCount: Int = 0,
     val hasNote: Boolean = false,
     val surfaces: Map<Surface, SurfaceState> = emptyMap()
 )

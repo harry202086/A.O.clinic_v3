@@ -198,7 +198,8 @@ fun PatientCenterScreen(
                                 patient = patient,
                                 member = member,
                                 effectiveRole = effectiveRole,
-                                onShowSnackbarMessage = onShowSnackbarMessage
+                                onShowSnackbarMessage = onShowSnackbarMessage,
+                                onNavigateToPlanTab = { viewModel.selectTab(6) }
                             )
                         }
                         6 -> {
@@ -256,6 +257,7 @@ private fun TeethTabContent(
     member: ClinicMember,
     effectiveRole: ClinicRole,
     onShowSnackbarMessage: (String) -> Unit,
+    onNavigateToPlanTab: () -> Unit,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
     priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
@@ -270,10 +272,17 @@ private fun TeethTabContent(
     val demoVisuals by chartViewModel.demoVisuals.collectAsState()
     val highlightedTeeth by chartViewModel.highlightedTeeth.collectAsState()
     val priceRows by priceRepository.rows.collectAsState()
+    val planItems by chartViewModel.planItems.collectAsState()
     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
 
     val currentAge = patient.currentAgeYears()
     val isArabic = remember { Locale.getDefault().language == "ar" }
+
+    val showPermanent = com.aoclinic.app.domain.model.ToothDentitionRules.showPermanent(currentAge)
+    val showPrimary = com.aoclinic.app.domain.model.ToothDentitionRules.showPrimary(currentAge, keepPrimary)
+    val selectableTeeth = remember(currentAge, overrides, visuals, showPermanent, showPrimary) {
+        com.aoclinic.app.domain.model.SelectableTeeth.compute(currentAge, overrides, visuals, showPermanent, showPrimary)
+    }
 
     var showAddFindingSheet by remember { mutableStateOf(false) }
     var showAddToPlanSheet by remember { mutableStateOf(false) }
@@ -344,12 +353,9 @@ private fun TeethTabContent(
                         color = AoTheme.colors.muted
                     )
                 } else {
-                    val presentNonAbsentTeeth = remember(visuals) {
-                        visuals.filter { (_, v) -> v.state != com.aoclinic.app.domain.model.ToothState.MISSING && v.state != com.aoclinic.app.domain.model.ToothState.EXTRACTED }.keys
-                    }
-                    val scopeWords = remember(selectionState.selected, presentNonAbsentTeeth, notation, isArabic) {
+                    val scopeWords = remember(selectionState.selected, selectableTeeth, notation, isArabic) {
                         val countPart = context.resources.getQuantityString(R.plurals.selection_count, selectionState.selected.size, selectionState.selected.size)
-                        val formatPart = ToothSelectionFormatter.formatSelection(selectionState.selected, presentNonAbsentTeeth, notation, context)
+                        val formatPart = ToothSelectionFormatter.formatSelection(selectionState.selected, selectableTeeth.all, notation, context)
                         "$countPart - $formatPart"
                     }
 
@@ -359,6 +365,103 @@ private fun TeethTabContent(
                         fontWeight = FontWeight.Bold,
                         color = AoTheme.colors.ink
                     )
+
+                    val detectedScope = remember(selectionState.selected, selectableTeeth) {
+                        com.aoclinic.app.domain.model.ToothScopeDetector.detect(selectionState.selected, selectableTeeth.byRow)
+                    }
+
+                    val matchingPlanItems = remember(planItems, selectionState.selected, detectedScope) {
+                        if (selectionState.selected.isEmpty()) emptyList()
+                        else planItems.filter { item ->
+                            if (item.status == com.aoclinic.app.domain.model.PlanItemStatus.CANCELLED) return@filter false
+                            if (item.teeth.isNotEmpty()) {
+                                item.teeth.any { t -> t in selectionState.selected }
+                            } else {
+                                when (detectedScope) {
+                                    is com.aoclinic.app.domain.model.SelectionScope.FullMouth -> true
+                                    is com.aoclinic.app.domain.model.SelectionScope.Arch -> {
+                                        val isUpper = detectedScope.isUpper
+                                        val targetArch = if (isUpper) "UPPER" else "LOWER"
+                                        item.scope == com.aoclinic.app.domain.model.FindingScope.FULL_MOUTH ||
+                                            (item.scope == com.aoclinic.app.domain.model.FindingScope.ARCH && item.arch == targetArch)
+                                    }
+                                    is com.aoclinic.app.domain.model.SelectionScope.Quadrant -> {
+                                        item.scope == com.aoclinic.app.domain.model.FindingScope.FULL_MOUTH ||
+                                            item.quadrant == detectedScope.q
+                                    }
+                                    is com.aoclinic.app.domain.model.SelectionScope.Teeth -> false
+                                }
+                            }
+                        }
+                    }
+
+                    if (matchingPlanItems.isNotEmpty()) {
+                        HorizontalDivider(color = AoTheme.colors.divider)
+                        Text(
+                            text = stringResource(R.string.plan_for_selection),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AoTheme.colors.ink
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            matchingPlanItems.forEach { item ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            chartViewModel.setHighlightedTeeth(item.teeth.toSet())
+                                            onNavigateToPlanTab()
+                                        }
+                                        .padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val toothLabel = if (item.teeth.isEmpty()) {
+                                        when (item.scope) {
+                                            com.aoclinic.app.domain.model.FindingScope.FULL_MOUTH -> stringResource(R.string.selection_scope_full)
+                                            com.aoclinic.app.domain.model.FindingScope.ARCH -> if (item.arch == "UPPER") stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
+                                            com.aoclinic.app.domain.model.FindingScope.QUADRANT -> stringResource(R.string.selection_scope_quadrant, item.quadrant ?: 1)
+                                            else -> ""
+                                        }
+                                    } else {
+                                        item.teeth.joinToString(", ") { com.aoclinic.app.domain.model.ToothNumbering.display(it, notation) }
+                                    }
+
+                                    val family = remember(item.familyId) { com.aoclinic.app.domain.model.PriceCatalog.familyById(item.familyId) }
+                                    val familyName = family?.name?.forLocale(isArabic) ?: item.familyId
+                                    val selValues = item.selections.values.filter { it.isNotBlank() }
+                                    val dimText = if (selValues.isNotEmpty()) " (${selValues.joinToString(", ")})" else ""
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "$toothLabel · $familyName$dimText",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = AoTheme.colors.ink
+                                        )
+                                        val priceText = if (item.priceAmount != null) "${item.priceAmount.toInt()} EGP" else stringResource(R.string.plan_no_price)
+                                        Text(
+                                            text = priceText,
+                                            fontSize = 12.sp,
+                                            color = AoTheme.colors.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+
+                                    val (statusRes, tone) = when (item.status) {
+                                        com.aoclinic.app.domain.model.PlanItemStatus.PROPOSED -> R.string.plan_status_proposed to com.aoclinic.app.core.ui.components.AoPillTone.Warning
+                                        com.aoclinic.app.domain.model.PlanItemStatus.ACCEPTED -> R.string.plan_status_accepted to com.aoclinic.app.core.ui.components.AoPillTone.Success
+                                        com.aoclinic.app.domain.model.PlanItemStatus.DECLINED -> R.string.plan_status_declined to com.aoclinic.app.core.ui.components.AoPillTone.Neutral
+                                        com.aoclinic.app.domain.model.PlanItemStatus.DEFERRED -> R.string.plan_status_deferred to com.aoclinic.app.core.ui.components.AoPillTone.Info
+                                        com.aoclinic.app.domain.model.PlanItemStatus.IN_PROGRESS -> R.string.plan_status_in_progress to com.aoclinic.app.core.ui.components.AoPillTone.Info
+                                        com.aoclinic.app.domain.model.PlanItemStatus.COMPLETED -> R.string.plan_status_completed to com.aoclinic.app.core.ui.components.AoPillTone.Success
+                                        com.aoclinic.app.domain.model.PlanItemStatus.CANCELLED -> R.string.plan_status_cancelled to com.aoclinic.app.core.ui.components.AoPillTone.Neutral
+                                    }
+                                    com.aoclinic.app.core.ui.components.AoPill(text = stringResource(statusRes), tone = tone)
+                                }
+                            }
+                        }
+                    }
 
                     Text(
                         text = stringResource(R.string.chart_coming_next),
@@ -452,13 +555,10 @@ private fun TeethTabContent(
 
         if (showAddFindingSheet) {
             val sheetState = rememberModalBottomSheetState()
-            val presentNonAbsentTeeth = remember(visuals) {
-                visuals.filter { (_, v) -> v.state != com.aoclinic.app.domain.model.ToothState.MISSING && v.state != com.aoclinic.app.domain.model.ToothState.EXTRACTED }.keys
-            }
             AddFindingSheet(
                 sheetState = sheetState,
                 selection = selectionState,
-                presentNonAbsentTeeth = presentNonAbsentTeeth,
+                selectableTeeth = selectableTeeth,
                 notation = notation,
                 isArabic = isArabic,
                 onDismissRequest = { showAddFindingSheet = false },
@@ -472,13 +572,11 @@ private fun TeethTabContent(
 
         if (showAddToPlanSheet) {
             val sheetState = rememberModalBottomSheetState()
-            val presentNonAbsentTeeth = remember(visuals) {
-                visuals.filter { (_, v) -> v.state != com.aoclinic.app.domain.model.ToothState.MISSING && v.state != com.aoclinic.app.domain.model.ToothState.EXTRACTED }.keys
-            }
             AddToPlanSheet(
                 sheetState = sheetState,
                 selection = selectionState,
-                presentNonAbsentTeeth = presentNonAbsentTeeth,
+                selectableTeeth = selectableTeeth,
+                existingPlanItems = planItems,
                 notation = notation,
                 isArabic = isArabic,
                 priceRows = priceRows,

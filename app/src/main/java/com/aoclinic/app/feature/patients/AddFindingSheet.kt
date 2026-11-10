@@ -57,7 +57,7 @@ import com.aoclinic.app.domain.model.FindingScope
 import com.aoclinic.app.domain.model.FindingType
 import com.aoclinic.app.domain.model.NewFinding
 import com.aoclinic.app.domain.model.SelectionScope
-import com.aoclinic.app.domain.model.ToothDentitionRules
+import com.aoclinic.app.domain.model.SelectableTeeth
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.ToothScopeDetector
 import com.aoclinic.app.domain.model.ToothSelectionState
@@ -70,7 +70,7 @@ import java.util.Locale
 fun AddFindingSheet(
     sheetState: SheetState,
     selection: ToothSelectionState,
-    presentNonAbsentTeeth: Set<Int>,
+    selectableTeeth: SelectableTeeth,
     notation: ToothNotation,
     isArabic: Boolean,
     onDismissRequest: () -> Unit,
@@ -79,17 +79,8 @@ fun AddFindingSheet(
 ) {
     val context = LocalContext.current
 
-    val presentNonAbsentByRow = remember(presentNonAbsentTeeth) {
-        mapOf(
-            ToothDentitionRules.UPPER_PERM to presentNonAbsentTeeth.filter { it in ToothDentitionRules.UPPER_PERM }.toSet(),
-            ToothDentitionRules.LOWER_PERM to presentNonAbsentTeeth.filter { it in ToothDentitionRules.LOWER_PERM }.toSet(),
-            ToothDentitionRules.UPPER_PRIM to presentNonAbsentTeeth.filter { it in ToothDentitionRules.UPPER_PRIM }.toSet(),
-            ToothDentitionRules.LOWER_PRIM to presentNonAbsentTeeth.filter { it in ToothDentitionRules.LOWER_PRIM }.toSet()
-        )
-    }
-
-    val detectedScopeResult = remember(selection.selected, presentNonAbsentByRow) {
-        ToothScopeDetector.detect(selection.selected, presentNonAbsentByRow)
+    val detectedScopeResult = remember(selection.selected, selectableTeeth) {
+        ToothScopeDetector.detect(selection.selected, selectableTeeth.byRow)
     }
 
     val (scope, targetQuadrant, targetArch) = when (detectedScopeResult) {
@@ -103,7 +94,7 @@ fun AddFindingSheet(
         is SelectionScope.FullMouth -> stringResource(R.string.selection_scope_full)
         is SelectionScope.Arch -> if (detectedScopeResult.isUpper) stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
         is SelectionScope.Quadrant -> stringResource(R.string.selection_scope_quadrant, detectedScopeResult.q)
-        is SelectionScope.Teeth -> ToothSelectionFormatter.formatSelection(selection.selected, presentNonAbsentTeeth, notation, context)
+        is SelectionScope.Teeth -> ToothSelectionFormatter.formatSelection(selection.selected, selectableTeeth.all, notation, context)
     }
 
     var searchQuery by remember { mutableStateOf("") }

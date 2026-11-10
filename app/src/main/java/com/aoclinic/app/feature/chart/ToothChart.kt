@@ -111,6 +111,12 @@ fun ToothChart(
     val showPermanent = ToothDentitionRules.showPermanent(ageYears)
     val showPrimary = ToothDentitionRules.showPrimary(ageYears, keepPrimary)
 
+    val selectableTeeth = remember(ageYears, overrides, visuals, showPermanent, showPrimary) {
+        com.aoclinic.app.domain.model.SelectableTeeth.compute(ageYears, overrides, visuals, showPermanent, showPrimary)
+    }
+
+    val presentNonAbsentTeeth = selectableTeeth.all
+
     val hh = if (primaryOnly) 170f else 322f
     val jawHeight = when (view) {
         ChartViewMode.UPPER, ChartViewMode.LOWER -> hh
@@ -121,10 +127,6 @@ fun ToothChart(
 
     val placements = remember(teethArtMap, ageYears, view, keepPrimary, overrides) {
         ToothGeometry.computePlacements(teethArtMap, ageYears, view, keepPrimary, overrides)
-    }
-
-    val presentNonAbsentTeeth = remember(placements, absentFdis) {
-        placements.filter { !it.ghost && it.fdi !in absentFdis }.map { it.fdi }.toSet()
     }
 
     Column(
@@ -371,6 +373,27 @@ fun ToothChart(
                         )
                         drawText(textResult, topLeft = textOffset)
                     }
+
+                    // Render count badge numbers if itemCount >= 2
+                    placements.forEach { placement ->
+                        val visual = visuals[placement.fdi] ?: ToothVisual(placement.fdi)
+                        if (visual.treatment != null && visual.itemCount >= 2) {
+                            val badgeCenterPx = Offset((placement.bounds.right - 6f) * sPx, (placement.bounds.bottom - 6f) * sPx)
+                            val textResult = textMeasurer.measure(
+                                text = visual.itemCount.toString(),
+                                style = TextStyle(
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            )
+                            val textOffset = Offset(
+                                badgeCenterPx.x - textResult.size.width / 2f,
+                                badgeCenterPx.y - textResult.size.height / 2f
+                            )
+                            drawText(textResult, topLeft = textOffset)
+                        }
+                    }
                 }
             }
         }
@@ -388,7 +411,7 @@ fun ToothChart(
                 FilterChip(
                     selected = false,
                     onClick = {
-                        onSelectionChange(selection.selectQuadrant(q, isPrimary = false, absentFdis, ageYears, overrides))
+                        onSelectionChange(selection.selectQuadrant(q, isPrimary = false, absentFdis, ageYears, overrides, selectableTeeth))
                     },
                     label = { Text(stringResource(R.string.selection_quadrant, q), fontSize = 13.sp) }
                 )
@@ -396,21 +419,21 @@ fun ToothChart(
             FilterChip(
                 selected = false,
                 onClick = {
-                    onSelectionChange(selection.selectArch(isUpper = true, isPrimary = false, absentFdis, ageYears, overrides))
+                    onSelectionChange(selection.selectArch(isUpper = true, isPrimary = false, absentFdis, ageYears, overrides, selectableTeeth))
                 },
                 label = { Text(stringResource(R.string.selection_upper_arch), fontSize = 13.sp) }
             )
             FilterChip(
                 selected = false,
                 onClick = {
-                    onSelectionChange(selection.selectArch(isUpper = false, isPrimary = false, absentFdis, ageYears, overrides))
+                    onSelectionChange(selection.selectArch(isUpper = false, isPrimary = false, absentFdis, ageYears, overrides, selectableTeeth))
                 },
                 label = { Text(stringResource(R.string.selection_lower_arch), fontSize = 13.sp) }
             )
             FilterChip(
                 selected = false,
                 onClick = {
-                    onSelectionChange(selection.selectFullMouth(isPrimary = false, absentFdis, ageYears, overrides))
+                    onSelectionChange(selection.selectFullMouth(isPrimary = false, absentFdis, ageYears, overrides, selectableTeeth))
                 },
                 label = { Text(stringResource(R.string.selection_full_mouth), fontSize = 13.sp) }
             )
@@ -419,14 +442,14 @@ fun ToothChart(
                 FilterChip(
                     selected = false,
                     onClick = {
-                        onSelectionChange(selection.selectFullMouth(isPrimary = true, absentFdis, ageYears, overrides))
+                        onSelectionChange(selection.selectFullMouth(isPrimary = true, absentFdis, ageYears, overrides, selectableTeeth))
                     },
                     label = { Text(stringResource(R.string.selection_primary_present), fontSize = 13.sp) }
                 )
                 FilterChip(
                     selected = false,
                     onClick = {
-                        onSelectionChange(selection.selectFullMouth(isPrimary = false, absentFdis, ageYears, overrides))
+                        onSelectionChange(selection.selectFullMouth(isPrimary = false, absentFdis, ageYears, overrides, selectableTeeth))
                     },
                     label = { Text(stringResource(R.string.selection_permanent_present), fontSize = 13.sp) }
                 )
@@ -574,8 +597,8 @@ private fun DrawScope.renderPlacementLayers(
 
     // Treatment Rings (Rounded rectangle inflated by 3 units with corner radius 14 units)
     if (visual.treatment != null) {
-        val badgeColor = when (visual.treatment) {
-            TreatmentState.PLANNED -> warningColor
+        val ringColor = when (visual.treatment) {
+            TreatmentState.PLANNED, TreatmentState.ACCEPTED -> warningColor
             TreatmentState.IN_PROGRESS -> primaryColor
             TreatmentState.COMPLETED -> successColor
         }
@@ -585,7 +608,7 @@ private fun DrawScope.renderPlacementLayers(
 
         val inflatedRect = placement.bounds.inflate(3f)
         drawRoundRect(
-            color = badgeColor.copy(alpha = alpha),
+            color = ringColor.copy(alpha = alpha),
             topLeft = Offset(inflatedRect.left, inflatedRect.top),
             size = Size(inflatedRect.width, inflatedRect.height),
             cornerRadius = CornerRadius(14f, 14f),
@@ -595,18 +618,25 @@ private fun DrawScope.renderPlacementLayers(
         // Draw clock mark inside IN_PROGRESS ring or check mark inside COMPLETED ring
         if (visual.treatment == TreatmentState.IN_PROGRESS) {
             val clockCenter = Offset(inflatedRect.right - 2f, inflatedRect.top + 2f)
-            drawCircle(badgeColor.copy(alpha = alpha), radius = 3.5f, center = clockCenter)
+            drawCircle(ringColor.copy(alpha = alpha), radius = 3.5f, center = clockCenter)
             drawLine(Color.White, clockCenter, Offset(clockCenter.x, clockCenter.y - 2f), strokeWidth = 1f)
             drawLine(Color.White, clockCenter, Offset(clockCenter.x + 1.5f, clockCenter.y), strokeWidth = 1f)
         } else if (visual.treatment == TreatmentState.COMPLETED) {
             val checkCenter = Offset(inflatedRect.right - 2f, inflatedRect.top + 2f)
-            drawCircle(badgeColor.copy(alpha = alpha), radius = 3.5f, center = checkCenter)
+            drawCircle(ringColor.copy(alpha = alpha), radius = 3.5f, center = checkCenter)
             val check = Path().apply {
                 moveTo(checkCenter.x - 2f, checkCenter.y)
                 lineTo(checkCenter.x - 0.5f, checkCenter.y + 1.5f)
                 lineTo(checkCenter.x + 2f, checkCenter.y - 1.5f)
             }
             drawPath(check, Color.White, style = Stroke(width = 1f, cap = StrokeCap.Round))
+        }
+
+        // Draw count badge background if 2 or more plan items
+        if (visual.itemCount >= 2) {
+            val badgeRadius = 5.5f
+            val badgeCenter = Offset(placement.bounds.right - 6f, placement.bounds.bottom - 6f)
+            drawCircle(ringColor.copy(alpha = alpha), radius = badgeRadius, center = badgeCenter)
         }
     }
 
@@ -665,25 +695,81 @@ private fun ChartLegendCard() {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 LegendItem(label = stringResource(R.string.tooth_state_missing), color = AoTheme.colors.muted)
-                LegendItem(label = stringResource(R.string.treatment_planned), color = AoTheme.colors.warning)
-                LegendItem(label = stringResource(R.string.treatment_completed), color = AoTheme.colors.success)
+                LegendItem(
+                    label = stringResource(R.string.legend_plan_proposed),
+                    color = AoTheme.colors.warning,
+                    isDashed = true
+                )
+                LegendItem(
+                    label = stringResource(R.string.legend_plan_accepted),
+                    color = AoTheme.colors.warning,
+                    isRing = true
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                LegendItem(
+                    label = stringResource(R.string.treatment_in_progress),
+                    color = AoTheme.colors.primary,
+                    isRing = true
+                )
+                LegendItem(
+                    label = stringResource(R.string.treatment_completed),
+                    color = AoTheme.colors.success,
+                    isRing = true
+                )
+                LegendItem(
+                    label = stringResource(R.string.legend_plan_count),
+                    color = AoTheme.colors.warning,
+                    isBadge = true
+                )
             }
         }
     }
 }
 
 @Composable
-private fun LegendItem(label: String, color: Color) {
+private fun LegendItem(
+    label: String,
+    color: Color,
+    isRing: Boolean = false,
+    isDashed: Boolean = false,
+    isBadge: Boolean = false
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
+        if (isBadge) {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(color),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "2", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+        } else if (isRing || isDashed) {
+            Canvas(modifier = Modifier.size(12.dp)) {
+                val pathEffect = if (isDashed) PathEffect.dashPathEffect(floatArrayOf(3f, 2f), 0f) else null
+                drawRoundRect(
+                    color = color,
+                    size = size,
+                    cornerRadius = CornerRadius(3f, 3f),
+                    style = Stroke(width = 1.5f, pathEffect = pathEffect)
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(color)
+            )
+        }
         Text(text = label, fontSize = 11.sp, color = AoTheme.colors.ink)
     }
 }

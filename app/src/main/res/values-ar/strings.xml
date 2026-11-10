@@ -508,4 +508,13 @@
     <string name="plan_accept_all">قبول كل المقترح</string>
     <string name="plan_confirm_batch">تطبيق هذا على %1$d بنود؟</string>
     <string name="plan_cancel_confirm_title">تعليم هذا البند على إنه أُدخل بالخطأ؟</string>
+    <string name="plan_for_selection">في الخطة</string>
+    <string name="plan_existing_hint">%1$d بنود موجودة في الخطة للأسنان المختارة</string>
+    <string name="plan_dup_in_plan">موجود في الخطة (%1$s)</string>
+    <string name="plan_dup_done">تم تنفيذه سابقًا</string>
+    <string name="plan_dup_declined">تم رفضه سابقًا</string>
+    <string name="plan_add_anyway">أضف رغم ذلك</string>
+    <string name="legend_plan_proposed">في الخطة (مقترح أو مؤجل)</string>
+    <string name="legend_plan_accepted">مقبول في الخطة</string>
+    <string name="legend_plan_count">عدد بنود الخطة على السن</string>
 </resources>

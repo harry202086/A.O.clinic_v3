@@ -67,10 +67,31 @@ class ToothChartViewModel(
     val planItems: StateFlow<List<PlanItem>> = planRepository.items
     val planSyncEvents: SharedFlow<PlanSyncEvent> = planRepository.syncEvents
 
-    val visuals: StateFlow<Map<Int, ToothVisual>> = combine(rawFindings, _demoVisuals) { findings, demo ->
-        val realMap = FindingCatalog.deriveToothVisuals(findings)
-        val result = demo.toMutableMap()
-        result.putAll(realMap)
+    val visuals: StateFlow<Map<Int, ToothVisual>> = combine(rawFindings, planItems, _demoVisuals) { findings, items, demo ->
+        val findingsMap = FindingCatalog.deriveToothVisuals(findings)
+        val planMap = derivePlanTreatmentVisuals(items)
+        val allFdis = findingsMap.keys + planMap.keys + demo.keys
+        val result = mutableMapOf<Int, ToothVisual>()
+        for (fdi in allFdis) {
+            val findVis = findingsMap[fdi]
+            val planVis = planMap[fdi]
+            val demoVis = demo[fdi]
+
+            val state = findVis?.state ?: demoVis?.state ?: ToothState.HEALTHY
+            val treatment = planVis?.treatment ?: findVis?.treatment ?: demoVis?.treatment
+            val itemCount = planVis?.itemCount ?: 0
+            val hasNote = findVis?.hasNote ?: demoVis?.hasNote ?: false
+            val surfaces = findVis?.surfaces ?: demoVis?.surfaces ?: emptyMap()
+
+            result[fdi] = ToothVisual(
+                fdi = fdi,
+                state = state,
+                treatment = treatment,
+                itemCount = itemCount,
+                hasNote = hasNote,
+                surfaces = surfaces
+            )
+        }
         result
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribedOrRetain(), emptyMap())
 
@@ -179,6 +200,38 @@ class ToothChartViewModel(
     fun clearDemoData() {
         _demoVisuals.value = emptyMap()
     }
+}
+
+private fun derivePlanTreatmentVisuals(items: List<PlanItem>): Map<Int, ToothVisual> {
+    val validItems = items.filter {
+        it.status != PlanItemStatus.CANCELLED && it.status != PlanItemStatus.DECLINED && it.teeth.isNotEmpty()
+    }
+    if (validItems.isEmpty()) return emptyMap()
+
+    val toothMap = mutableMapOf<Int, MutableList<PlanItem>>()
+    validItems.forEach { item ->
+        item.teeth.forEach { fdi ->
+            toothMap.getOrPut(fdi) { mutableListOf() }.add(item)
+        }
+    }
+
+    val result = mutableMapOf<Int, ToothVisual>()
+    toothMap.forEach { (fdi, toothItems) ->
+        val statuses = toothItems.map { it.status }
+        val treatmentState = when {
+            PlanItemStatus.IN_PROGRESS in statuses -> TreatmentState.IN_PROGRESS
+            PlanItemStatus.ACCEPTED in statuses -> TreatmentState.ACCEPTED
+            PlanItemStatus.PROPOSED in statuses || PlanItemStatus.DEFERRED in statuses -> TreatmentState.PLANNED
+            PlanItemStatus.COMPLETED in statuses -> TreatmentState.COMPLETED
+            else -> null
+        }
+        result[fdi] = ToothVisual(
+            fdi = fdi,
+            treatment = treatmentState,
+            itemCount = toothItems.size
+        )
+    }
+    return result
 }
 
 private fun SharingStarted.Companion.WhileSubscribedOrRetain(): SharingStarted =

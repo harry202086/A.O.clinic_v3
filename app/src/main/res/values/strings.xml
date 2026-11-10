@@ -508,4 +508,13 @@
     <string name="plan_accept_all">Accept all proposed</string>
     <string name="plan_confirm_batch">Apply this to %1$d items?</string>
     <string name="plan_cancel_confirm_title">Mark this item as entered by mistake?</string>
+    <string name="plan_for_selection">In the plan</string>
+    <string name="plan_existing_hint">%1$d items already in the plan for the selected teeth</string>
+    <string name="plan_dup_in_plan">Already in the plan (%1$s)</string>
+    <string name="plan_dup_done">Done before</string>
+    <string name="plan_dup_declined">Declined before</string>
+    <string name="plan_add_anyway">Add anyway</string>
+    <string name="legend_plan_proposed">In the plan (proposed or deferred)</string>
+    <string name="legend_plan_accepted">Accepted in the plan</string>
+    <string name="legend_plan_count">Number of plan items on the tooth</string>
 </resources>

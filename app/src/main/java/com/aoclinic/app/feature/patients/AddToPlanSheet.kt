@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -45,11 +46,15 @@ import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.DraftState
+import com.aoclinic.app.domain.model.FindingScope
 import com.aoclinic.app.domain.model.PlanBuilder
+import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.PlanItemDraft
+import com.aoclinic.app.domain.model.PlanItemStatus
 import com.aoclinic.app.domain.model.PriceCatalog
 import com.aoclinic.app.domain.model.PriceFamily
 import com.aoclinic.app.domain.model.PriceRow
+import com.aoclinic.app.domain.model.SelectableTeeth
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.ToothNumbering
 import com.aoclinic.app.domain.model.ToothSelectionState
@@ -59,7 +64,8 @@ import com.aoclinic.app.domain.model.ToothSelectionState
 fun AddToPlanSheet(
     sheetState: SheetState,
     selection: ToothSelectionState,
-    presentNonAbsentTeeth: Set<Int>,
+    selectableTeeth: SelectableTeeth,
+    existingPlanItems: List<PlanItem>,
     notation: ToothNotation,
     isArabic: Boolean,
     priceRows: Map<String, PriceRow>,
@@ -68,8 +74,12 @@ fun AddToPlanSheet(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val selectionText = remember(selection.selected, presentNonAbsentTeeth, notation, isArabic) {
-        ToothSelectionFormatter.formatSelection(selection.selected, presentNonAbsentTeeth, notation, context)
+    val selectionText = remember(selection.selected, selectableTeeth, notation, isArabic) {
+        ToothSelectionFormatter.formatSelection(selection.selected, selectableTeeth.all, notation, context)
+    }
+
+    val selectedTeethPlanItemCount = remember(selection.selected, existingPlanItems) {
+        existingPlanItems.filter { it.status != PlanItemStatus.CANCELLED && it.teeth.any { t -> t in selection.selected } }.size
     }
 
     var searchQuery by remember { mutableStateOf("") }
@@ -100,8 +110,41 @@ fun AddToPlanSheet(
         }
     }
 
+    val draftDuplicates = remember(drafts, existingPlanItems) {
+        drafts.map { draft ->
+            existingPlanItems.firstOrNull { existing ->
+                if (existing.status == PlanItemStatus.CANCELLED) return@firstOrNull false
+                if (draft.familyId != existing.familyId) return@firstOrNull false
+
+                if (draft.teeth.isNotEmpty()) {
+                    draft.teeth.toSet() == existing.teeth.toSet()
+                } else if (draft.arch != null) {
+                    existing.scope == FindingScope.ARCH && draft.arch == existing.arch
+                } else if (draft.scope == FindingScope.FULL_MOUTH) {
+                    existing.scope == FindingScope.FULL_MOUTH
+                } else if (draft.quadrant != null) {
+                    existing.scope == FindingScope.QUADRANT && draft.quadrant == existing.quadrant
+                } else false
+            }
+        }
+    }
+
+    var includedDrafts by remember(drafts, draftDuplicates) {
+        mutableStateOf(
+            drafts.indices.associateWith { idx ->
+                val existing = draftDuplicates[idx]
+                if (existing != null && existing.status != PlanItemStatus.DECLINED) {
+                    false
+                } else {
+                    true
+                }
+            }
+        )
+    }
+
     val hasUnresolved = drafts.any { it.draftState == DraftState.NEEDS_SELECTION }
-    val isReadyToSave = selectedFamily != null && drafts.isNotEmpty() && !hasUnresolved
+    val includedIndices = drafts.indices.filter { includedDrafts[it] == true }
+    val isReadyToSave = selectedFamily != null && drafts.isNotEmpty() && !hasUnresolved && includedIndices.isNotEmpty()
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -139,6 +182,13 @@ fun AddToPlanSheet(
                 IconButton(onClick = onDismissRequest) {
                     Icon(imageVector = Icons.Default.Close, contentDescription = null, tint = AoTheme.colors.ink)
                 }
+            }
+
+            if (selectedTeethPlanItemCount > 0) {
+                AoPill(
+                    text = stringResource(R.string.plan_existing_hint, selectedTeethPlanItemCount),
+                    tone = AoPillTone.Warning
+                )
             }
 
             if (selectedFamily == null) {
@@ -300,13 +350,16 @@ fun AddToPlanSheet(
                         drafts.forEachIndexed { idx, draft ->
                             val manualAmt = manualPrices[idx]?.toDoubleOrNull()
                             val effectivePrice = manualAmt ?: draft.priceAmount
-                            if (effectivePrice != null) totalSum += effectivePrice
+                            val isInc = includedDrafts[idx] ?: true
+                            if (isInc && effectivePrice != null) totalSum += effectivePrice
 
                             val label = when {
                                 draft.teeth.isNotEmpty() -> draft.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }
                                 draft.arch != null -> draft.arch
                                 else -> fam.name.forLocale(isArabic)
                             }
+
+                            val existing = draftDuplicates[idx]
 
                             AoCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(
@@ -315,6 +368,57 @@ fun AddToPlanSheet(
                                         .padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
+                                    if (existing != null) {
+                                        val (statusRes, _) = when (existing.status) {
+                                            PlanItemStatus.PROPOSED -> R.string.plan_status_proposed to AoPillTone.Warning
+                                            PlanItemStatus.ACCEPTED -> R.string.plan_status_accepted to AoPillTone.Success
+                                            PlanItemStatus.DECLINED -> R.string.plan_status_declined to AoPillTone.Neutral
+                                            PlanItemStatus.DEFERRED -> R.string.plan_status_deferred to AoPillTone.Info
+                                            PlanItemStatus.IN_PROGRESS -> R.string.plan_status_in_progress to AoPillTone.Info
+                                            PlanItemStatus.COMPLETED -> R.string.plan_status_completed to AoPillTone.Success
+                                            PlanItemStatus.CANCELLED -> R.string.plan_status_cancelled to AoPillTone.Neutral
+                                        }
+                                        val tagText = when (existing.status) {
+                                            PlanItemStatus.PROPOSED, PlanItemStatus.ACCEPTED, PlanItemStatus.DEFERRED, PlanItemStatus.IN_PROGRESS ->
+                                                stringResource(R.string.plan_dup_in_plan, stringResource(statusRes))
+                                            PlanItemStatus.COMPLETED -> stringResource(R.string.plan_dup_done)
+                                            PlanItemStatus.DECLINED -> stringResource(R.string.plan_dup_declined)
+                                            PlanItemStatus.CANCELLED -> null
+                                        }
+
+                                        if (tagText != null) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                AoPill(
+                                                    text = tagText,
+                                                    tone = if (existing.status == PlanItemStatus.DECLINED) AoPillTone.Info else AoPillTone.Warning
+                                                )
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.clickable {
+                                                        includedDrafts = includedDrafts.toMutableMap().apply { put(idx, !isInc) }
+                                                    }
+                                                ) {
+                                                    Checkbox(
+                                                        checked = isInc,
+                                                        onCheckedChange = { chk ->
+                                                            includedDrafts = includedDrafts.toMutableMap().apply { put(idx, chk) }
+                                                        }
+                                                    )
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text(
+                                                        text = stringResource(R.string.plan_add_anyway),
+                                                        fontSize = 12.sp,
+                                                        color = AoTheme.colors.ink
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -360,7 +464,8 @@ fun AddToPlanSheet(
                 AoButton(
                     text = stringResource(R.string.plan_add_confirm),
                     onClick = {
-                        val finalDrafts = drafts.mapIndexed { idx, draft ->
+                        val finalDrafts = includedIndices.map { idx ->
+                            val draft = drafts[idx]
                             val manAmt = manualPrices[idx]?.toDoubleOrNull()
                             val manReason = manualReasons[idx]
                             draft.copy(
