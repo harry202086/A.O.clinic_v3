@@ -577,6 +577,8 @@ private fun TeethTabContent(
                 selection = selectionState,
                 selectableTeeth = selectableTeeth,
                 existingPlanItems = planItems,
+                findings = rawFindings,
+                patientAgeYears = currentAge,
                 notation = notation,
                 isArabic = isArabic,
                 priceRows = priceRows,
@@ -602,11 +604,18 @@ private fun TreatmentPlanTabContent(
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
 ) {
     val items by chartViewModel.planItems.collectAsState()
+    val findings by chartViewModel.rawFindings.collectAsState()
+    val currentAge = patient.currentAgeYears()
+    val planContext = remember(currentAge, findings, items) {
+        com.aoclinic.app.domain.model.PlanContext.build(currentAge, findings, items, emptySet())
+    }
     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
     val isArabic = remember { Locale.getDefault().language == "ar" }
 
     TreatmentPlanTab(
         items = items,
+        planContext = planContext,
+        patientAgeYears = currentAge,
         effectiveRole = effectiveRole,
         notation = notation,
         isArabic = isArabic,

@@ -15,7 +15,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -45,15 +49,22 @@ import com.aoclinic.app.core.ui.components.AoCard
 import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
+import com.aoclinic.app.domain.model.ApplicabilityResult
 import com.aoclinic.app.domain.model.DraftState
+import com.aoclinic.app.domain.model.FamilyRules
+import com.aoclinic.app.domain.model.Finding
 import com.aoclinic.app.domain.model.FindingScope
 import com.aoclinic.app.domain.model.PlanBuilder
+import com.aoclinic.app.domain.model.PlanContext
 import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.PlanItemDraft
 import com.aoclinic.app.domain.model.PlanItemStatus
+import com.aoclinic.app.domain.model.PlanRules
 import com.aoclinic.app.domain.model.PriceCatalog
 import com.aoclinic.app.domain.model.PriceFamily
 import com.aoclinic.app.domain.model.PriceRow
+import com.aoclinic.app.domain.model.RuleFlag
+import com.aoclinic.app.domain.model.RuleLevel
 import com.aoclinic.app.domain.model.SelectableTeeth
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.ToothNumbering
@@ -66,6 +77,8 @@ fun AddToPlanSheet(
     selection: ToothSelectionState,
     selectableTeeth: SelectableTeeth,
     existingPlanItems: List<PlanItem>,
+    findings: List<Finding> = emptyList(),
+    patientAgeYears: Int = 18,
     notation: ToothNotation,
     isArabic: Boolean,
     priceRows: Map<String, PriceRow>,
@@ -76,6 +89,16 @@ fun AddToPlanSheet(
     val context = LocalContext.current
     val selectionText = remember(selection.selected, selectableTeeth, notation, isArabic) {
         ToothSelectionFormatter.formatSelection(selection.selected, selectableTeeth.all, notation, context)
+    }
+
+    val planContext = remember(patientAgeYears, findings, existingPlanItems, selectableTeeth) {
+        PlanContext.build(patientAgeYears, findings, existingPlanItems, emptySet())
+    }
+
+    val isMixedDentition = remember(selection.selected) {
+        val hasPerm = selection.selected.any { it < 50 }
+        val hasPrim = selection.selected.any { it >= 50 }
+        hasPerm && hasPrim
     }
 
     val selectedTeethPlanItemCount = remember(selection.selected, existingPlanItems) {
@@ -89,23 +112,52 @@ fun AddToPlanSheet(
     var manualReasons by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
 
     val families = remember { PriceCatalog.FAMILIES }
-    val filteredFamilies = remember(searchQuery, isArabic) {
+    val filteredFamilies = remember(searchQuery, selection.selected, planContext, isArabic) {
         families.filter { fam ->
             val name = fam.name.forLocale(isArabic)
             val nameEn = fam.name.en
-            searchQuery.isBlank() || name.contains(searchQuery, ignoreCase = true) || nameEn.contains(searchQuery, ignoreCase = true)
+            val matchesSearch = searchQuery.isBlank() || name.contains(searchQuery, ignoreCase = true) || nameEn.contains(searchQuery, ignoreCase = true)
+            if (!matchesSearch) return@filter false
+
+            val app = PlanRules.applicability(fam.id, selection.selected.sorted(), planContext)
+            val def = FamilyRules.get(fam.id)
+            !def.teethRequired || app.applicable.isNotEmpty()
         }
     }
 
-    val drafts = remember(selectedFamily, selection.selected, selections, priceRows, isArabic) {
+    val applicabilityResult = remember(selectedFamily, selection.selected, planContext) {
+        if (selectedFamily == null) ApplicabilityResult(emptyList(), emptyList())
+        else PlanRules.applicability(selectedFamily!!.id, selection.selected.sorted(), planContext)
+    }
+
+    val drafts = remember(selectedFamily, applicabilityResult.applicable, selections, priceRows, isArabic) {
         if (selectedFamily == null) emptyList()
         else {
             PlanBuilder.buildDrafts(
                 family = selectedFamily!!,
-                teeth = selection.selected.sorted(),
+                teeth = applicabilityResult.applicable,
                 selections = selections,
                 rows = priceRows,
                 isArabic = isArabic
+            )
+        }
+    }
+
+    val draftFlags = remember(drafts, selections, planContext, priceRows, manualPrices, patientAgeYears) {
+        drafts.mapIndexed { idx, draft ->
+            val listPrice = draft.priceAmount
+            val manPrice = manualPrices[idx]?.toDoubleOrNull()
+            val listPriceFmt = if (listPrice != null) "${listPrice.toInt()} EGP" else null
+            val pInfo = Triple(manPrice, listPrice, listPriceFmt)
+
+            PlanRules.flags(
+                familyId = draft.familyId,
+                selections = selections,
+                teeth = draft.teeth,
+                scope = draft.scope,
+                ageYears = patientAgeYears,
+                priceInfo = pInfo,
+                ctx = planContext
             )
         }
     }
@@ -184,6 +236,14 @@ fun AddToPlanSheet(
                 }
             }
 
+            if (isMixedDentition) {
+                Text(
+                    text = stringResource(R.string.plan_mixed_dentition_hint),
+                    fontSize = 12.sp,
+                    color = AoTheme.colors.muted
+                )
+            }
+
             if (selectedTeethPlanItemCount > 0) {
                 AoPill(
                     text = stringResource(R.string.plan_existing_hint, selectedTeethPlanItemCount),
@@ -256,6 +316,46 @@ fun AddToPlanSheet(
                                 color = AoTheme.colors.primary,
                                 fontWeight = FontWeight.Bold
                             )
+                        }
+                    }
+                }
+
+                if (applicabilityResult.notApplicable.isNotEmpty()) {
+                    var isNotAppExpanded by remember { mutableStateOf(false) }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { isNotAppExpanded = !isNotAppExpanded },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.plan_not_applicable) + " (${applicabilityResult.notApplicable.size})",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AoTheme.colors.muted
+                            )
+                            Icon(
+                                imageVector = if (isNotAppExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = AoTheme.colors.muted
+                            )
+                        }
+                        if (isNotAppExpanded) {
+                            applicabilityResult.notApplicable.forEach { (fdi, reasonCode) ->
+                                val reasonRes = when (reasonCode) {
+                                    "WRONG_DENTITION_PRIMARY" -> R.string.plan_reason_wrong_dentition_primary
+                                    "WRONG_DENTITION_PERMANENT" -> R.string.plan_reason_wrong_dentition_permanent
+                                    "TOOTH_ABSENT" -> R.string.plan_reason_tooth_absent
+                                    else -> R.string.plan_not_applicable
+                                }
+                                Text(
+                                    text = "${ToothNumbering.display(fdi, notation)}: ${stringResource(reasonRes)}",
+                                    fontSize = 11.sp,
+                                    color = AoTheme.colors.muted
+                                )
+                            }
                         }
                     }
                 }
@@ -360,6 +460,7 @@ fun AddToPlanSheet(
                             }
 
                             val existing = draftDuplicates[idx]
+                            val flags = draftFlags[idx]
 
                             AoCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(
@@ -415,6 +516,22 @@ fun AddToPlanSheet(
                                                         color = AoTheme.colors.ink
                                                     )
                                                 }
+                                            }
+                                        }
+                                    }
+
+                                    if (flags.isNotEmpty()) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            flags.forEach { flag ->
+                                                val flagText = getFlagText(flag)
+                                                val tone = if (flag.level == RuleLevel.WARN) AoPillTone.Warning else AoPillTone.Info
+                                                val icon = if (flag.level == RuleLevel.WARN) Icons.Default.Warning else Icons.Default.Info
+
+                                                AoPill(
+                                                    text = flagText,
+                                                    tone = tone,
+                                                    icon = icon
+                                                )
                                             }
                                         }
                                     }
@@ -481,4 +598,40 @@ fun AddToPlanSheet(
             }
         }
     }
+}
+
+@Composable
+fun getFlagText(flag: RuleFlag): String {
+    val args = flag.args.toTypedArray()
+    val stringRes = when (flag.code) {
+        "already_rct" -> R.string.flag_already_rct
+        "retreat_without_rct" -> R.string.flag_retreat_without_rct
+        "vpt_not_suitable" -> R.string.flag_vpt_not_suitable
+        "vpt_on_rct" -> R.string.flag_vpt_on_rct
+        "pedo_pulpotomy_necrotic" -> R.string.flag_pedo_pulpotomy_necrotic
+        "immature_only" -> R.string.flag_immature_only
+        "apico_without_lesion" -> R.string.flag_apico_without_lesion
+        "impacted_without_finding" -> R.string.flag_impacted_without_finding
+        "filling_on_crown" -> R.string.flag_filling_on_crown
+        "crown_needs_rct" -> R.string.flag_crown_needs_rct
+        "crown_needs_caries_tx" -> R.string.flag_crown_needs_caries_tx
+        "post_without_rct" -> R.string.flag_post_without_rct
+        "veneer_posterior" -> R.string.flag_veneer_posterior
+        "bridge_no_pontic" -> R.string.flag_bridge_no_pontic
+        "bridge_not_contiguous" -> R.string.flag_bridge_not_contiguous
+        "partial_teeth_present" -> R.string.flag_partial_teeth_present
+        "complete_denture_many_teeth" -> R.string.flag_complete_denture_many_teeth
+        "conflict_extraction" -> R.string.flag_conflict_extraction
+        "tooth_now_absent" -> R.string.flag_tooth_now_absent
+        "finding_resolved" -> R.string.flag_finding_resolved
+        "price_zero" -> R.string.flag_price_zero
+        "price_far_from_list" -> R.string.flag_price_far_from_list
+        "sequence_rct_first" -> R.string.flag_sequence_rct_first
+        "extraction_replacement_hint" -> R.string.flag_extraction_replacement_hint
+        else -> null
+    }
+    return if (stringRes != null) {
+        if (args.isNotEmpty()) stringResource(stringRes, *args)
+        else stringResource(stringRes)
+    } else flag.code
 }

@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -43,16 +46,22 @@ import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.FindingScope
+import com.aoclinic.app.domain.model.PlanContext
 import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.PlanItemStatus
+import com.aoclinic.app.domain.model.PlanRules
 import com.aoclinic.app.domain.model.PlanTotals
 import com.aoclinic.app.domain.model.PriceCatalog
+import com.aoclinic.app.domain.model.RuleFlag
+import com.aoclinic.app.domain.model.RuleLevel
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.ToothNumbering
 
 @Composable
 fun TreatmentPlanTab(
     items: List<PlanItem>,
+    planContext: PlanContext,
+    patientAgeYears: Int,
     effectiveRole: ClinicRole,
     notation: ToothNotation,
     isArabic: Boolean,
@@ -74,13 +83,33 @@ fun TreatmentPlanTab(
     var confirmBatchAction by remember { mutableStateOf<PlanItemStatus?>(null) }
     var confirmAcceptAll by remember { mutableStateOf(false) }
 
-    val proposedItems = remember(items) { items.filter { it.status == PlanItemStatus.PROPOSED } }
-    val acceptedItems = remember(items) { items.filter { it.status in listOf(PlanItemStatus.ACCEPTED, PlanItemStatus.IN_PROGRESS, PlanItemStatus.COMPLETED) } }
-    val deferredItems = remember(items) { items.filter { it.status == PlanItemStatus.DEFERRED } }
-    val declinedItems = remember(items) { items.filter { it.status == PlanItemStatus.DECLINED } }
-    val cancelledItems = remember(items) { items.filter { it.status == PlanItemStatus.CANCELLED } }
+    var filterNeedsAttention by remember { mutableStateOf(false) }
+
+    val attentionItemsCount = remember(items, planContext, patientAgeYears) {
+        items.count { item ->
+            (item.status == PlanItemStatus.PROPOSED || item.status == PlanItemStatus.ACCEPTED) &&
+                PlanRules.flags(item.familyId, item.selections, item.teeth, item.scope, patientAgeYears, Triple(item.priceAmount, null, null), planContext).any { it.level == RuleLevel.WARN }
+        }
+    }
+
+    val displayItems = remember(items, filterNeedsAttention, planContext, patientAgeYears) {
+        if (!filterNeedsAttention) items
+        else items.filter { item ->
+            (item.status == PlanItemStatus.PROPOSED || item.status == PlanItemStatus.ACCEPTED) &&
+                PlanRules.flags(item.familyId, item.selections, item.teeth, item.scope, patientAgeYears, Triple(item.priceAmount, null, null), planContext).any { it.level == RuleLevel.WARN }
+        }
+    }
+
+    val proposedItems = remember(displayItems) { displayItems.filter { it.status == PlanItemStatus.PROPOSED } }
+    val acceptedItems = remember(displayItems) { displayItems.filter { it.status in listOf(PlanItemStatus.ACCEPTED, PlanItemStatus.IN_PROGRESS, PlanItemStatus.COMPLETED) } }
+    val deferredItems = remember(displayItems) { displayItems.filter { it.status == PlanItemStatus.DEFERRED } }
+    val declinedItems = remember(displayItems) { displayItems.filter { it.status == PlanItemStatus.DECLINED } }
+    val cancelledItems = remember(displayItems) { displayItems.filter { it.status == PlanItemStatus.CANCELLED } }
 
     var showCancelledSection by remember { mutableStateOf(false) }
+
+    var pendingAcceptItemIds by remember { mutableStateOf<List<String>?>(null) }
+    var pendingAcceptWarnings by remember { mutableStateOf<List<RuleFlag>>(emptyList()) }
 
     Column(
         modifier = modifier
@@ -110,6 +139,28 @@ fun TreatmentPlanTab(
                     TotalColumn(label = stringResource(R.string.plan_total_accepted), amount = totals.acceptedTotal)
                     TotalColumn(label = stringResource(R.string.plan_total_deferred), amount = totals.deferredTotal)
                     TotalColumn(label = stringResource(R.string.plan_total_declined), amount = totals.declinedTotal)
+                }
+
+                if (attentionItemsCount > 0) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { filterNeedsAttention = !filterNeedsAttention },
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.plan_attention_count, attentionItemsCount),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AoTheme.colors.warning
+                        )
+                        FilterChip(
+                            selected = filterNeedsAttention,
+                            onClick = { filterNeedsAttention = !filterNeedsAttention },
+                            label = { Text(stringResource(R.string.plan_filter_attention), fontSize = 12.sp) }
+                        )
+                    }
                 }
 
                 if (totals.missingPriceCount > 0) {
@@ -145,7 +196,7 @@ fun TreatmentPlanTab(
             }
         }
 
-        if (items.isEmpty()) {
+        if (displayItems.isEmpty()) {
             AoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
@@ -169,21 +220,47 @@ fun TreatmentPlanTab(
                 }
             }
         } else {
+            val handleAcceptRequest = { targetIds: List<String> ->
+                val itemsToAccept = items.filter { it.id in targetIds }
+                val allWarnings = itemsToAccept.flatMap { itItem ->
+                    PlanRules.flags(
+                        familyId = itItem.familyId,
+                        selections = itItem.selections,
+                        teeth = itItem.teeth,
+                        scope = itItem.scope,
+                        ageYears = patientAgeYears,
+                        priceInfo = Triple(itItem.priceAmount, null, null),
+                        ctx = planContext
+                    ).filter { it.level == RuleLevel.WARN }
+                }
+
+                if (allWarnings.isNotEmpty()) {
+                    pendingAcceptItemIds = targetIds
+                    pendingAcceptWarnings = allWarnings
+                } else {
+                    if (targetIds.size == 1) {
+                        onSetStatus(targetIds.first(), PlanItemStatus.ACCEPTED, null)
+                    } else {
+                        onSetStatusBatch(targetIds, PlanItemStatus.ACCEPTED, null)
+                    }
+                }
+            }
+
             // Sections
-            PlanSection(title = stringResource(R.string.plan_total_proposed), list = proposedItems, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus)
+            PlanSection(title = stringResource(R.string.plan_total_proposed), list = proposedItems, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest)
 
-            PlanSection(title = stringResource(R.string.plan_total_accepted), list = acceptedItems, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus)
+            PlanSection(title = stringResource(R.string.plan_total_accepted), list = acceptedItems, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest)
 
-            PlanSection(title = stringResource(R.string.plan_total_deferred), list = deferredItems, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus)
+            PlanSection(title = stringResource(R.string.plan_total_deferred), list = deferredItems, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest)
 
-            PlanSection(title = stringResource(R.string.plan_total_declined), list = declinedItems, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus)
+            PlanSection(title = stringResource(R.string.plan_total_declined), list = declinedItems, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest)
 
             if (cancelledItems.isNotEmpty()) {
                 TextButton(onClick = { showCancelledSection = !showCancelledSection }) {
                     Text(text = stringResource(R.string.plan_section_cancelled) + " (${cancelledItems.size})", fontSize = 13.sp, color = AoTheme.colors.muted)
                 }
                 AnimatedVisibility(visible = showCancelledSection) {
-                    PlanSection(title = stringResource(R.string.plan_section_cancelled), list = cancelledItems, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = false, selectedItemIds = emptySet(), onToggleSelect = {}, onSelectTooth = {}, onEditPrice = {}, onEditNote = {}, onSetStatus = { _, _, _ -> })
+                    PlanSection(title = stringResource(R.string.plan_section_cancelled), list = cancelledItems, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = false, selectedItemIds = emptySet(), onToggleSelect = {}, onSelectTooth = {}, onEditPrice = {}, onEditNote = {}, onSetStatus = { _, _, _ -> }, onRequestAccept = handleAcceptRequest)
                 }
             }
         }
@@ -206,12 +283,66 @@ fun TreatmentPlanTab(
                 ) {
                     Text(text = "${selectedItemIds.size} selected", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.weight(1f))
-                    AoButton(text = stringResource(R.string.plan_action_accept), onClick = { confirmBatchAction = PlanItemStatus.ACCEPTED }, style = AoButtonStyle.Secondary)
+                    AoButton(text = stringResource(R.string.plan_action_accept), onClick = {
+                        val itemsToAccept = items.filter { it.id in selectedItemIds }
+                        val allWarnings = itemsToAccept.flatMap { itItem ->
+                            PlanRules.flags(
+                                familyId = itItem.familyId,
+                                selections = itItem.selections,
+                                teeth = itItem.teeth,
+                                scope = itItem.scope,
+                                ageYears = patientAgeYears,
+                                priceInfo = Triple(itItem.priceAmount, null, null),
+                                ctx = planContext
+                            ).filter { it.level == RuleLevel.WARN }
+                        }
+                        if (allWarnings.isNotEmpty()) {
+                            pendingAcceptItemIds = selectedItemIds.toList()
+                            pendingAcceptWarnings = allWarnings
+                        } else {
+                            onSetStatusBatch(selectedItemIds.toList(), PlanItemStatus.ACCEPTED, null)
+                        }
+                    }, style = AoButtonStyle.Secondary)
                     AoButton(text = stringResource(R.string.plan_action_defer), onClick = { confirmBatchAction = PlanItemStatus.DEFERRED }, style = AoButtonStyle.Secondary)
                     AoButton(text = stringResource(R.string.plan_action_decline), onClick = { confirmBatchAction = PlanItemStatus.DECLINED }, style = AoButtonStyle.Danger)
                 }
             }
         }
+    }
+
+    // Confirm Accept with Warnings Dialog
+    if (pendingAcceptItemIds != null) {
+        AlertDialog(
+            onDismissRequest = { pendingAcceptItemIds = null },
+            title = { Text(stringResource(R.string.plan_accept_with_warnings)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    pendingAcceptWarnings.distinctBy { it.code }.forEach { flag ->
+                        Text(text = "• ${getFlagText(flag)}", fontSize = 13.sp, color = AoTheme.colors.ink)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val ids = pendingAcceptItemIds!!
+                        if (ids.size == 1) {
+                            onSetStatus(ids.first(), PlanItemStatus.ACCEPTED, null)
+                        } else {
+                            onSetStatusBatch(ids, PlanItemStatus.ACCEPTED, null)
+                        }
+                        pendingAcceptItemIds = null
+                    }
+                ) {
+                    Text(stringResource(R.string.plan_accept_anyway), fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingAcceptItemIds = null }) {
+                    Text(stringResource(R.string.patient_cancel))
+                }
+            }
+        )
     }
 
     // Edit Price Dialog
@@ -329,7 +460,24 @@ fun TreatmentPlanTab(
                     onClick = {
                         val validIds = proposedItems.filter { it.priceAmount != null }.map { it.id }
                         if (validIds.isNotEmpty()) {
-                            onSetStatusBatch(validIds, PlanItemStatus.ACCEPTED, null)
+                            val itemsToAccept = items.filter { it.id in validIds }
+                            val allWarnings = itemsToAccept.flatMap { itItem ->
+                                PlanRules.flags(
+                                    familyId = itItem.familyId,
+                                    selections = itItem.selections,
+                                    teeth = itItem.teeth,
+                                    scope = itItem.scope,
+                                    ageYears = patientAgeYears,
+                                    priceInfo = Triple(itItem.priceAmount, null, null),
+                                    ctx = planContext
+                                ).filter { it.level == RuleLevel.WARN }
+                            }
+                            if (allWarnings.isNotEmpty()) {
+                                pendingAcceptItemIds = validIds
+                                pendingAcceptWarnings = allWarnings
+                            } else {
+                                onSetStatusBatch(validIds, PlanItemStatus.ACCEPTED, null)
+                            }
                         }
                         confirmAcceptAll = false
                     }
@@ -358,6 +506,8 @@ private fun TotalColumn(label: String, amount: Double) {
 private fun PlanSection(
     title: String,
     list: List<PlanItem>,
+    planContext: PlanContext,
+    patientAgeYears: Int,
     isArabic: Boolean,
     notation: ToothNotation,
     canManage: Boolean,
@@ -367,7 +517,8 @@ private fun PlanSection(
     onSelectTooth: (Set<Int>) -> Unit,
     onEditPrice: (PlanItem) -> Unit,
     onEditNote: (PlanItem) -> Unit,
-    onSetStatus: (itemId: String, status: PlanItemStatus, reason: String?) -> Unit
+    onSetStatus: (itemId: String, status: PlanItemStatus, reason: String?) -> Unit,
+    onRequestAccept: (List<String>) -> Unit
 ) {
     if (list.isEmpty()) return
 
@@ -393,6 +544,8 @@ private fun PlanSection(
                 list.forEach { item ->
                     PlanItemRow(
                         item = item,
+                        planContext = planContext,
+                        patientAgeYears = patientAgeYears,
                         isArabic = isArabic,
                         notation = notation,
                         canManage = canManage,
@@ -402,7 +555,8 @@ private fun PlanSection(
                         onSelectTooth = { onSelectTooth(item.teeth.toSet()) },
                         onEditPrice = { onEditPrice(item) },
                         onEditNote = { onEditNote(item) },
-                        onSetStatus = { status, reason -> onSetStatus(item.id, status, reason) }
+                        onSetStatus = { status, reason -> onSetStatus(item.id, status, reason) },
+                        onRequestAccept = { onRequestAccept(listOf(item.id)) }
                     )
                 }
             }
@@ -413,6 +567,8 @@ private fun PlanSection(
 @Composable
 private fun PlanItemRow(
     item: PlanItem,
+    planContext: PlanContext,
+    patientAgeYears: Int,
     isArabic: Boolean,
     notation: ToothNotation,
     canManage: Boolean,
@@ -422,7 +578,8 @@ private fun PlanItemRow(
     onSelectTooth: () -> Unit,
     onEditPrice: () -> Unit,
     onEditNote: () -> Unit,
-    onSetStatus: (PlanItemStatus, String?) -> Unit
+    onSetStatus: (PlanItemStatus, String?) -> Unit,
+    onRequestAccept: () -> Unit
 ) {
     val family = remember(item.familyId) { PriceCatalog.familyById(item.familyId) }
     val familyName = family?.name?.forLocale(isArabic) ?: item.familyId
@@ -443,6 +600,19 @@ private fun PlanItemRow(
         item.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }
     }
 
+    val flags = remember(item, planContext, patientAgeYears) {
+        PlanRules.flags(
+            familyId = item.familyId,
+            selections = item.selections,
+            teeth = item.teeth,
+            scope = item.scope,
+            ageYears = patientAgeYears,
+            priceInfo = Triple(item.priceAmount, null, null),
+            ctx = planContext
+        )
+    }
+
+    var showAllFlagsDialog by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
 
     Row(
@@ -482,6 +652,30 @@ private fun PlanItemRow(
             if (!item.note.isNullOrBlank()) {
                 Text(text = item.note, fontSize = 11.sp, color = AoTheme.colors.muted)
             }
+
+            if (flags.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val visibleFlags = flags.take(2)
+                    visibleFlags.forEach { flag ->
+                        val flagText = getFlagText(flag)
+                        val pillTone = if (flag.level == RuleLevel.WARN) AoPillTone.Warning else AoPillTone.Info
+                        val icon = if (flag.level == RuleLevel.WARN) Icons.Default.Warning else Icons.Default.Info
+                        AoPill(text = flagText, tone = pillTone, icon = icon)
+                    }
+                    if (flags.size > 2) {
+                        AoPill(
+                            text = "+${flags.size - 2}",
+                            tone = AoPillTone.Neutral,
+                            modifier = Modifier.clickable { showAllFlagsDialog = true }
+                        )
+                    }
+                }
+            }
         }
 
         if (canManage && !isSelectMode) {
@@ -496,7 +690,7 @@ private fun PlanItemRow(
                             onClick = {
                                 menuExpanded = false
                                 if (item.priceAmount != null) {
-                                    onSetStatus(PlanItemStatus.ACCEPTED, null)
+                                    onRequestAccept()
                                 }
                             }
                         )
@@ -534,5 +728,24 @@ private fun PlanItemRow(
                 }
             }
         }
+    }
+
+    if (showAllFlagsDialog) {
+        AlertDialog(
+            onDismissRequest = { showAllFlagsDialog = false },
+            title = { Text(stringResource(R.string.plan_accept_with_warnings)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    flags.forEach { flag ->
+                        Text(text = "• ${getFlagText(flag)}", fontSize = 13.sp, color = AoTheme.colors.ink)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAllFlagsDialog = false }) {
+                    Text(stringResource(R.string.patient_cancel))
+                }
+            }
+        )
     }
 }
