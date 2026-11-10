@@ -1,9 +1,13 @@
 package com.aoclinic.app.feature.chart
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.aoclinic.app.domain.model.Finding
 import com.aoclinic.app.domain.model.FindingCatalog
 import com.aoclinic.app.domain.model.NewFinding
+import com.aoclinic.app.domain.model.PlanItem
+import com.aoclinic.app.domain.model.PlanItemDraft
+import com.aoclinic.app.domain.model.PlanItemStatus
 import com.aoclinic.app.domain.model.Surface
 import com.aoclinic.app.domain.model.SurfaceState
 import com.aoclinic.app.domain.model.ToothDentitionRules
@@ -11,17 +15,21 @@ import com.aoclinic.app.domain.model.ToothSelectionState
 import com.aoclinic.app.domain.model.ToothState
 import com.aoclinic.app.domain.model.ToothVisual
 import com.aoclinic.app.domain.model.TreatmentState
+import com.aoclinic.app.domain.model.TreatmentPlan
 import com.aoclinic.app.domain.repository.FindingRepository
 import com.aoclinic.app.domain.repository.FindingSyncEvent
+import com.aoclinic.app.domain.repository.PlanRepository
+import com.aoclinic.app.domain.repository.PlanSyncEvent
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.update
 
 enum class ChartViewMode {
     UPPER,
@@ -30,7 +38,8 @@ enum class ChartViewMode {
 }
 
 class ToothChartViewModel(
-    val findingRepository: FindingRepository
+    val findingRepository: FindingRepository,
+    val planRepository: PlanRepository
 ) : ViewModel() {
 
     private val _selectionState = MutableStateFlow(ToothSelectionState())
@@ -48,22 +57,30 @@ class ToothChartViewModel(
     private val _demoVisuals = MutableStateFlow<Map<Int, ToothVisual>>(emptyMap())
     val demoVisuals: StateFlow<Map<Int, ToothVisual>> = _demoVisuals.asStateFlow()
 
+    private val _highlightedTeeth = MutableStateFlow<Set<Int>>(emptySet())
+    val highlightedTeeth: StateFlow<Set<Int>> = _highlightedTeeth.asStateFlow()
+
     val rawFindings: StateFlow<List<Finding>> = findingRepository.findings
-    val syncEvents: SharedFlow<FindingSyncEvent> = findingRepository.syncEvents
+    val findingSyncEvents: SharedFlow<FindingSyncEvent> = findingRepository.syncEvents
+
+    val plans: StateFlow<List<TreatmentPlan>> = planRepository.plans
+    val planItems: StateFlow<List<PlanItem>> = planRepository.items
+    val planSyncEvents: SharedFlow<PlanSyncEvent> = planRepository.syncEvents
 
     val visuals: StateFlow<Map<Int, ToothVisual>> = combine(rawFindings, _demoVisuals) { findings, demo ->
         val realMap = FindingCatalog.deriveToothVisuals(findings)
         val result = demo.toMutableMap()
         result.putAll(realMap)
         result
-    }.stateIn(viewModelScope, SharingStarted.WhileSubsubscribedOrRetain(), emptyMap())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribedOrRetain(), emptyMap())
 
     val effectiveOverrides: StateFlow<Set<Int>> = combine(_userOverrides, rawFindings) { overrides, findings ->
         overrides + FindingCatalog.deriveRecordedPresent(findings)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubsubscribedOrRetain(), emptySet())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribedOrRetain(), emptySet())
 
     fun initForPatient(clinicId: String, patientId: String, ageYears: Int) {
         findingRepository.observePatient(clinicId, patientId)
+        planRepository.observePatient(clinicId, patientId)
         if (ToothDentitionRules.primaryOnly(ageYears)) {
             _viewMode.value = ChartViewMode.BOTH
         }
@@ -72,6 +89,7 @@ class ToothChartViewModel(
     override fun onCleared() {
         super.onCleared()
         findingRepository.stopObserving()
+        planRepository.stopObserving()
     }
 
     fun onSelectionChange(state: ToothSelectionState) {
@@ -88,6 +106,14 @@ class ToothChartViewModel(
 
     fun onOverridesChange(newOverrides: Set<Int>) {
         _userOverrides.value = newOverrides
+    }
+
+    fun setHighlightedTeeth(teeth: Set<Int>) {
+        _highlightedTeeth.value = teeth
+    }
+
+    fun clearHighlight() {
+        _highlightedTeeth.value = emptySet()
     }
 
     fun addFindings(clinicId: String, patientId: String, requests: List<NewFinding>, byUid: String) {
@@ -108,6 +134,27 @@ class ToothChartViewModel(
 
     fun cancelBatchFinding(clinicId: String, patientId: String, findingIds: List<String>, byUid: String) {
         findingRepository.cancelBatch(clinicId, patientId, findingIds, byUid)
+    }
+
+    // Plan methods
+    fun addPlanItems(clinicId: String, patientId: String, drafts: List<PlanItemDraft>, byUid: String, planTitle: String) {
+        planRepository.addItems(clinicId, patientId, drafts, byUid, planTitle)
+    }
+
+    fun setPlanItemStatus(clinicId: String, patientId: String, itemId: String, status: PlanItemStatus, reason: String?, byUid: String) {
+        planRepository.setStatus(clinicId, patientId, itemId, status, reason, byUid)
+    }
+
+    fun setPlanItemManualPrice(clinicId: String, patientId: String, itemId: String, amount: Double, reason: String, byUid: String) {
+        planRepository.setManualPrice(clinicId, patientId, itemId, amount, reason, byUid)
+    }
+
+    fun updatePlanItemNote(clinicId: String, patientId: String, itemId: String, note: String?, byUid: String) {
+        planRepository.updateNote(clinicId, patientId, itemId, note, byUid)
+    }
+
+    fun setPlanItemStatusBatch(clinicId: String, patientId: String, itemIds: List<String>, status: PlanItemStatus, reason: String?, byUid: String) {
+        planRepository.setStatusBatch(clinicId, patientId, itemIds, status, reason, byUid)
     }
 
     // DEBUG TOOL - demo data, memory only
@@ -134,6 +181,5 @@ class ToothChartViewModel(
     }
 }
 
-// SharingStarted extension to retain state across rotation without immediate disposal
-private fun SharingStarted.Companion.WhileSubsubscribedOrRetain(): SharingStarted =
+private fun SharingStarted.Companion.WhileSubscribedOrRetain(): SharingStarted =
     SharingStarted.WhileSubscribed(5000)
