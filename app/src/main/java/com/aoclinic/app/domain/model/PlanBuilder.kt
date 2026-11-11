@@ -35,9 +35,15 @@ object PlanBuilder {
         teeth: List<Int>,
         selections: Map<String, String>,
         rows: Map<String, PriceRow>,
-        isArabic: Boolean
+        isArabic: Boolean,
+        ctx: PlanContext? = null
     ): List<PlanItemDraft> {
         val drafts = mutableListOf<PlanItemDraft>()
+        val effectiveTeeth = if (ctx != null) {
+            PlanRules.applicability(family.id, teeth, ctx).applicable
+        } else {
+            teeth
+        }
 
         when {
             // 1. Families without any tooth
@@ -90,9 +96,9 @@ object PlanBuilder {
             // 3. GROUPED families (bridge_unit, partial_denture)
             family.id == "bridge_unit" || family.id == "partial_denture" -> {
                 val units = if (family.id == "partial_denture") {
-                    selections["missing_count"]?.toIntOrNull() ?: teeth.size.coerceAtLeast(1)
+                    selections["missing_count"]?.toIntOrNull() ?: effectiveTeeth.size.coerceAtLeast(1)
                 } else {
-                    teeth.size.coerceAtLeast(1)
+                    effectiveTeeth.size.coerceAtLeast(1)
                 }
 
                 val selMap = selections.filterKeys { it != "missing_count" }
@@ -100,7 +106,7 @@ object PlanBuilder {
                 val draft = createAndResolveDraft(
                     family = family,
                     selections = selMap,
-                    teeth = teeth,
+                    teeth = effectiveTeeth,
                     scope = FindingScope.TOOTH,
                     arch = null,
                     quadrant = null,
@@ -113,8 +119,7 @@ object PlanBuilder {
 
             // 4. Default: ONE draft per tooth (includes TOOTH and TOOTH_ADDON families)
             else -> {
-                val targetTeeth = if (teeth.isEmpty()) listOf(11) else teeth
-                targetTeeth.forEach { fdi ->
+                effectiveTeeth.forEach { fdi ->
                     val draftSelections = selections.toMutableMap()
 
                     // Auto-fill tooth-group dimension if present and not already selected

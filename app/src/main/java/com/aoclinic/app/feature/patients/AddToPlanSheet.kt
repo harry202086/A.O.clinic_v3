@@ -121,10 +121,13 @@ fun AddToPlanSheet(
             if (!matchesSearch) return@filter false
 
             val def = FamilyRules.get(fam.id)
-            if (def.kind == FamilyKind.GENERAL) return@filter true
-
-            val app = PlanRules.applicability(fam.id, selection.selected.sorted(), planContext)
-            app.applicable.isNotEmpty() || app.notApplicable.isNotEmpty()
+            when (def.kind) {
+                FamilyKind.GENERAL -> true
+                FamilyKind.ARCH, FamilyKind.TOOTH, FamilyKind.TOOTH_ADDON -> {
+                    val app = PlanRules.applicability(fam.id, selection.selected.sorted(), planContext)
+                    app.applicable.isNotEmpty()
+                }
+            }
         }
     }
 
@@ -133,21 +136,21 @@ fun AddToPlanSheet(
         else PlanRules.applicability(selectedFamily!!.id, selection.selected.sorted(), planContext)
     }
 
-    val drafts = remember(selectedFamily, applicabilityResult.applicable, selections, priceRows, isArabic) {
+    val drafts = remember(selectedFamily, applicabilityResult.applicable, selections, priceRows, isArabic, planContext) {
         if (selectedFamily == null) emptyList()
         else {
             val famDef = FamilyRules.get(selectedFamily!!.id)
-            val teethForDrafts = if (famDef.kind == FamilyKind.ARCH || famDef.kind == FamilyKind.GENERAL) {
-                selection.selected.sorted()
-            } else {
-                applicabilityResult.applicable
+            val teethForDrafts = when (famDef.kind) {
+                FamilyKind.ARCH, FamilyKind.GENERAL -> selection.selected.sorted()
+                FamilyKind.TOOTH, FamilyKind.TOOTH_ADDON -> applicabilityResult.applicable
             }
             PlanBuilder.buildDrafts(
                 family = selectedFamily!!,
                 teeth = teethForDrafts,
                 selections = selections,
                 rows = priceRows,
-                isArabic = isArabic
+                isArabic = isArabic,
+                ctx = planContext
             )
         }
     }
