@@ -20,14 +20,16 @@ data class PlanItemDraft(
     val draftState: DraftState,
     val manualPrice: Double? = null,
     val manualPriceReason: String? = null,
-    val note: String? = null
+    val note: String? = null,
+    val findingIds: List<String> = emptyList()
 )
 
 object PlanBuilder {
 
     private val NO_TOOTH_FAMILIES = setOf(
         "exam",
-        "xray"
+        "xray",
+        "scaling_polish"
     )
 
     fun buildDrafts(
@@ -36,7 +38,8 @@ object PlanBuilder {
         selections: Map<String, String>,
         rows: Map<String, PriceRow>,
         isArabic: Boolean,
-        ctx: PlanContext? = null
+        ctx: PlanContext? = null,
+        findingIds: List<String> = emptyList()
     ): List<PlanItemDraft> {
         val drafts = mutableListOf<PlanItemDraft>()
         val effectiveTeeth = if (ctx != null) {
@@ -46,7 +49,7 @@ object PlanBuilder {
         }
 
         when {
-            // 1. Families without any tooth
+            // 1. Families without any tooth (exam, xray, scaling_polish)
             family.id in NO_TOOTH_FAMILIES -> {
                 val draft = createAndResolveDraft(
                     family = family,
@@ -57,12 +60,53 @@ object PlanBuilder {
                     quadrant = null,
                     unitsCount = 1,
                     rows = rows,
-                    isArabic = isArabic
+                    isArabic = isArabic,
+                    findingIds = findingIds
                 )
                 drafts.add(draft)
             }
 
-            // 2. complete_denture: scope ARCH
+            // 2. deep_scaling: quadrant per distinct quadrant, or FULL_MOUTH units=4 when no teeth
+            family.id == "deep_scaling" -> {
+                if (effectiveTeeth.isNotEmpty()) {
+                    val distinctQuads = effectiveTeeth.map {
+                        val q = (it / 10) % 4
+                        if (q == 0) 4 else q
+                    }.distinct().sorted()
+
+                    distinctQuads.forEach { qVal ->
+                        val draft = createAndResolveDraft(
+                            family = family,
+                            selections = selections,
+                            teeth = emptyList(),
+                            scope = FindingScope.QUADRANT,
+                            arch = null,
+                            quadrant = qVal,
+                            unitsCount = 1,
+                            rows = rows,
+                            isArabic = isArabic,
+                            findingIds = findingIds
+                        )
+                        drafts.add(draft)
+                    }
+                } else {
+                    val draft = createAndResolveDraft(
+                        family = family,
+                        selections = selections,
+                        teeth = emptyList(),
+                        scope = FindingScope.FULL_MOUTH,
+                        arch = null,
+                        quadrant = null,
+                        unitsCount = 4,
+                        rows = rows,
+                        isArabic = isArabic,
+                        findingIds = findingIds
+                    )
+                    drafts.add(draft)
+                }
+            }
+
+            // 3. complete_denture: scope ARCH
             family.id == "complete_denture" -> {
                 val archSelectionStr = selections["arch"] ?: "upper"
                 val archesToCreate = if (archSelectionStr.contains("upper") && archSelectionStr.contains("lower")) {
@@ -87,13 +131,14 @@ object PlanBuilder {
                         quadrant = null,
                         unitsCount = 1,
                         rows = rows,
-                        isArabic = isArabic
+                        isArabic = isArabic,
+                        findingIds = findingIds
                     )
                     drafts.add(draft)
                 }
             }
 
-            // 3. GROUPED families (bridge_unit, partial_denture)
+            // 4. GROUPED families (bridge_unit, partial_denture)
             family.id == "bridge_unit" || family.id == "partial_denture" -> {
                 val units = if (family.id == "partial_denture") {
                     selections["missing_count"]?.toIntOrNull() ?: effectiveTeeth.size.coerceAtLeast(1)
@@ -112,12 +157,13 @@ object PlanBuilder {
                     quadrant = null,
                     unitsCount = units,
                     rows = rows,
-                    isArabic = isArabic
+                    isArabic = isArabic,
+                    findingIds = findingIds
                 )
                 drafts.add(draft)
             }
 
-            // 4. Default: ONE draft per tooth (includes TOOTH and TOOTH_ADDON families)
+            // 5. Default: ONE draft per tooth (includes TOOTH and TOOTH_ADDON families)
             else -> {
                 effectiveTeeth.forEach { fdi ->
                     val draftSelections = selections.toMutableMap()
@@ -144,7 +190,8 @@ object PlanBuilder {
                         quadrant = null,
                         unitsCount = 1,
                         rows = rows,
-                        isArabic = isArabic
+                        isArabic = isArabic,
+                        findingIds = findingIds
                     )
                     drafts.add(draft)
                 }
@@ -163,7 +210,8 @@ object PlanBuilder {
         quadrant: Int?,
         unitsCount: Int?,
         rows: Map<String, PriceRow>,
-        isArabic: Boolean
+        isArabic: Boolean,
+        findingIds: List<String> = emptyList()
     ): PlanItemDraft {
         val resolution = PriceResolver.resolve(
             family = family,
@@ -186,7 +234,8 @@ object PlanBuilder {
                     unitsCount = unitsCount,
                     priceAmount = resolution.amount,
                     priceBreakdown = resolution.breakdown,
-                    draftState = DraftState.READY
+                    draftState = DraftState.READY,
+                    findingIds = findingIds
                 )
             }
             is PriceResolution.NeedsSelection -> {
@@ -200,7 +249,8 @@ object PlanBuilder {
                     unitsCount = unitsCount,
                     priceAmount = null,
                     priceBreakdown = null,
-                    draftState = DraftState.NEEDS_SELECTION
+                    draftState = DraftState.NEEDS_SELECTION,
+                    findingIds = findingIds
                 )
             }
             is PriceResolution.NoPrice -> {
@@ -214,7 +264,8 @@ object PlanBuilder {
                     unitsCount = unitsCount,
                     priceAmount = null,
                     priceBreakdown = null,
-                    draftState = DraftState.NO_PRICE
+                    draftState = DraftState.NO_PRICE,
+                    findingIds = findingIds
                 )
             }
             is PriceResolution.Inactive -> {
@@ -228,7 +279,8 @@ object PlanBuilder {
                     unitsCount = unitsCount,
                     priceAmount = null,
                     priceBreakdown = null,
-                    draftState = DraftState.INACTIVE
+                    draftState = DraftState.INACTIVE,
+                    findingIds = findingIds
                 )
             }
         }

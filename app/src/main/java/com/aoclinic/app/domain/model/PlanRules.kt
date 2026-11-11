@@ -179,7 +179,9 @@ object FamilyRules {
         "denture_repair" to FamilyRuleDef("denture_repair", FamilyKind.ARCH, DentitionTarget.NONE_TOOTH_FREE, false),
 
         "exam" to FamilyRuleDef("exam", FamilyKind.GENERAL, DentitionTarget.NONE_TOOTH_FREE, false),
-        "xray" to FamilyRuleDef("xray", FamilyKind.GENERAL, DentitionTarget.NONE_TOOTH_FREE, false)
+        "xray" to FamilyRuleDef("xray", FamilyKind.GENERAL, DentitionTarget.NONE_TOOTH_FREE, false),
+        "scaling_polish" to FamilyRuleDef("scaling_polish", FamilyKind.GENERAL, DentitionTarget.NONE_TOOTH_FREE, false),
+        "deep_scaling" to FamilyRuleDef("deep_scaling", FamilyKind.GENERAL, DentitionTarget.NONE_TOOTH_FREE, false)
     )
 
     fun get(familyId: String): FamilyRuleDef = DEFS[familyId] ?: FamilyRuleDef(familyId, FamilyKind.TOOTH, DentitionTarget.BOTH, true)

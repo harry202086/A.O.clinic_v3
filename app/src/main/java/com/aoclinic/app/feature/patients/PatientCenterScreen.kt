@@ -532,6 +532,7 @@ private fun TeethTabContent(
         // Findings List Card
         FindingsCard(
             findings = rawFindings,
+            planItems = planItems,
             effectiveRole = effectiveRole,
             notation = notation,
             isArabic = isArabic,
@@ -549,6 +550,9 @@ private fun TeethTabContent(
             },
             onCancelBatchFinding = { findingIds ->
                 chartViewModel.cancelBatchFinding(member.clinicId, patient.id, findingIds, member.uid)
+            },
+            onSetPlanDismissed = { findingId, dismissed ->
+                chartViewModel.setPlanDismissed(member.clinicId, patient.id, findingId, dismissed, member.uid)
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -601,10 +605,13 @@ private fun TreatmentPlanTabContent(
     onShowSnackbarMessage: (String) -> Unit,
     onNavigateToTeethTabWithHighlight: (Set<Int>) -> Unit,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
+    priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
 ) {
+    val context = LocalContext.current
     val items by chartViewModel.planItems.collectAsState()
     val findings by chartViewModel.rawFindings.collectAsState()
+    val priceRows by priceRepository.rows.collectAsState()
     val currentAge = patient.currentAgeYears()
     val planContext = remember(currentAge, findings, items) {
         com.aoclinic.app.domain.model.PlanContext.build(currentAge, findings, items, emptySet())
@@ -614,6 +621,8 @@ private fun TreatmentPlanTabContent(
 
     TreatmentPlanTab(
         items = items,
+        findings = findings,
+        priceRows = priceRows,
         planContext = planContext,
         patientAgeYears = currentAge,
         effectiveRole = effectiveRole,
@@ -632,6 +641,13 @@ private fun TreatmentPlanTabContent(
         onUpdateNote = { itemId, note ->
             chartViewModel.updatePlanItemNote(member.clinicId, patient.id, itemId, note, member.uid)
         },
+        onAddDrafts = { drafts ->
+            chartViewModel.addPlanItems(member.clinicId, patient.id, drafts, member.uid, context.getString(R.string.plan_default_title))
+        },
+        onSetPlanDismissedBatch = { findingIds, dismissed ->
+            chartViewModel.setPlanDismissedBatch(member.clinicId, patient.id, findingIds, dismissed, member.uid)
+        },
+        onShowSnackbarMessage = onShowSnackbarMessage,
         modifier = Modifier.fillMaxWidth()
     )
 }

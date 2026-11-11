@@ -556,4 +556,20 @@
     <string name="flag_denture_young">Dentures are unusual for patients under 18.</string>
     <string name="flag_procedure_on_unerupted">The tooth is unerupted or impacted.</string>
     <string name="flag_procedure_on_retained_root">The tooth is a retained root.</string>
+    <string name="plan_suggestions_title">Suggestions from diagnosis</string>
+    <string name="plan_suggestions_hint">Suggestions are optional. You decide what goes into the plan.</string>
+    <string name="plan_suggestion_for">For: %1$s</string>
+    <string name="plan_suggestion_add">Add to plan</string>
+    <string name="plan_suggestion_not_needed">No plan needed</string>
+    <string name="plan_suggestion_alternatives">Alternatives</string>
+    <string name="plan_suggestion_choose">Choose %1$s</string>
+    <string name="plan_suggestion_add_all">Add all ready suggestions</string>
+    <string name="plan_suggestion_add_all_confirm">Add %1$d suggestions to the plan? Items that need a choice or have warnings are skipped.</string>
+    <string name="plan_suggestion_added">Added %1$d items to the plan</string>
+    <string name="plan_suggestions_count">%1$d suggestions</string>
+    <string name="plan_suggestion_show_more">Show more</string>
+    <string name="plan_suggestion_undo">Undo</string>
+    <string name="finding_plan_in">In the plan (%1$s)</string>
+    <string name="finding_plan_again">Suggest a plan again</string>
+    <string name="plan_from_finding">From: %1$s</string>
 </resources>

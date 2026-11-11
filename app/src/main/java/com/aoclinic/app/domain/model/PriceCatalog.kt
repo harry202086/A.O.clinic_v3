@@ -1,6 +1,6 @@
 package com.aoclinic.app.domain.model
 
-const val CATALOG_VERSION = 1
+const val CATALOG_VERSION = 2
 
 object PriceCatalog {
 
@@ -10,7 +10,8 @@ object PriceCatalog {
         PriceGroup("surgery", Bilingual("Surgery", "الجراحة"), 3),
         PriceGroup("prosth_fixed", Bilingual("Fixed prosthodontics", "التركيبات الثابتة"), 4),
         PriceGroup("prosth_removable", Bilingual("Removable prosthodontics", "التركيبات المتحركة"), 5),
-        PriceGroup("diagnostic", Bilingual("Diagnosis and X-ray", "التشخيص والأشعة"), 6)
+        PriceGroup("diagnostic", Bilingual("Diagnosis and X-ray", "التشخيص والأشعة"), 6),
+        PriceGroup("perio", Bilingual("Periodontics and prevention", "اللثة والوقاية"), 7)
     )
 
     val DIMENSIONS = mapOf(
@@ -243,7 +244,10 @@ object PriceCatalog {
         PriceFamily("denture_repair", "prosth_removable", Bilingual("Denture repair", "تعويضات الأطقم"), PricingMode.FIXED, listOf("denture_repair_type")),
 
         PriceFamily("exam", "diagnostic", Bilingual("Examination", "كشف"), PricingMode.FIXED, listOf("exam_type")),
-        PriceFamily("xray", "diagnostic", Bilingual("X-ray", "أشعة"), PricingMode.FIXED, listOf("xray_type"))
+        PriceFamily("xray", "diagnostic", Bilingual("X-ray", "أشعة"), PricingMode.FIXED, listOf("xray_type")),
+
+        PriceFamily("scaling_polish", "perio", Bilingual("Scaling and polishing", "تنظيف وتلميع"), PricingMode.FIXED, emptyList()),
+        PriceFamily("deep_scaling", "perio", Bilingual("Deep scaling (per quadrant)", "تنظيف عميق (لكل ربع)"), PricingMode.PER_UNIT, emptyList())
     )
 
     fun familyById(id: String): PriceFamily? = FAMILIES.firstOrNull { it.id == id }

@@ -54,5 +54,6 @@ data class PlanItem(
     val createdAt: Long = System.currentTimeMillis(),
     val createdBy: String,
     val updatedAt: Long? = null,
-    val updatedBy: String? = null
+    val updatedBy: String? = null,
+    val findingIds: List<String> = emptyList()
 )

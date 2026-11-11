@@ -140,6 +140,9 @@ class PlanRepositoryImpl(
                         val updatedAt = (doc.get("updatedAt") as? Number)?.toLong()
                         val updatedBy = doc.getString("updatedBy")
 
+                        @Suppress("UNCHECKED_CAST")
+                        val findingIds = (doc.get("findingIds") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+
                         PlanItem(
                             id = id,
                             patientId = pId,
@@ -163,7 +166,8 @@ class PlanRepositoryImpl(
                             createdAt = createdAt,
                             createdBy = createdBy,
                             updatedAt = updatedAt,
-                            updatedBy = updatedBy
+                            updatedBy = updatedBy,
+                            findingIds = findingIds
                         )
                     } catch (_: Exception) {
                         null
@@ -274,6 +278,9 @@ class PlanRepositoryImpl(
             }
             if (!draft.note.isNullOrBlank()) {
                 map["note"] = draft.note!!.trim().take(500)
+            }
+            if (draft.findingIds.isNotEmpty()) {
+                map["findingIds"] = draft.findingIds
             }
 
             batch.set(itemRef, map)

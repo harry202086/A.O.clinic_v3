@@ -44,8 +44,12 @@ import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.Finding
 import com.aoclinic.app.domain.model.FindingCatalog
+import com.aoclinic.app.domain.model.FindingPlanLink
+import com.aoclinic.app.domain.model.FindingPlanStatus
 import com.aoclinic.app.domain.model.FindingScope
 import com.aoclinic.app.domain.model.FindingStatus
+import com.aoclinic.app.domain.model.PlanItem
+import com.aoclinic.app.domain.model.PlanItemStatus
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.ToothNumbering
 import java.text.SimpleDateFormat
@@ -61,6 +65,7 @@ private enum class FindingFilter {
 @Composable
 fun FindingsCard(
     findings: List<Finding>,
+    planItems: List<PlanItem> = emptyList(),
     effectiveRole: ClinicRole,
     notation: ToothNotation,
     isArabic: Boolean,
@@ -69,7 +74,8 @@ fun FindingsCard(
     onResolveFinding: (findingId: String, reason: String?) -> Unit,
     onCancelFinding: (findingId: String) -> Unit,
     modifier: Modifier = Modifier,
-    onCancelBatchFinding: (findingIds: List<String>) -> Unit = {}
+    onCancelBatchFinding: (findingIds: List<String>) -> Unit = {},
+    onSetPlanDismissed: (findingId: String, dismissed: Boolean) -> Unit = { _, _ -> }
 ) {
     var currentFilter by remember { mutableStateOf(FindingFilter.ACTIVE) }
 
@@ -195,12 +201,14 @@ fun FindingsCard(
                         list.forEach { finding ->
                             FindingRow(
                                 finding = finding,
+                                planItems = planItems,
                                 isArabic = isArabic,
                                 canManage = canManage,
                                 onSelect = { onSelectTooth(fdi) },
                                 onEditNote = { editingNoteFinding = finding },
                                 onResolve = { resolvingFinding = finding },
-                                onCancel = { cancellingFinding = finding }
+                                onCancel = { cancellingFinding = finding },
+                                onSetPlanDismissed = onSetPlanDismissed
                             )
                         }
                     }
@@ -226,12 +234,14 @@ fun FindingsCard(
                                 }
                                 FindingRow(
                                     finding = finding,
+                                    planItems = planItems,
                                     isArabic = isArabic,
                                     canManage = canManage,
                                     onSelect = {},
                                     onEditNote = { editingNoteFinding = finding },
                                     onResolve = { resolvingFinding = finding },
-                                    onCancel = { cancellingFinding = finding }
+                                    onCancel = { cancellingFinding = finding },
+                                    onSetPlanDismissed = onSetPlanDismissed
                                 )
                             }
                         }
@@ -360,15 +370,19 @@ fun FindingsCard(
 @Composable
 private fun FindingRow(
     finding: Finding,
+    planItems: List<PlanItem>,
     isArabic: Boolean,
     canManage: Boolean,
     onSelect: () -> Unit,
     onEditNote: () -> Unit,
     onResolve: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    onSetPlanDismissed: (findingId: String, dismissed: Boolean) -> Unit
 ) {
     val type = remember(finding.typeId) { FindingCatalog.getType(finding.typeId) }
     val typeName = type?.name?.forLocale(isArabic) ?: finding.typeId
+
+    val planLink = remember(finding, planItems) { FindingPlanLink.statusFor(finding, planItems) }
 
     val severityOpt = remember(type, finding.severityId) {
         type?.severitySet?.options?.firstOrNull { it.id == finding.severityId }
@@ -413,6 +427,32 @@ private fun FindingRow(
                         tone = AoPillTone.Neutral
                     )
                 }
+                when (planLink.status) {
+                    FindingPlanStatus.IN_PLAN -> {
+                        val statusRes = when (planLink.bestItemStatus) {
+                            PlanItemStatus.PROPOSED -> R.string.plan_status_proposed
+                            PlanItemStatus.ACCEPTED -> R.string.plan_status_accepted
+                            PlanItemStatus.DECLINED -> R.string.plan_status_declined
+                            PlanItemStatus.DEFERRED -> R.string.plan_status_deferred
+                            PlanItemStatus.IN_PROGRESS -> R.string.plan_status_in_progress
+                            PlanItemStatus.COMPLETED -> R.string.plan_status_completed
+                            else -> R.string.plan_status_proposed
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        AoPill(
+                            text = stringResource(R.string.finding_plan_in, stringResource(statusRes)),
+                            tone = AoPillTone.Info
+                        )
+                    }
+                    FindingPlanStatus.DISMISSED -> {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        AoPill(
+                            text = stringResource(R.string.plan_suggestion_not_needed),
+                            tone = AoPillTone.Neutral
+                        )
+                    }
+                    FindingPlanStatus.NONE -> {}
+                }
             }
 
             if (detailsText.isNotBlank()) {
@@ -436,6 +476,12 @@ private fun FindingRow(
                         text = { Text(stringResource(R.string.finding_edit_note)) },
                         onClick = { menuExpanded = false; onEditNote() }
                     )
+                    if (finding.planDismissed || planLink.status == FindingPlanStatus.DISMISSED) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.finding_plan_again)) },
+                            onClick = { menuExpanded = false; onSetPlanDismissed(finding.id, false) }
+                        )
+                    }
                     if (finding.status == FindingStatus.ACTIVE) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.finding_mark_resolved)) },

@@ -31,7 +31,8 @@ data class Finding(
     val updatedAt: Long? = null,
     val resolvedAt: Long? = null,
     val resolvedBy: String? = null,
-    val resolveReason: String? = null
+    val resolveReason: String? = null,
+    val planDismissed: Boolean = false
 )
 
 data class NewFinding(

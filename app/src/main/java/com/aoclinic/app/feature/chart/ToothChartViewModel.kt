@@ -157,6 +157,16 @@ class ToothChartViewModel(
         findingRepository.cancelBatch(clinicId, patientId, findingIds, byUid)
     }
 
+    fun setPlanDismissed(clinicId: String, patientId: String, findingId: String, dismissed: Boolean, byUid: String) {
+        findingRepository.setPlanDismissed(clinicId, patientId, findingId, dismissed, byUid)
+    }
+
+    fun setPlanDismissedBatch(clinicId: String, patientId: String, findingIds: List<String>, dismissed: Boolean, byUid: String) {
+        findingIds.forEach { findingId ->
+            findingRepository.setPlanDismissed(clinicId, patientId, findingId, dismissed, byUid)
+        }
+    }
+
     // Plan methods
     fun addPlanItems(clinicId: String, patientId: String, drafts: List<PlanItemDraft>, byUid: String, planTitle: String) {
         planRepository.addItems(clinicId, patientId, drafts, byUid, planTitle)

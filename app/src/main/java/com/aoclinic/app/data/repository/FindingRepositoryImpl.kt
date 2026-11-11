@@ -81,6 +81,7 @@ class FindingRepositoryImpl(
                         val resolvedAt = (doc.get("resolvedAt") as? Number)?.toLong()
                         val resolvedBy = doc.getString("resolvedBy")
                         val resolveReason = doc.getString("resolveReason")
+                        val planDismissed = doc.getBoolean("planDismissed") ?: false
 
                         Finding(
                             id = id,
@@ -100,7 +101,8 @@ class FindingRepositoryImpl(
                             updatedAt = updatedAt,
                             resolvedAt = resolvedAt,
                             resolvedBy = resolvedBy,
-                            resolveReason = resolveReason
+                            resolveReason = resolveReason,
+                            planDismissed = planDismissed
                         )
                     } catch (_: Exception) {
                         null
@@ -312,6 +314,35 @@ class FindingRepositoryImpl(
         }
 
         batch.commit().addOnFailureListener { error ->
+            if (BuildConfig.DEBUG) {
+                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
+            }
+        }
+    }
+
+    override fun setPlanDismissed(
+        clinicId: String,
+        patientId: String,
+        findingId: String,
+        dismissed: Boolean,
+        byUid: String
+    ) {
+        val docRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+            .collection("findings")
+            .document(findingId)
+
+        val now = System.currentTimeMillis()
+        val updateMap = mapOf(
+            "planDismissed" to dismissed,
+            "updatedAt" to now,
+            "updatedBy" to byUid
+        )
+
+        docRef.update(updateMap).addOnFailureListener { error ->
             if (BuildConfig.DEBUG) {
                 _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
             }

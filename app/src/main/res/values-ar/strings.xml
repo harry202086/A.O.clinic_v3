@@ -556,4 +556,20 @@
     <string name="flag_denture_young">الأطقم غير معتادة للمرضى أقل من 18 سنة.</string>
     <string name="flag_procedure_on_unerupted">السن لم يبزغ أو مدفون.</string>
     <string name="flag_procedure_on_retained_root">السن جذر متبقٍ.</string>
+    <string name="plan_suggestions_title">اقتراحات من التشخيص</string>
+    <string name="plan_suggestions_hint">الاقتراحات اختيارية. أنت من يقرر ما يدخل في الخطة.</string>
+    <string name="plan_suggestion_for">بخصوص: %1$s</string>
+    <string name="plan_suggestion_add">إضافة للخطة</string>
+    <string name="plan_suggestion_not_needed">لا حاجة لخطة</string>
+    <string name="plan_suggestion_alternatives">بدائل</string>
+    <string name="plan_suggestion_choose">اختر %1$s</string>
+    <string name="plan_suggestion_add_all">إضافة كل الاقتراحات الجاهزة</string>
+    <string name="plan_suggestion_add_all_confirm">إضافة %1$d اقتراحات للخطة؟ البنود التي تحتاج اختيارًا أو عليها تحذيرات لا تُضاف.</string>
+    <string name="plan_suggestion_added">تمت إضافة %1$d بنود للخطة</string>
+    <string name="plan_suggestions_count">%1$d اقتراحات</string>
+    <string name="plan_suggestion_show_more">عرض المزيد</string>
+    <string name="plan_suggestion_undo">تراجع</string>
+    <string name="finding_plan_in">في الخطة (%1$s)</string>
+    <string name="finding_plan_again">اقترح خطة مرة أخرى</string>
+    <string name="plan_from_finding">من: %1$s</string>
 </resources>
