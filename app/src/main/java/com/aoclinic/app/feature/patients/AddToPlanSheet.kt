@@ -51,6 +51,7 @@ import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ApplicabilityResult
 import com.aoclinic.app.domain.model.DraftState
+import com.aoclinic.app.domain.model.FamilyKind
 import com.aoclinic.app.domain.model.FamilyRules
 import com.aoclinic.app.domain.model.Finding
 import com.aoclinic.app.domain.model.FindingScope
@@ -119,9 +120,11 @@ fun AddToPlanSheet(
             val matchesSearch = searchQuery.isBlank() || name.contains(searchQuery, ignoreCase = true) || nameEn.contains(searchQuery, ignoreCase = true)
             if (!matchesSearch) return@filter false
 
-            val app = PlanRules.applicability(fam.id, selection.selected.sorted(), planContext)
             val def = FamilyRules.get(fam.id)
-            !def.teethRequired || app.applicable.isNotEmpty()
+            if (def.kind == FamilyKind.GENERAL) return@filter true
+
+            val app = PlanRules.applicability(fam.id, selection.selected.sorted(), planContext)
+            app.applicable.isNotEmpty() || app.notApplicable.isNotEmpty()
         }
     }
 
@@ -133,9 +136,15 @@ fun AddToPlanSheet(
     val drafts = remember(selectedFamily, applicabilityResult.applicable, selections, priceRows, isArabic) {
         if (selectedFamily == null) emptyList()
         else {
+            val famDef = FamilyRules.get(selectedFamily!!.id)
+            val teethForDrafts = if (famDef.kind == FamilyKind.ARCH || famDef.kind == FamilyKind.GENERAL) {
+                selection.selected.sorted()
+            } else {
+                applicabilityResult.applicable
+            }
             PlanBuilder.buildDrafts(
                 family = selectedFamily!!,
-                teeth = applicabilityResult.applicable,
+                teeth = teethForDrafts,
                 selections = selections,
                 rows = priceRows,
                 isArabic = isArabic
@@ -348,10 +357,13 @@ fun AddToPlanSheet(
                                     "WRONG_DENTITION_PRIMARY" -> R.string.plan_reason_wrong_dentition_primary
                                     "WRONG_DENTITION_PERMANENT" -> R.string.plan_reason_wrong_dentition_permanent
                                     "TOOTH_ABSENT" -> R.string.plan_reason_tooth_absent
+                                    "TOOTH_IS_IMPLANT" -> R.string.plan_reason_tooth_is_implant
+                                    "NO_PERMANENT_TEETH" -> R.string.plan_reason_no_permanent_teeth
                                     else -> R.string.plan_not_applicable
                                 }
+                                val toothStr = if (fdi > 0) "${ToothNumbering.display(fdi, notation)}: " else ""
                                 Text(
-                                    text = "${ToothNumbering.display(fdi, notation)}: ${stringResource(reasonRes)}",
+                                    text = "$toothStr${stringResource(reasonRes)}",
                                     fontSize = 11.sp,
                                     color = AoTheme.colors.muted
                                 )
@@ -602,14 +614,15 @@ fun AddToPlanSheet(
 
 @Composable
 fun getFlagText(flag: RuleFlag): String {
-    val args = flag.args.toTypedArray()
-    val stringRes = when (flag.code) {
+    val stringRes: Int? = when (flag.code) {
         "already_rct" -> R.string.flag_already_rct
         "retreat_without_rct" -> R.string.flag_retreat_without_rct
+        "addon_without_base" -> R.string.flag_addon_without_base
         "vpt_not_suitable" -> R.string.flag_vpt_not_suitable
         "vpt_on_rct" -> R.string.flag_vpt_on_rct
         "pedo_pulpotomy_necrotic" -> R.string.flag_pedo_pulpotomy_necrotic
         "immature_only" -> R.string.flag_immature_only
+        "denture_young" -> R.string.flag_denture_young
         "apico_without_lesion" -> R.string.flag_apico_without_lesion
         "impacted_without_finding" -> R.string.flag_impacted_without_finding
         "filling_on_crown" -> R.string.flag_filling_on_crown
@@ -617,6 +630,8 @@ fun getFlagText(flag: RuleFlag): String {
         "crown_needs_caries_tx" -> R.string.flag_crown_needs_caries_tx
         "post_without_rct" -> R.string.flag_post_without_rct
         "veneer_posterior" -> R.string.flag_veneer_posterior
+        "procedure_on_unerupted" -> R.string.flag_procedure_on_unerupted
+        "procedure_on_retained_root" -> R.string.flag_procedure_on_retained_root
         "bridge_no_pontic" -> R.string.flag_bridge_no_pontic
         "bridge_not_contiguous" -> R.string.flag_bridge_not_contiguous
         "partial_teeth_present" -> R.string.flag_partial_teeth_present
@@ -631,7 +646,7 @@ fun getFlagText(flag: RuleFlag): String {
         else -> null
     }
     return if (stringRes != null) {
-        if (args.isNotEmpty()) stringResource(stringRes, *args)
+        if (flag.args.isNotEmpty()) stringResource(stringRes, *flag.args.toTypedArray())
         else stringResource(stringRes)
     } else flag.code
 }

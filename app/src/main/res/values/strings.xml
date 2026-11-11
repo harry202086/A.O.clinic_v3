@@ -550,4 +550,10 @@
     <string name="flag_price_far_from_list">The manual price differs a lot from the list price (%1$s).</string>
     <string name="flag_sequence_rct_first">A root canal treatment is planned: do it first.</string>
     <string name="flag_extraction_replacement_hint">Consider a replacement after the extraction.</string>
+    <string name="plan_reason_tooth_is_implant">The tooth has an implant</string>
+    <string name="plan_reason_no_permanent_teeth">Needs a permanent tooth in the selection</string>
+    <string name="flag_addon_without_base">No base procedure is planned or recorded on this tooth.</string>
+    <string name="flag_denture_young">Dentures are unusual for patients under 18.</string>
+    <string name="flag_procedure_on_unerupted">The tooth is unerupted or impacted.</string>
+    <string name="flag_procedure_on_retained_root">The tooth is a retained root.</string>
 </resources>

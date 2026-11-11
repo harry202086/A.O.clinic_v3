@@ -550,4 +550,10 @@
     <string name="flag_price_far_from_list">السعر اليدوي بعيد عن سعر القايمة (%1$s).</string>
     <string name="flag_sequence_rct_first">علاج العصب مخطط: ابدأ به أولًا.</string>
     <string name="flag_extraction_replacement_hint">فكّر في تعويض بعد الخلع.</string>
+    <string name="plan_reason_tooth_is_implant">السن عليه زرعة</string>
+    <string name="plan_reason_no_permanent_teeth">يحتاج سنًا دائمًا ضمن الاختيار</string>
+    <string name="flag_addon_without_base">لا يوجد إجراء أساسي مخطط أو مسجل على هذا السن.</string>
+    <string name="flag_denture_young">الأطقم غير معتادة للمرضى أقل من 18 سنة.</string>
+    <string name="flag_procedure_on_unerupted">السن لم يبزغ أو مدفون.</string>
+    <string name="flag_procedure_on_retained_root">السن جذر متبقٍ.</string>
 </resources>

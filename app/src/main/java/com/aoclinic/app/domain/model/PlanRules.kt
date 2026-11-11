@@ -19,6 +19,13 @@ enum class DentitionTarget {
     NONE_TOOTH_FREE
 }
 
+enum class FamilyKind {
+    TOOTH,
+    TOOTH_ADDON,
+    ARCH,
+    GENERAL
+}
+
 data class NotApplicableTooth(
     val fdi: Int,
     val reasonCode: String
@@ -133,46 +140,49 @@ data class PlanContext(
 
 data class FamilyRuleDef(
     val familyId: String,
+    val kind: FamilyKind,
     val dentition: DentitionTarget,
     val teethRequired: Boolean
 )
 
 object FamilyRules {
     val DEFS: Map<String, FamilyRuleDef> = mapOf(
-        "endo_rct" to FamilyRuleDef("endo_rct", DentitionTarget.PERMANENT, true),
-        "endo_retreat" to FamilyRuleDef("endo_retreat", DentitionTarget.PERMANENT, true),
-        "endo_apexification" to FamilyRuleDef("endo_apexification", DentitionTarget.PERMANENT, true),
-        "endo_apexogenesis" to FamilyRuleDef("endo_apexogenesis", DentitionTarget.PERMANENT, true),
-        "endo_revasc" to FamilyRuleDef("endo_revasc", DentitionTarget.PERMANENT, true),
-        "vpt_direct_cap" to FamilyRuleDef("vpt_direct_cap", DentitionTarget.PERMANENT, true),
-        "vpt_partial_pulpotomy" to FamilyRuleDef("vpt_partial_pulpotomy", DentitionTarget.PERMANENT, true),
-        "vpt_adult_pulpotomy" to FamilyRuleDef("vpt_adult_pulpotomy", DentitionTarget.PERMANENT, true),
-        "endo_emergency" to FamilyRuleDef("endo_emergency", DentitionTarget.PERMANENT, true),
-        "apicoectomy" to FamilyRuleDef("apicoectomy", DentitionTarget.PERMANENT, true),
-        "build_up" to FamilyRuleDef("build_up", DentitionTarget.PERMANENT, true),
-        "post" to FamilyRuleDef("post", DentitionTarget.PERMANENT, true),
-        "veneer" to FamilyRuleDef("veneer", DentitionTarget.PERMANENT, true),
-        "indirect_restoration" to FamilyRuleDef("indirect_restoration", DentitionTarget.PERMANENT, true),
-        "impacted_extraction" to FamilyRuleDef("impacted_extraction", DentitionTarget.PERMANENT, true),
-        "crown_single" to FamilyRuleDef("crown_single", DentitionTarget.PERMANENT, true),
-        "bridge_unit" to FamilyRuleDef("bridge_unit", DentitionTarget.PERMANENT, true),
-        "partial_denture" to FamilyRuleDef("partial_denture", DentitionTarget.PERMANENT, true),
+        "endo_rct" to FamilyRuleDef("endo_rct", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "endo_retreat" to FamilyRuleDef("endo_retreat", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "endo_apexification" to FamilyRuleDef("endo_apexification", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "endo_apexogenesis" to FamilyRuleDef("endo_apexogenesis", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "endo_revasc" to FamilyRuleDef("endo_revasc", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "vpt_direct_cap" to FamilyRuleDef("vpt_direct_cap", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "vpt_partial_pulpotomy" to FamilyRuleDef("vpt_partial_pulpotomy", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "vpt_adult_pulpotomy" to FamilyRuleDef("vpt_adult_pulpotomy", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "endo_emergency" to FamilyRuleDef("endo_emergency", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "apicoectomy" to FamilyRuleDef("apicoectomy", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "build_up" to FamilyRuleDef("build_up", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "post" to FamilyRuleDef("post", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "veneer" to FamilyRuleDef("veneer", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "indirect_restoration" to FamilyRuleDef("indirect_restoration", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "impacted_extraction" to FamilyRuleDef("impacted_extraction", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "crown_single" to FamilyRuleDef("crown_single", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "bridge_unit" to FamilyRuleDef("bridge_unit", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
+        "partial_denture" to FamilyRuleDef("partial_denture", FamilyKind.TOOTH, DentitionTarget.PERMANENT, true),
 
-        "pedo_pulpotomy" to FamilyRuleDef("pedo_pulpotomy", DentitionTarget.PRIMARY, true),
-        "pedo_pulpectomy" to FamilyRuleDef("pedo_pulpectomy", DentitionTarget.PRIMARY, true),
+        "endo_extra_canal" to FamilyRuleDef("endo_extra_canal", FamilyKind.TOOTH_ADDON, DentitionTarget.PERMANENT, true),
+        "apicoectomy_extra_root" to FamilyRuleDef("apicoectomy_extra_root", FamilyKind.TOOTH_ADDON, DentitionTarget.PERMANENT, true),
 
-        "filling_direct" to FamilyRuleDef("filling_direct", DentitionTarget.BOTH, true),
-        "extraction" to FamilyRuleDef("extraction", DentitionTarget.BOTH, true),
+        "pedo_pulpotomy" to FamilyRuleDef("pedo_pulpotomy", FamilyKind.TOOTH, DentitionTarget.PRIMARY, true),
+        "pedo_pulpectomy" to FamilyRuleDef("pedo_pulpectomy", FamilyKind.TOOTH, DentitionTarget.PRIMARY, true),
 
-        "complete_denture" to FamilyRuleDef("complete_denture", DentitionTarget.NONE_TOOTH_FREE, false),
-        "exam" to FamilyRuleDef("exam", DentitionTarget.NONE_TOOTH_FREE, false),
-        "xray" to FamilyRuleDef("xray", DentitionTarget.NONE_TOOTH_FREE, false),
-        "endo_extra_canal" to FamilyRuleDef("endo_extra_canal", DentitionTarget.NONE_TOOTH_FREE, false),
-        "apicoectomy_extra_root" to FamilyRuleDef("apicoectomy_extra_root", DentitionTarget.NONE_TOOTH_FREE, false),
-        "denture_repair" to FamilyRuleDef("denture_repair", DentitionTarget.NONE_TOOTH_FREE, false)
+        "filling_direct" to FamilyRuleDef("filling_direct", FamilyKind.TOOTH, DentitionTarget.BOTH, true),
+        "extraction" to FamilyRuleDef("extraction", FamilyKind.TOOTH, DentitionTarget.BOTH, true),
+
+        "complete_denture" to FamilyRuleDef("complete_denture", FamilyKind.ARCH, DentitionTarget.NONE_TOOTH_FREE, false),
+        "denture_repair" to FamilyRuleDef("denture_repair", FamilyKind.ARCH, DentitionTarget.NONE_TOOTH_FREE, false),
+
+        "exam" to FamilyRuleDef("exam", FamilyKind.GENERAL, DentitionTarget.NONE_TOOTH_FREE, false),
+        "xray" to FamilyRuleDef("xray", FamilyKind.GENERAL, DentitionTarget.NONE_TOOTH_FREE, false)
     )
 
-    fun get(familyId: String): FamilyRuleDef = DEFS[familyId] ?: FamilyRuleDef(familyId, DentitionTarget.BOTH, true)
+    fun get(familyId: String): FamilyRuleDef = DEFS[familyId] ?: FamilyRuleDef(familyId, FamilyKind.TOOTH, DentitionTarget.BOTH, true)
 }
 
 object PlanRules {
@@ -180,15 +190,27 @@ object PlanRules {
     fun applicability(
         familyId: String,
         teeth: List<Int>,
-        ctx: PlanContext
+        ctx: PlanContext,
+        scope: FindingScope = FindingScope.TOOTH
     ): ApplicabilityResult {
         val def = FamilyRules.get(familyId)
-        if (def.dentition == DentitionTarget.NONE_TOOTH_FREE) {
+        if (def.kind == FamilyKind.GENERAL) {
             return ApplicabilityResult(applicable = teeth, notApplicable = emptyList())
+        }
+
+        if (def.kind == FamilyKind.ARCH) {
+            val hasPerm = teeth.any { it < 50 } || scope == FindingScope.ARCH || scope == FindingScope.FULL_MOUTH || scope == FindingScope.QUADRANT
+            if (ctx.ageYears >= 12 && hasPerm) {
+                return ApplicabilityResult(applicable = teeth, notApplicable = emptyList())
+            } else {
+                val notApp = teeth.map { NotApplicableTooth(it, "NO_PERMANENT_TEETH") }.ifEmpty { listOf(NotApplicableTooth(0, "NO_PERMANENT_TEETH")) }
+                return ApplicabilityResult(applicable = emptyList(), notApplicable = notApp)
+            }
         }
 
         val applicable = mutableListOf<Int>()
         val notApplicable = mutableListOf<NotApplicableTooth>()
+        val implantExemptFamilies = setOf("crown_single", "bridge_unit", "partial_denture", "extraction")
 
         for (fdi in teeth) {
             val isPrimary = fdi >= 50
@@ -206,6 +228,30 @@ object PlanRules {
             if (isAbsent && familyId != "bridge_unit" && familyId != "partial_denture") {
                 notApplicable.add(NotApplicableTooth(fdi, "TOOTH_ABSENT"))
                 continue
+            }
+
+            if (fact?.hasExistingImplant == true && familyId !in implantExemptFamilies) {
+                notApplicable.add(NotApplicableTooth(fdi, "TOOTH_IS_IMPLANT"))
+                continue
+            }
+
+            if (def.kind == FamilyKind.TOOTH_ADDON) {
+                if (isPrimary) {
+                    notApplicable.add(NotApplicableTooth(fdi, "WRONG_DENTITION_PRIMARY"))
+                    continue
+                }
+                if (isAbsent) {
+                    notApplicable.add(NotApplicableTooth(fdi, "TOOTH_ABSENT"))
+                    continue
+                }
+                if (fact?.hasExistingImplant == true) {
+                    notApplicable.add(NotApplicableTooth(fdi, "TOOTH_IS_IMPLANT"))
+                    continue
+                }
+                if (fact?.isRetainedRoot == true) {
+                    notApplicable.add(NotApplicableTooth(fdi, "TOOTH_ABSENT"))
+                    continue
+                }
             }
 
             applicable.add(fdi)
@@ -226,7 +272,6 @@ object PlanRules {
     ): List<RuleFlag> {
         val flags = mutableListOf<RuleFlag>()
 
-        // Tooth-level flags
         for (fdi in teeth) {
             val tf = ctx.facts[fdi] ?: continue
 
@@ -256,7 +301,27 @@ object PlanRules {
                 }
             }
 
-            // 3. vpt_not_suitable
+            // 3. addon_without_base
+            if (familyId == "endo_extra_canal") {
+                val hasBaseEndo = tf.hasExistingRct ||
+                        "endo_rct" in tf.completedFamilies ||
+                        "endo_retreat" in tf.completedFamilies ||
+                        "endo_emergency" in tf.completedFamilies ||
+                        tf.plannedFamilies.containsKey("endo_rct") ||
+                        tf.plannedFamilies.containsKey("endo_retreat") ||
+                        tf.plannedFamilies.containsKey("endo_emergency")
+                if (!hasBaseEndo) {
+                    flags.add(RuleFlag("addon_without_base", RuleLevel.WARN))
+                }
+            }
+            if (familyId == "apicoectomy_extra_root") {
+                val hasBaseApico = "apicoectomy" in tf.completedFamilies || tf.plannedFamilies.containsKey("apicoectomy")
+                if (!hasBaseApico) {
+                    flags.add(RuleFlag("addon_without_base", RuleLevel.WARN))
+                }
+            }
+
+            // 4. vpt_not_suitable
             if (familyId.startsWith("vpt_")) {
                 if ("pulpitis_irreversible" in tf.activeFindingTypes ||
                     "pulp_necrosis" in tf.activeFindingTypes ||
@@ -266,42 +331,42 @@ object PlanRules {
                 }
             }
 
-            // 4. vpt_on_rct
+            // 5. vpt_on_rct
             if (familyId.startsWith("vpt_")) {
                 if (endoPlannedOrCompleted) {
                     flags.add(RuleFlag("vpt_on_rct", RuleLevel.WARN))
                 }
             }
 
-            // 5. pedo_pulpotomy_necrotic
+            // 6. pedo_pulpotomy_necrotic
             if (familyId == "pedo_pulpotomy") {
                 if ("pulp_necrosis" in tf.activeFindingTypes || "periapical_lesion" in tf.activeFindingTypes) {
                     flags.add(RuleFlag("pedo_pulpotomy_necrotic", RuleLevel.WARN))
                 }
             }
 
-            // 6. apico_without_lesion
+            // 7. apico_without_lesion
             if (familyId == "apicoectomy") {
                 if ("periapical_lesion" !in tf.activeFindingTypes && !tf.hasExistingRct && "endo_rct" !in tf.completedFamilies) {
                     flags.add(RuleFlag("apico_without_lesion", RuleLevel.WARN))
                 }
             }
 
-            // 7. impacted_without_finding
+            // 8. impacted_without_finding
             if (familyId == "impacted_extraction") {
                 if (!tf.isImpacted) {
                     flags.add(RuleFlag("impacted_without_finding", RuleLevel.WARN))
                 }
             }
 
-            // 8. filling_on_crown
+            // 9. filling_on_crown
             if (familyId == "filling_direct") {
                 if (tf.hasExistingCrown || "crown_single" in tf.completedFamilies) {
                     flags.add(RuleFlag("filling_on_crown", RuleLevel.WARN))
                 }
             }
 
-            // 9. crown_needs_rct
+            // 10. crown_needs_rct
             if (familyId in listOf("crown_single", "build_up", "post", "indirect_restoration")) {
                 val pulpCompromised = "pulpitis_irreversible" in tf.activeFindingTypes ||
                         "pulp_necrosis" in tf.activeFindingTypes ||
@@ -311,7 +376,7 @@ object PlanRules {
                 }
             }
 
-            // 10. crown_needs_caries_tx
+            // 11. crown_needs_caries_tx
             if (familyId == "crown_single") {
                 val hasCaries = "caries" in tf.activeFindingTypes || "secondary_caries" in tf.activeFindingTypes
                 val hasFillingOrEndo = "filling_direct" in tf.plannedFamilies.keys ||
@@ -322,14 +387,14 @@ object PlanRules {
                 }
             }
 
-            // 11. post_without_rct
+            // 12. post_without_rct
             if (familyId == "post") {
                 if (!endoPlannedOrCompleted) {
                     flags.add(RuleFlag("post_without_rct", RuleLevel.WARN))
                 }
             }
 
-            // 12. veneer_posterior
+            // 13. veneer_posterior
             if (familyId == "veneer") {
                 val slot = fdi % 10
                 if (slot in 6..8) {
@@ -337,14 +402,26 @@ object PlanRules {
                 }
             }
 
-            // 13. conflict_extraction
+            // 14. procedure_on_unerupted
+            val isEndoOrVpt = familyId.startsWith("endo_") || familyId.startsWith("vpt_")
+            val isRestorativeOrEndoFamily = isEndoOrVpt || familyId in listOf("filling_direct", "crown_single", "veneer", "post", "build_up", "indirect_restoration", "apicoectomy")
+            if (isRestorativeOrEndoFamily && (tf.isUnerupted || tf.isImpacted)) {
+                flags.add(RuleFlag("procedure_on_unerupted", RuleLevel.WARN))
+            }
+
+            // 15. procedure_on_retained_root
+            if (isRestorativeOrEndoFamily && tf.isRetainedRoot) {
+                flags.add(RuleFlag("procedure_on_retained_root", RuleLevel.WARN))
+            }
+
+            // 16. conflict_extraction
             if (familyId != "extraction") {
                 if ("extraction" in tf.plannedFamilies.keys) {
                     flags.add(RuleFlag("conflict_extraction", RuleLevel.WARN))
                 }
             }
 
-            // 14. sequence_rct_first
+            // 17. sequence_rct_first
             if (familyId in listOf("crown_single", "build_up", "post", "indirect_restoration")) {
                 val endoStatuses = tf.plannedFamilies["endo_rct"].orEmpty() + tf.plannedFamilies["endo_retreat"].orEmpty()
                 if (PlanItemStatus.PROPOSED in endoStatuses || PlanItemStatus.ACCEPTED in endoStatuses) {
@@ -352,7 +429,7 @@ object PlanRules {
                 }
             }
 
-            // 15. extraction_replacement_hint
+            // 18. extraction_replacement_hint
             if (familyId == "extraction") {
                 flags.add(RuleFlag("extraction_replacement_hint", RuleLevel.INFO))
             }
@@ -360,14 +437,21 @@ object PlanRules {
 
         // Global / Selection-level flags
 
-        // 16. immature_only
+        // 19. immature_only
         if (familyId in listOf("endo_apexification", "endo_apexogenesis", "endo_revasc")) {
             if (ageYears >= 18) {
                 flags.add(RuleFlag("immature_only", RuleLevel.WARN))
             }
         }
 
-        // 17. bridge_no_pontic & bridge_not_contiguous
+        // 20. denture_young
+        if (familyId in listOf("complete_denture", "denture_repair")) {
+            if (ageYears < 18) {
+                flags.add(RuleFlag("denture_young", RuleLevel.WARN))
+            }
+        }
+
+        // 21. bridge_no_pontic & bridge_not_contiguous
         if (familyId == "bridge_unit") {
             val hasAbsent = teeth.any { ctx.facts[it]?.isAbsent == true }
             if (!hasAbsent) {
@@ -383,7 +467,7 @@ object PlanRules {
             }
         }
 
-        // 18. partial_teeth_present
+        // 22. partial_teeth_present
         if (familyId == "partial_denture") {
             val hasPresent = teeth.any { ctx.facts[it]?.isAbsent == false }
             if (hasPresent) {
@@ -391,7 +475,7 @@ object PlanRules {
             }
         }
 
-        // 19. complete_denture_many_teeth
+        // 23. complete_denture_many_teeth
         if (familyId == "complete_denture") {
             val archSel = selections["arch"] ?: "upper"
             val presentCount = if (archSel.contains("lower")) {
@@ -404,7 +488,7 @@ object PlanRules {
             }
         }
 
-        // 20. Price flags
+        // 24. Price flags
         if (priceInfo != null) {
             val (manualPrice, listPrice, listPriceFormatted) = priceInfo
             if (manualPrice != null) {

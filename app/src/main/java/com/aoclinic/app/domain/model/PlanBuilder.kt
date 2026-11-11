@@ -27,10 +27,7 @@ object PlanBuilder {
 
     private val NO_TOOTH_FAMILIES = setOf(
         "exam",
-        "xray",
-        "endo_extra_canal",
-        "apicoectomy_extra_root",
-        "denture_repair"
+        "xray"
     )
 
     fun buildDrafts(
@@ -114,7 +111,7 @@ object PlanBuilder {
                 drafts.add(draft)
             }
 
-            // 4. Default: ONE draft per tooth
+            // 4. Default: ONE draft per tooth (includes TOOTH and TOOTH_ADDON families)
             else -> {
                 val targetTeeth = if (teeth.isEmpty()) listOf(11) else teeth
                 targetTeeth.forEach { fdi ->
