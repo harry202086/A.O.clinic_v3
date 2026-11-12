@@ -389,8 +389,29 @@ private fun FindingRow(
     }
     val severityText = severityOpt?.name?.forLocale(isArabic)
 
-    val surfacesText = remember(finding.surfaces) {
-        if (finding.surfaces.isEmpty()) null else finding.surfaces.joinToString(", ")
+    val incisalStr = stringResource(R.string.surface_incisal)
+    val occlusalStr = stringResource(R.string.surface_occlusal_only)
+    val mesialStr = stringResource(R.string.surface_mesial)
+    val distalStr = stringResource(R.string.surface_distal)
+    val buccalStr = stringResource(R.string.surface_buccal)
+    val lingualStr = stringResource(R.string.surface_lingual)
+
+    val surfacesText = remember(finding.surfaces, finding.teeth) {
+        if (finding.surfaces.isEmpty()) null
+        else {
+            val fdi = finding.teeth.firstOrNull() ?: 11
+            finding.surfaces.map { code ->
+                when (com.aoclinic.app.domain.model.ToothKnowledge.surfaceDisplayKey(fdi, code)) {
+                    "surface_incisal" -> incisalStr
+                    "surface_occlusal_only" -> occlusalStr
+                    "surface_mesial" -> mesialStr
+                    "surface_distal" -> distalStr
+                    "surface_buccal" -> buccalStr
+                    "surface_lingual" -> lingualStr
+                    else -> code
+                }
+            }.joinToString(", ")
+        }
     }
 
     val detailsText = listOfNotNull(severityText, surfacesText).joinToString(" · ")

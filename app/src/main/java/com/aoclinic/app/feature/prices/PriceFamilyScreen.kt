@@ -166,6 +166,13 @@ fun PriceFamilyScreen(
                         fontSize = 12.sp,
                         color = AoTheme.colors.muted
                     )
+                    if (family.id in setOf("filling_direct", "crown_single", "bridge_unit", "indirect_restoration")) {
+                        Text(
+                            text = stringResource(R.string.price_values_restricted_hint),
+                            fontSize = 11.sp,
+                            color = AoTheme.colors.warning
+                        )
+                    }
                 }
             }
 

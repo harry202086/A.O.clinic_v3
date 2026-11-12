@@ -131,9 +131,9 @@ fun AddToPlanSheet(
         }
     }
 
-    val applicabilityResult = remember(selectedFamily, selection.selected, planContext) {
+    val applicabilityResult = remember(selectedFamily, selection.selected, selections, planContext) {
         if (selectedFamily == null) ApplicabilityResult(emptyList(), emptyList())
-        else PlanRules.applicability(selectedFamily!!.id, selection.selected.sorted(), planContext)
+        else PlanRules.applicability(selectedFamily!!.id, selection.selected.sorted(), planContext, selections = selections)
     }
 
     val drafts = remember(selectedFamily, applicabilityResult.applicable, selections, priceRows, isArabic, planContext) {
@@ -362,6 +362,7 @@ fun AddToPlanSheet(
                                     "TOOTH_ABSENT" -> R.string.plan_reason_tooth_absent
                                     "TOOTH_IS_IMPLANT" -> R.string.plan_reason_tooth_is_implant
                                     "NO_PERMANENT_TEETH" -> R.string.plan_reason_no_permanent_teeth
+                                    "VALUE_NOT_ALLOWED" -> R.string.plan_reason_value_not_allowed
                                     else -> R.string.plan_not_applicable
                                 }
                                 val toothStr = if (fdi > 0) "${ToothNumbering.display(fdi, notation)}: " else ""
@@ -379,28 +380,52 @@ fun AddToPlanSheet(
                 activeDims.forEach { dimId ->
                     val dim = PriceCatalog.dimensionById(dimId)
                     if (dim != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = dim.label.forLocale(isArabic),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = AoTheme.colors.ink
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                dim.values.forEach { v ->
-                                    val isSel = selections[dimId] == v.id
-                                    FilterChip(
-                                        selected = isSel,
-                                        onClick = {
-                                            selections = selections.toMutableMap().apply { put(dimId, v.id) }
-                                        },
-                                        label = { Text(v.label.forLocale(isArabic), fontSize = 13.sp) }
-                                    )
+                        val availableTeeth = selection.selected.ifEmpty { setOf(11) }
+                        val allowedValues = dim.values.filter { v ->
+                            availableTeeth.any { fdi ->
+                                com.aoclinic.app.domain.model.DimensionRules.allowed(fam.id, dimId, v.id, fdi) != com.aoclinic.app.domain.model.DimensionVerdict.IMPOSSIBLE
+                            }
+                        }
+
+                        if (allowedValues.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = dim.label.forLocale(isArabic),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AoTheme.colors.ink
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    allowedValues.forEach { v ->
+                                        val isSel = selections[dimId] == v.id
+                                        val isUnusual = availableTeeth.any { fdi ->
+                                            com.aoclinic.app.domain.model.DimensionRules.allowed(fam.id, dimId, v.id, fdi) == com.aoclinic.app.domain.model.DimensionVerdict.UNUSUAL
+                                        }
+                                        FilterChip(
+                                            selected = isSel,
+                                            onClick = {
+                                                selections = selections.toMutableMap().apply { put(dimId, v.id) }
+                                            },
+                                            label = {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(v.label.forLocale(isArabic), fontSize = 13.sp)
+                                                    if (isUnusual) {
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Icon(
+                                                            imageVector = Icons.Default.Warning,
+                                                            contentDescription = null,
+                                                            tint = AoTheme.colors.warning
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -646,6 +671,8 @@ fun getFlagText(flag: RuleFlag): String {
         "price_far_from_list" -> R.string.flag_price_far_from_list
         "sequence_rct_first" -> R.string.flag_sequence_rct_first
         "extraction_replacement_hint" -> R.string.flag_extraction_replacement_hint
+        "dimension_unusual" -> R.string.flag_dimension_unusual
+        "endocrown_without_rct" -> R.string.flag_endocrown_without_rct
         else -> null
     }
     return if (stringRes != null) {

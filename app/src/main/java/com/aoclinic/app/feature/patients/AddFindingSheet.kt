@@ -295,10 +295,19 @@ fun AddFindingSheet(
                             fontWeight = FontWeight.Bold,
                             color = AoTheme.colors.ink
                         )
+                        val selectedTeeth = selection.selected
+                        val occlusalLabel = when {
+                            selectedTeeth.isNotEmpty() && selectedTeeth.all { com.aoclinic.app.domain.model.ToothKnowledge.isAnterior(it) } ->
+                                stringResource(R.string.surface_incisal)
+                            selectedTeeth.isNotEmpty() && selectedTeeth.all { com.aoclinic.app.domain.model.ToothKnowledge.isPosterior(it) } ->
+                                stringResource(R.string.surface_occlusal_only)
+                            else -> stringResource(R.string.surface_occlusal)
+                        }
+
                         val surfaceList = listOf(
                             "M" to stringResource(R.string.surface_mesial),
                             "D" to stringResource(R.string.surface_distal),
-                            "O" to stringResource(R.string.surface_occlusal),
+                            "O" to occlusalLabel,
                             "B" to stringResource(R.string.surface_buccal),
                             "L" to stringResource(R.string.surface_lingual)
                         )
@@ -316,6 +325,21 @@ fun AddFindingSheet(
                                         selectedSurfaces = if (isSel) selectedSurfaces - code else selectedSurfaces + code
                                     },
                                     label = { Text(label, fontSize = 13.sp) }
+                                )
+                            }
+                        }
+
+                        if (type.id in setOf("caries", "secondary_caries", "defective_restoration", "existing_filling") && selectedTeeth.size == 1) {
+                            val fdi = selectedTeeth.first()
+                            val gvClassResult = remember(fdi, selectedSurfaces) {
+                                com.aoclinic.app.domain.model.ToothKnowledge.classify(fdi, selectedSurfaces)
+                            }
+                            if (gvClassResult.classCode != null) {
+                                Text(
+                                    text = stringResource(R.string.gv_class, gvClassResult.classCode),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AoTheme.colors.primary
                                 )
                             }
                         }

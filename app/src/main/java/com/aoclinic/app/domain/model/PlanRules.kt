@@ -193,7 +193,8 @@ object PlanRules {
         familyId: String,
         teeth: List<Int>,
         ctx: PlanContext,
-        scope: FindingScope = FindingScope.TOOTH
+        scope: FindingScope = FindingScope.TOOTH,
+        selections: Map<String, String> = emptyMap()
     ): ApplicabilityResult {
         val def = FamilyRules.get(familyId)
         if (def.kind == FamilyKind.GENERAL) {
@@ -256,6 +257,18 @@ object PlanRules {
                 }
             }
 
+            var valueNotAllowed = false
+            for ((dimId, valId) in selections) {
+                if (DimensionRules.allowed(familyId, dimId, valId, fdi) == DimensionVerdict.IMPOSSIBLE) {
+                    valueNotAllowed = true
+                    break
+                }
+            }
+            if (valueNotAllowed) {
+                notApplicable.add(NotApplicableTooth(fdi, "VALUE_NOT_ALLOWED"))
+                continue
+            }
+
             applicable.add(fdi)
         }
 
@@ -276,6 +289,26 @@ object PlanRules {
 
         for (fdi in teeth) {
             val tf = ctx.facts[fdi] ?: continue
+
+            for ((dimId, valId) in selections) {
+                if (DimensionRules.allowed(familyId, dimId, valId, fdi) == DimensionVerdict.UNUSUAL) {
+                    val dim = PriceCatalog.dimensionById(dimId)
+                    val valObj = dim?.values?.firstOrNull { it.id == valId }
+                    val label = valObj?.label?.en ?: valId
+                    flags.add(RuleFlag("dimension_unusual", RuleLevel.WARN, listOf(label)))
+                }
+            }
+
+            if (familyId == "indirect_restoration" && selections["indirect_coverage"] == "endocrown") {
+                val hasRct = tf.hasExistingRct ||
+                        "endo_rct" in tf.completedFamilies ||
+                        "endo_retreat" in tf.completedFamilies ||
+                        tf.plannedFamilies.containsKey("endo_rct") ||
+                        tf.plannedFamilies.containsKey("endo_retreat")
+                if (!hasRct) {
+                    flags.add(RuleFlag("endocrown_without_rct", RuleLevel.WARN))
+                }
+            }
 
             val endoPlannedOrCompleted = "endo_rct" in tf.plannedFamilies.keys ||
                     "endo_retreat" in tf.plannedFamilies.keys ||

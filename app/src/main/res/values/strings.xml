@@ -572,4 +572,11 @@
     <string name="finding_plan_in">In the plan (%1$s)</string>
     <string name="finding_plan_again">Suggest a plan again</string>
     <string name="plan_from_finding">From: %1$s</string>
+    <string name="surface_incisal">Incisal</string>
+    <string name="surface_occlusal_only">Occlusal</string>
+    <string name="gv_class">Class %1$s</string>
+    <string name="plan_reason_value_not_allowed">This choice does not suit the tooth</string>
+    <string name="flag_dimension_unusual">%1$s is unusual for this tooth.</string>
+    <string name="flag_endocrown_without_rct">An endocrown normally needs a root canal treatment (none is planned or recorded).</string>
+    <string name="price_values_restricted_hint">Some choices apply only to certain teeth; price them all.</string>
 </resources>

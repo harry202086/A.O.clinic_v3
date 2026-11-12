@@ -572,4 +572,11 @@
     <string name="finding_plan_in">في الخطة (%1$s)</string>
     <string name="finding_plan_again">اقترح خطة مرة أخرى</string>
     <string name="plan_from_finding">من: %1$s</string>
+    <string name="surface_incisal">قاطع</string>
+    <string name="surface_occlusal_only">إطباقي</string>
+    <string name="gv_class">الفئة %1$s</string>
+    <string name="plan_reason_value_not_allowed">هذا الاختيار لا يناسب السن</string>
+    <string name="flag_dimension_unusual">%1$s غير معتاد لهذا السن.</string>
+    <string name="flag_endocrown_without_rct">الـ Endocrown يحتاج عادةً علاج عصب (لا يوجد علاج عصب مخطط أو مسجل).</string>
+    <string name="price_values_restricted_hint">بعض الخيارات تنطبق على أسنان معينة فقط؛ سعّرها كلها.</string>
 </resources>
