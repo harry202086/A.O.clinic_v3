@@ -62,6 +62,9 @@ import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PatientStatus
 import com.aoclinic.app.domain.model.PhoneOwner
+import com.aoclinic.app.domain.model.Procedure
+import com.aoclinic.app.domain.model.Session
+import com.aoclinic.app.domain.model.Visit
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import java.time.Instant
@@ -164,7 +167,7 @@ fun PatientCenterScreen(
                     PatientTabRow(
                         selectedIndex = state.selectedTab,
                         onTabSelected = { index ->
-                            if (index in 0..2 || index == 6) {
+                            if (index in 0..2 || index == 6 || index == 7) {
                                 viewModel.selectTab(index)
                             } else {
                                 onShowComingSoon()
@@ -199,7 +202,8 @@ fun PatientCenterScreen(
                                 member = member,
                                 effectiveRole = effectiveRole,
                                 onShowSnackbarMessage = onShowSnackbarMessage,
-                                onNavigateToPlanTab = { viewModel.selectTab(6) }
+                                onNavigateToPlanTab = { viewModel.selectTab(6) },
+                                onNavigateToVisitTab = { viewModel.selectTab(7) }
                             )
                         }
                         6 -> {
@@ -211,7 +215,16 @@ fun PatientCenterScreen(
                                 onNavigateToTeethTabWithHighlight = { teeth ->
                                     chartViewModel.setHighlightedTeeth(teeth)
                                     viewModel.selectTab(2)
-                                }
+                                },
+                                onNavigateToVisitTab = { viewModel.selectTab(7) }
+                            )
+                        }
+                        7 -> {
+                            VisitTabContent(
+                                patient = patient,
+                                member = member,
+                                effectiveRole = effectiveRole,
+                                onShowSnackbarMessage = onShowSnackbarMessage
                             )
                         }
                     }
@@ -258,6 +271,7 @@ private fun TeethTabContent(
     effectiveRole: ClinicRole,
     onShowSnackbarMessage: (String) -> Unit,
     onNavigateToPlanTab: () -> Unit,
+    onNavigateToVisitTab: () -> Unit,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
     priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
@@ -470,6 +484,7 @@ private fun TeethTabContent(
                     )
 
                     val canEditPlan = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
+                    var showStartNowSheet by remember { mutableStateOf(false) }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -477,8 +492,8 @@ private fun TeethTabContent(
                     ) {
                         AoButton(
                             text = stringResource(R.string.start_procedure),
-                            onClick = {},
-                            enabled = false,
+                            onClick = { showStartNowSheet = true },
+                            enabled = canEditPlan && selectionState.selected.isNotEmpty(),
                             modifier = Modifier.weight(1f)
                         )
                         AoButton(
@@ -604,7 +619,9 @@ private fun TreatmentPlanTabContent(
     effectiveRole: ClinicRole,
     onShowSnackbarMessage: (String) -> Unit,
     onNavigateToTeethTabWithHighlight: (Set<Int>) -> Unit,
+    onNavigateToVisitTab: () -> Unit,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
+    executionViewModel: ExecutionViewModel = koinViewModel(),
     priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
 ) {
@@ -647,9 +664,162 @@ private fun TreatmentPlanTabContent(
         onSetPlanDismissedBatch = { findingIds, dismissed ->
             chartViewModel.setPlanDismissedBatch(member.clinicId, patient.id, findingIds, dismissed, member.uid)
         },
+        onStartProcedureFromPlan = { item ->
+            executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid)
+            onNavigateToVisitTab()
+        },
         onShowSnackbarMessage = onShowSnackbarMessage,
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VisitTabContent(
+    patient: Patient,
+    member: ClinicMember,
+    effectiveRole: ClinicRole,
+    onShowSnackbarMessage: (String) -> Unit,
+    chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
+    executionViewModel: ExecutionViewModel = koinViewModel(),
+    priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
+    themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
+) {
+    val context = LocalContext.current
+    val visits by executionViewModel.visits.collectAsState()
+    val procedures by executionViewModel.procedures.collectAsState()
+    val sessions by executionViewModel.sessions.collectAsState()
+    val planItems by chartViewModel.planItems.collectAsState()
+    val findings by chartViewModel.rawFindings.collectAsState()
+    val priceRows by priceRepository.rows.collectAsState()
+
+    val currentAge = patient.currentAgeYears()
+    val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
+    val isArabic = remember { Locale.getDefault().language == "ar" }
+
+    var selectedProcedure by remember { mutableStateOf<Procedure?>(null) }
+    var showStartNowSheet by remember { mutableStateOf(false) }
+
+    val selectionState by chartViewModel.selectionState.collectAsState()
+    val showPermanent = com.aoclinic.app.domain.model.ToothDentitionRules.showPermanent(currentAge)
+    val showPrimary = com.aoclinic.app.domain.model.ToothDentitionRules.showPrimary(currentAge, true)
+    val selectableTeeth = remember(currentAge, showPermanent, showPrimary) {
+        com.aoclinic.app.domain.model.SelectableTeeth.compute(currentAge, emptySet(), emptyMap(), showPermanent, showPrimary)
+    }
+
+    LaunchedEffect(patient.id, member.clinicId) {
+        chartViewModel.initForPatient(member.clinicId, patient.id, currentAge)
+        executionViewModel.initForPatient(member.clinicId, patient.id)
+    }
+
+    LaunchedEffect(Unit) {
+        executionViewModel.syncEvents.collect { event ->
+            if (event is com.aoclinic.app.domain.repository.ExecutionSyncEvent.Rejected) {
+                val failMsg = context.getString(R.string.execution_save_failed) +
+                        if (BuildConfig.DEBUG && event.reason != null) " (${event.reason})" else ""
+                onShowSnackbarMessage(failMsg)
+            }
+        }
+    }
+
+    if (selectedProcedure != null) {
+        val proc = selectedProcedure!!
+        val procSessions = sessions.filter { it.procedureId == proc.id }
+        val procPlanItem = planItems.firstOrNull { it.id == proc.planItemId }
+
+        ProcedureScreen(
+            procedure = proc,
+            sessions = procSessions,
+            planItem = procPlanItem,
+            findings = findings,
+            effectiveRole = effectiveRole,
+            notation = notation,
+            isArabic = isArabic,
+            onBack = { selectedProcedure = null },
+            onAddSession = {
+                executionViewModel.addSession(member.clinicId, patient.id, proc, member.uid)
+            },
+            onSaveSessionDraftDebounced = { sess, note, comps, data ->
+                executionViewModel.onSessionDraftChangedDebounced(member.clinicId, patient.id, sess, note, comps, data)
+            },
+            onFinishSession = { sess ->
+                executionViewModel.finishSession(member.clinicId, patient.id, sess, member.uid)
+            },
+            onHoldProcedure = { reason ->
+                executionViewModel.holdProcedure(member.clinicId, patient.id, proc.id, reason, member.uid)
+            },
+            onResumeProcedure = {
+                executionViewModel.resumeProcedure(member.clinicId, patient.id, proc.id, member.uid)
+            },
+            onCompleteProcedure = { procedure, item, lastDraftSession ->
+                executionViewModel.completeProcedure(member.clinicId, patient.id, procedure, item, lastDraftSession, member.uid)
+            },
+            onCancelProcedure = { reason ->
+                executionViewModel.cancelProcedure(member.clinicId, patient.id, proc, reason, member.uid)
+            },
+            onApplyDiagnosisUpdates = { resolveIds, newFindings ->
+                chartViewModel.findingRepository.applyDiagnosisUpdates(member.clinicId, patient.id, resolveIds, newFindings, member.uid)
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    } else {
+        VisitTab(
+            visits = visits,
+            procedures = procedures,
+            sessions = sessions,
+            planItems = planItems,
+            effectiveRole = effectiveRole,
+            notation = notation,
+            isArabic = isArabic,
+            onStartVisit = { chiefComplaint ->
+                executionViewModel.startVisit(member.clinicId, patient.id, member.uid, chiefComplaint)
+            },
+            onCloseVisit = { visit, nextStep, note ->
+                executionViewModel.closeVisit(member.clinicId, patient.id, visit, nextStep, note, member.uid)
+            },
+            onUpdateChiefComplaint = { visitId, complaint ->
+                executionViewModel.updateChiefComplaint(member.clinicId, patient.id, visitId, complaint, member.uid)
+            },
+            onStartProcedureFromPlan = { item ->
+                val procId = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid)
+                if (procId != null) {
+                    selectedProcedure = procedures.firstOrNull { it.id == procId }
+                }
+            },
+            onStartAdHocProcedure = {
+                showStartNowSheet = true
+            },
+            onSelectProcedure = { proc ->
+                selectedProcedure = proc
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    if (showStartNowSheet) {
+        val sheetState = rememberModalBottomSheetState()
+        AddToPlanSheet(
+            sheetState = sheetState,
+            selection = selectionState,
+            selectableTeeth = selectableTeeth,
+            existingPlanItems = planItems,
+            findings = findings,
+            patientAgeYears = currentAge,
+            notation = notation,
+            isArabic = isArabic,
+            priceRows = priceRows,
+            onDismissRequest = { showStartNowSheet = false },
+            onAddItems = {},
+            isStartNow = true,
+            onStartNow = { drafts ->
+                val procIds = executionViewModel.startAdHoc(member.clinicId, patient.id, drafts, member.uid)
+                showStartNowSheet = false
+                if (procIds.isNotEmpty()) {
+                    selectedProcedure = procedures.firstOrNull { it.id == procIds.first() }
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -753,6 +923,7 @@ private fun PatientTabRow(
         stringResource(R.string.tab_dental_history),
         stringResource(R.string.tab_visits),
         stringResource(R.string.tab_treatment_plan),
+        stringResource(R.string.tab_visit),
         stringResource(R.string.tab_finance),
         stringResource(R.string.tab_imaging),
         stringResource(R.string.tab_documents)
@@ -766,7 +937,7 @@ private fun PatientTabRow(
     ) {
         tabs.forEachIndexed { index, label ->
             val isSelected = index == selectedIndex
-            val isActive = index in 0..2 || index == 6
+            val isActive = index in 0..2 || index == 6 || index == 7
             val bg = if (isSelected) AoTheme.colors.primary else AoTheme.colors.surface
             val contentColor = when {
                 isSelected -> AoTheme.colors.onPrimary

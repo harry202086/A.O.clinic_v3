@@ -85,6 +85,8 @@ fun AddToPlanSheet(
     priceRows: Map<String, PriceRow>,
     onDismissRequest: () -> Unit,
     onAddItems: (List<PlanItemDraft>) -> Unit,
+    isStartNow: Boolean = false,
+    onStartNow: (List<PlanItemDraft>) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -208,7 +210,15 @@ fun AddToPlanSheet(
 
     val hasUnresolved = drafts.any { it.draftState == DraftState.NEEDS_SELECTION }
     val includedIndices = drafts.indices.filter { includedDrafts[it] == true }
-    val isReadyToSave = selectedFamily != null && drafts.isNotEmpty() && !hasUnresolved && includedIndices.isNotEmpty()
+    val allPricesPresent = if (isStartNow) {
+        includedIndices.all { idx ->
+            val draft = drafts[idx]
+            val manualAmt = manualPrices[idx]?.toDoubleOrNull()
+            (manualAmt != null || draft.priceAmount != null)
+        }
+    } else true
+
+    val isReadyToSave = selectedFamily != null && drafts.isNotEmpty() && !hasUnresolved && includedIndices.isNotEmpty() && allPricesPresent
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -619,7 +629,7 @@ fun AddToPlanSheet(
 
                 // Confirm Add Button
                 AoButton(
-                    text = stringResource(R.string.plan_add_confirm),
+                    text = stringResource(if (isStartNow) R.string.start_now_confirm else R.string.plan_add_confirm),
                     onClick = {
                         val finalDrafts = includedIndices.map { idx ->
                             val draft = drafts[idx]
@@ -630,7 +640,11 @@ fun AddToPlanSheet(
                                 manualPriceReason = manReason ?: if (manAmt != null) "Manual price" else null
                             )
                         }
-                        onAddItems(finalDrafts)
+                        if (isStartNow) {
+                            onStartNow(finalDrafts)
+                        } else {
+                            onAddItems(finalDrafts)
+                        }
                     },
                     enabled = isReadyToSave,
                     modifier = Modifier.fillMaxWidth()

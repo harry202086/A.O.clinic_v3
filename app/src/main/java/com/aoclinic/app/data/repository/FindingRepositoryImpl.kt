@@ -348,4 +348,81 @@ class FindingRepositoryImpl(
             }
         }
     }
+
+    override fun applyDiagnosisUpdates(
+        clinicId: String,
+        patientId: String,
+        resolveIds: List<String>,
+        newFindings: List<NewFinding>,
+        byUid: String
+    ) {
+        if (resolveIds.isEmpty() && newFindings.isEmpty()) return
+
+        val collectionRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+            .collection("findings")
+
+        val batch = firestore.batch()
+        val now = System.currentTimeMillis()
+
+        for (id in resolveIds) {
+            val docRef = collectionRef.document(id)
+            val updateMap = mutableMapOf<String, Any>()
+            updateMap["status"] = "RESOLVED"
+            updateMap["resolvedAt"] = now
+            updateMap["resolvedBy"] = byUid
+            updateMap["resolveReason"] = "Treated"
+            updateMap["updatedAt"] = now
+            updateMap["updatedBy"] = byUid
+            batch.update(docRef, updateMap)
+        }
+
+        for (request in newFindings) {
+            val docRef = collectionRef.document()
+            val docId = docRef.id
+
+            val dataMap = mutableMapOf<String, Any>()
+            dataMap["id"] = docId
+            dataMap["patientId"] = patientId
+            dataMap["scope"] = request.scope.name
+            dataMap["type"] = request.typeId
+            dataMap["status"] = "ACTIVE"
+            dataMap["examDate"] = request.examDate
+            dataMap["recordedAt"] = now
+            dataMap["recordedBy"] = byUid
+            dataMap["source"] = "FROM_PROCEDURE"
+            dataMap["schemaVersion"] = 1
+
+            if (request.scope == FindingScope.TOOTH && request.teeth.isNotEmpty()) {
+                dataMap["teeth"] = request.teeth
+            }
+            if (request.scope == FindingScope.QUADRANT && request.quadrant != null) {
+                dataMap["quadrant"] = request.quadrant
+            }
+            if (request.scope == FindingScope.ARCH && request.arch != null) {
+                dataMap["arch"] = request.arch
+            }
+            if (request.surfaces.isNotEmpty()) {
+                dataMap["surfaces"] = request.surfaces
+            }
+            if (!request.severityId.isNullOrBlank()) {
+                dataMap["severity"] = request.severityId
+            }
+            val trimmedNote = request.note?.trim()?.take(500)
+            if (!trimmedNote.isNullOrBlank()) {
+                dataMap["note"] = trimmedNote
+            }
+
+            batch.set(docRef, dataMap)
+        }
+
+        batch.commit().addOnFailureListener { error ->
+            if (BuildConfig.DEBUG) {
+                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
+            }
+        }
+    }
 }

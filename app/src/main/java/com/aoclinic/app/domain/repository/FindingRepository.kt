@@ -21,4 +21,5 @@ interface FindingRepository {
     fun cancel(clinicId: String, patientId: String, findingId: String, byUid: String)
     fun cancelBatch(clinicId: String, patientId: String, findingIds: List<String>, byUid: String)
     fun setPlanDismissed(clinicId: String, patientId: String, findingId: String, dismissed: Boolean, byUid: String)
+    fun applyDiagnosisUpdates(clinicId: String, patientId: String, resolveIds: List<String>, newFindings: List<NewFinding>, byUid: String)
 }

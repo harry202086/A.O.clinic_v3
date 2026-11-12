@@ -1,0 +1,117 @@
+package com.aoclinic.app.domain.repository
+
+import com.aoclinic.app.domain.model.NextStep
+import com.aoclinic.app.domain.model.PlanItem
+import com.aoclinic.app.domain.model.PlanItemDraft
+import com.aoclinic.app.domain.model.Procedure
+import com.aoclinic.app.domain.model.Session
+import com.aoclinic.app.domain.model.Visit
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+
+sealed class ExecutionSyncEvent {
+    data class Rejected(val reason: String?) : ExecutionSyncEvent()
+}
+
+interface ExecutionRepository {
+    val visits: StateFlow<List<Visit>>
+    val procedures: StateFlow<List<Procedure>>
+    val sessions: StateFlow<List<Session>>
+    val syncEvents: SharedFlow<ExecutionSyncEvent>
+
+    fun observePatient(clinicId: String, patientId: String)
+    fun stopObserving()
+
+    fun startVisit(
+        clinicId: String,
+        patientId: String,
+        doctorUid: String,
+        chiefComplaint: String? = null
+    ): Boolean
+
+    fun startProcedureFromPlanItem(
+        clinicId: String,
+        patientId: String,
+        item: PlanItem,
+        doctorUid: String
+    ): String?
+
+    fun startAdHoc(
+        clinicId: String,
+        patientId: String,
+        drafts: List<PlanItemDraft>,
+        doctorUid: String
+    ): List<String>
+
+    fun addSession(
+        clinicId: String,
+        patientId: String,
+        procedure: Procedure,
+        doctorUid: String
+    ): String?
+
+    fun saveSessionDraft(
+        clinicId: String,
+        patientId: String,
+        session: Session,
+        note: String?,
+        complications: List<String>,
+        data: Map<String, Any>
+    )
+
+    fun finishSession(
+        clinicId: String,
+        patientId: String,
+        session: Session,
+        byUid: String
+    )
+
+    fun holdProcedure(
+        clinicId: String,
+        patientId: String,
+        procedureId: String,
+        reason: String?,
+        byUid: String
+    )
+
+    fun resumeProcedure(
+        clinicId: String,
+        patientId: String,
+        procedureId: String,
+        byUid: String
+    )
+
+    fun completeProcedure(
+        clinicId: String,
+        patientId: String,
+        procedure: Procedure,
+        item: PlanItem?,
+        lastDraftSession: Session?,
+        byUid: String
+    )
+
+    fun cancelProcedure(
+        clinicId: String,
+        patientId: String,
+        procedure: Procedure,
+        reason: String,
+        byUid: String
+    )
+
+    fun closeVisit(
+        clinicId: String,
+        patientId: String,
+        visit: Visit,
+        nextStep: NextStep,
+        note: String?,
+        byUid: String
+    )
+
+    fun updateChiefComplaint(
+        clinicId: String,
+        patientId: String,
+        visitId: String,
+        chiefComplaint: String?,
+        byUid: String
+    )
+}
