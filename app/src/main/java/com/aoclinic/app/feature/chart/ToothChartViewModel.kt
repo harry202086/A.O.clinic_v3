@@ -137,8 +137,8 @@ class ToothChartViewModel(
         _highlightedTeeth.value = emptySet()
     }
 
-    fun addFindings(clinicId: String, patientId: String, requests: List<NewFinding>, byUid: String) {
-        findingRepository.addFindings(clinicId, patientId, requests, byUid)
+    fun addFindings(clinicId: String, patientId: String, requests: List<NewFinding>, byUid: String, todayVisitId: String? = null): List<String> {
+        return findingRepository.addFindings(clinicId, patientId, requests, byUid, todayVisitId)
     }
 
     fun updateNote(clinicId: String, patientId: String, findingId: String, note: String?, byUid: String) {

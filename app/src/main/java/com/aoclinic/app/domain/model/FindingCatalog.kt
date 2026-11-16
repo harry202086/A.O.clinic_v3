@@ -5,6 +5,12 @@ enum class FindingGroup {
     EXISTING
 }
 
+enum class FindingKind {
+    OBSERVATION,
+    DIAGNOSIS,
+    EXISTING
+}
+
 data class FindingSeverityOption(
     val id: String,
     val name: Bilingual
@@ -23,7 +29,8 @@ data class FindingType(
     val severitySet: FindingSeveritySet?,
     val allowedScopes: Set<FindingScope>,
     val toothState: ToothState,
-    val noteRequired: Boolean = false
+    val noteRequired: Boolean = false,
+    val kind: FindingKind = FindingKind.OBSERVATION
 )
 
 object FindingCatalog {
@@ -79,14 +86,14 @@ object FindingCatalog {
         FindingType("fracture", FindingGroup.CONDITION, Bilingual("Fracture", "كسر"), allowsSurfaces = false, severitySet = SEVERITY_FRACTURE_LEVEL, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.FRACTURED),
         FindingType("wear", FindingGroup.CONDITION, Bilingual("Tooth wear", "تآكل"), allowsSurfaces = false, severitySet = SEVERITY_WEAR_LEVEL, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
         FindingType("sensitivity", FindingGroup.CONDITION, Bilingual("Sensitivity", "حساسية"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
-        FindingType("pulpitis_reversible", FindingGroup.CONDITION, Bilingual("Reversible pulpitis", "التهاب لب عكوس"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
-        FindingType("pulpitis_irreversible", FindingGroup.CONDITION, Bilingual("Irreversible pulpitis", "التهاب لب غير عكوس"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
-        FindingType("pulp_necrosis", FindingGroup.CONDITION, Bilingual("Pulp necrosis", "نخر لب"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
-        FindingType("periapical_lesion", FindingGroup.CONDITION, Bilingual("Periapical lesion or abscess", "آفة حول الذروة أو خراج"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
+        FindingType("pulpitis_reversible", FindingGroup.CONDITION, Bilingual("Reversible pulpitis", "التهاب لب عكوس"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS),
+        FindingType("pulpitis_irreversible", FindingGroup.CONDITION, Bilingual("Irreversible pulpitis", "التهاب لب غير عكوس"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS),
+        FindingType("pulp_necrosis", FindingGroup.CONDITION, Bilingual("Pulp necrosis", "نخر لب"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS),
+        FindingType("periapical_lesion", FindingGroup.CONDITION, Bilingual("Periapical lesion or abscess", "آفة حول الذروة أو خراج"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS),
         FindingType("mobility", FindingGroup.CONDITION, Bilingual("Mobility", "حركة"), allowsSurfaces = false, severitySet = SEVERITY_GRADE, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
-        FindingType("perio_pocket", FindingGroup.CONDITION, Bilingual("Periodontal pocket", "جيب لثوي"), allowsSurfaces = true, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
+        FindingType("perio_pocket", FindingGroup.CONDITION, Bilingual("Periodontal pocket", "جيب لثوي"), allowsSurfaces = true, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS),
         FindingType("recession", FindingGroup.CONDITION, Bilingual("Gingival recession", "انحسار لثة"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
-        FindingType("gingivitis", FindingGroup.CONDITION, Bilingual("Gingival inflammation", "التهاب لثة"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_ALL, toothState = ToothState.OTHER),
+        FindingType("gingivitis", FindingGroup.CONDITION, Bilingual("Gingival inflammation", "التهاب لثة"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_ALL, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS),
         FindingType("calculus", FindingGroup.CONDITION, Bilingual("Calculus", "جير"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_ALL, toothState = ToothState.OTHER),
         FindingType("impacted", FindingGroup.CONDITION, Bilingual("Impacted tooth", "سن مدفون"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.IMPACTED),
         FindingType("unerupted", FindingGroup.CONDITION, Bilingual("Unerupted tooth", "سن لم يبزغ"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER),
@@ -95,14 +102,14 @@ object FindingCatalog {
         FindingType("extracted", FindingGroup.CONDITION, Bilingual("Extracted tooth", "سن مخلوع"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.EXTRACTED),
 
         // EXISTING Types (8)
-        FindingType("existing_filling", FindingGroup.EXISTING, Bilingual("Existing filling", "حشو موجود"), allowsSurfaces = true, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.FILLED),
-        FindingType("existing_crown", FindingGroup.EXISTING, Bilingual("Existing crown", "تاج موجود"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.CROWN),
-        FindingType("existing_rct", FindingGroup.EXISTING, Bilingual("Previous root canal treatment", "عصب معالج سابقاً"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.ROOT_CANAL),
-        FindingType("existing_implant", FindingGroup.EXISTING, Bilingual("Implant", "زرعة"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.IMPLANT),
-        FindingType("bridge_abutment", FindingGroup.EXISTING, Bilingual("Bridge abutment", "دعامة جسر"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.BRIDGE_UNIT),
-        FindingType("bridge_pontic", FindingGroup.EXISTING, Bilingual("Bridge pontic", "وسيط جسر"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.BRIDGE_UNIT),
-        FindingType("existing_veneer", FindingGroup.EXISTING, Bilingual("Veneer", "فينير"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.CROWN),
-        FindingType("other", FindingGroup.EXISTING, Bilingual("Other", "أخرى"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_ALL, toothState = ToothState.OTHER, noteRequired = true)
+        FindingType("existing_filling", FindingGroup.EXISTING, Bilingual("Existing filling", "حشو موجود"), allowsSurfaces = true, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.FILLED, kind = FindingKind.EXISTING),
+        FindingType("existing_crown", FindingGroup.EXISTING, Bilingual("Existing crown", "تاج موجود"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.CROWN, kind = FindingKind.EXISTING),
+        FindingType("existing_rct", FindingGroup.EXISTING, Bilingual("Previous root canal treatment", "عصب معالج سابقاً"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.ROOT_CANAL, kind = FindingKind.EXISTING),
+        FindingType("existing_implant", FindingGroup.EXISTING, Bilingual("Implant", "زرعة"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.IMPLANT, kind = FindingKind.EXISTING),
+        FindingType("bridge_abutment", FindingGroup.EXISTING, Bilingual("Bridge abutment", "دعامة جسر"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.BRIDGE_UNIT, kind = FindingKind.EXISTING),
+        FindingType("bridge_pontic", FindingGroup.EXISTING, Bilingual("Bridge pontic", "وسيط جسر"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.BRIDGE_UNIT, kind = FindingKind.EXISTING),
+        FindingType("existing_veneer", FindingGroup.EXISTING, Bilingual("Veneer", "فينير"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.CROWN, kind = FindingKind.EXISTING),
+        FindingType("other", FindingGroup.EXISTING, Bilingual("Other", "أخرى"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_ALL, toothState = ToothState.OTHER, noteRequired = true, kind = FindingKind.OBSERVATION)
     )
 
     private val TYPE_MAP: Map<String, FindingType> = TYPES.associateBy { it.id }

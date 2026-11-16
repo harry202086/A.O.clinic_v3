@@ -177,4 +177,47 @@ class ExecutionViewModel(
     ) {
         executionRepository.updateChiefComplaint(clinicId, patientId, visitId, chiefComplaint, byUid)
     }
+
+    fun closeStaleVisits(
+        clinicId: String,
+        patientId: String,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    ) {
+        executionRepository.closeStaleVisits(clinicId, patientId, byUid, role)
+    }
+
+    fun saveComplaint(
+        clinicId: String,
+        patientId: String,
+        text: String?,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    ) {
+        executionRepository.saveComplaint(clinicId, patientId, text, byUid, role)
+    }
+
+    fun handoverPatient(
+        clinicId: String,
+        patientId: String,
+        visit: Visit,
+        nextStep: NextStep,
+        note: String?,
+        byUid: String
+    ) {
+        autoSaveJob?.cancel()
+        executionRepository.handoverPatient(clinicId, patientId, visit, nextStep, note, byUid)
+    }
+
+    fun finishStaleDraftAndContinue(
+        clinicId: String,
+        patientId: String,
+        staleDraftSession: Session,
+        procedure: Procedure,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    ): String? {
+        autoSaveJob?.cancel()
+        return executionRepository.finishStaleDraftAndContinue(clinicId, patientId, staleDraftSession, procedure, byUid, role)
+    }
 }

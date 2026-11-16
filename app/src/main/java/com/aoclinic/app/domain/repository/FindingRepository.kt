@@ -15,7 +15,7 @@ interface FindingRepository {
 
     fun observePatient(clinicId: String, patientId: String)
     fun stopObserving()
-    fun addFindings(clinicId: String, patientId: String, requests: List<NewFinding>, byUid: String)
+    fun addFindings(clinicId: String, patientId: String, requests: List<NewFinding>, byUid: String, todayVisitId: String? = null): List<String>
     fun updateNote(clinicId: String, patientId: String, findingId: String, note: String?, byUid: String)
     fun resolve(clinicId: String, patientId: String, findingId: String, reason: String?, byUid: String)
     fun cancel(clinicId: String, patientId: String, findingId: String, byUid: String)

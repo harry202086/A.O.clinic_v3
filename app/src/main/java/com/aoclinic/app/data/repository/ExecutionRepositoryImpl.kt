@@ -1076,4 +1076,316 @@ class ExecutionRepositoryImpl(
             }
         }
     }
+
+    private fun ensureTodayVisit(
+        batch: com.google.firebase.firestore.WriteBatch,
+        patientRef: com.google.firebase.firestore.DocumentReference,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole,
+        now: Long
+    ): String {
+        val state = com.aoclinic.app.domain.model.TodayResolver.resolve(
+            visits = _visits.value,
+            sessions = _sessions.value,
+            procedures = _procedures.value,
+            now = now,
+            zone = java.time.ZoneId.systemDefault()
+        )
+
+        if (role == com.aoclinic.app.domain.model.ClinicRole.OWNER || role == com.aoclinic.app.domain.model.ClinicRole.DOCTOR) {
+            for (stale in state.staleVisits) {
+                val vRef = patientRef.collection("visits").document(stale.id)
+                batch.update(
+                    vRef,
+                    mapOf(
+                        "status" to VisitStatus.CLOSED.name,
+                        "closedAt" to now,
+                        "closedBy" to byUid,
+                        "nextStep" to NextStep.NONE.name,
+                        "nextStepNote" to "AUTO_CLOSED",
+                        "updatedAt" to now,
+                        "updatedBy" to byUid
+                    )
+                )
+            }
+        }
+
+        val todayVisit = state.todayVisit
+        if (todayVisit != null) {
+            return todayVisit.id
+        }
+
+        val newVisitRef = patientRef.collection("visits").document()
+        val newVisitId = newVisitRef.id
+        val visitMap = mutableMapOf<String, Any>(
+            "id" to newVisitId,
+            "patientId" to patientRef.id,
+            "status" to VisitStatus.OPEN.name,
+            "startedAt" to now,
+            "startedBy" to byUid,
+            "doctorId" to byUid,
+            "nextStep" to NextStep.NONE.name,
+            "source" to "AUTO",
+            "updatedAt" to now,
+            "updatedBy" to byUid,
+            "schemaVersion" to 1
+        )
+        batch.set(newVisitRef, visitMap)
+        return newVisitId
+    }
+
+    override fun closeStaleVisits(
+        clinicId: String,
+        patientId: String,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    ) {
+        if (role != com.aoclinic.app.domain.model.ClinicRole.OWNER && role != com.aoclinic.app.domain.model.ClinicRole.DOCTOR) return
+
+        val now = System.currentTimeMillis()
+        val state = com.aoclinic.app.domain.model.TodayResolver.resolve(
+            visits = _visits.value,
+            sessions = _sessions.value,
+            procedures = _procedures.value,
+            now = now,
+            zone = java.time.ZoneId.systemDefault()
+        )
+
+        if (state.staleVisits.isEmpty()) return
+
+        val patientRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+
+        val batch = firestore.batch()
+        for (stale in state.staleVisits) {
+            val vRef = patientRef.collection("visits").document(stale.id)
+            batch.update(
+                vRef,
+                mapOf(
+                    "status" to VisitStatus.CLOSED.name,
+                    "closedAt" to now,
+                    "closedBy" to byUid,
+                    "nextStep" to NextStep.NONE.name,
+                    "nextStepNote" to "AUTO_CLOSED",
+                    "updatedAt" to now,
+                    "updatedBy" to byUid
+                )
+            )
+        }
+
+        batch.commit().addOnFailureListener { error ->
+            if (BuildConfig.DEBUG) {
+                _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+            }
+        }
+    }
+
+    override fun saveComplaint(
+        clinicId: String,
+        patientId: String,
+        text: String?,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    ) {
+        val now = System.currentTimeMillis()
+        val state = com.aoclinic.app.domain.model.TodayResolver.resolve(
+            visits = _visits.value,
+            sessions = _sessions.value,
+            procedures = _procedures.value,
+            now = now,
+            zone = java.time.ZoneId.systemDefault()
+        )
+
+        val patientRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+
+        val currentVisit = state.todayVisit
+        val trimmedText = text?.trim()?.take(300)
+
+        if (currentVisit != null) {
+            val docRef = patientRef.collection("visits").document(currentVisit.id)
+            val map = mutableMapOf<String, Any>()
+            map["updatedAt"] = now
+            map["updatedBy"] = byUid
+            if (!trimmedText.isNullOrBlank()) {
+                map["chiefComplaint"] = trimmedText
+            } else {
+                map["chiefComplaint"] = FieldValue.delete()
+            }
+            docRef.update(map).addOnFailureListener { error ->
+                if (BuildConfig.DEBUG) {
+                    _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+                }
+            }
+        } else {
+            val batch = firestore.batch()
+
+            if (role == com.aoclinic.app.domain.model.ClinicRole.OWNER || role == com.aoclinic.app.domain.model.ClinicRole.DOCTOR) {
+                for (stale in state.staleVisits) {
+                    val vRef = patientRef.collection("visits").document(stale.id)
+                    batch.update(
+                        vRef,
+                        mapOf(
+                            "status" to VisitStatus.CLOSED.name,
+                            "closedAt" to now,
+                            "closedBy" to byUid,
+                            "nextStep" to NextStep.NONE.name,
+                            "nextStepNote" to "AUTO_CLOSED",
+                            "updatedAt" to now,
+                            "updatedBy" to byUid
+                        )
+                    )
+                }
+            }
+
+            val newVisitRef = patientRef.collection("visits").document()
+            val visitMap = mutableMapOf<String, Any>(
+                "id" to newVisitRef.id,
+                "patientId" to patientId,
+                "status" to VisitStatus.OPEN.name,
+                "startedAt" to now,
+                "startedBy" to byUid,
+                "doctorId" to byUid,
+                "nextStep" to NextStep.NONE.name,
+                "source" to "MANUAL",
+                "updatedAt" to now,
+                "updatedBy" to byUid,
+                "schemaVersion" to 1
+            )
+            if (!trimmedText.isNullOrBlank()) {
+                visitMap["chiefComplaint"] = trimmedText
+            }
+            batch.set(newVisitRef, visitMap)
+
+            batch.commit().addOnFailureListener { error ->
+                if (BuildConfig.DEBUG) {
+                    _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+                }
+            }
+        }
+    }
+
+    override fun handoverPatient(
+        clinicId: String,
+        patientId: String,
+        visit: Visit,
+        nextStep: NextStep,
+        note: String?,
+        byUid: String
+    ) {
+        val patientRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+
+        val batch = firestore.batch()
+        val now = System.currentTimeMillis()
+
+        val draftSessions = _sessions.value.filter { it.visitId == visit.id && it.status == SessionStatus.DRAFT }
+        for (sess in draftSessions) {
+            val sessRef = patientRef.collection("sessions").document(sess.id)
+            batch.update(
+                sessRef,
+                mapOf(
+                    "status" to SessionStatus.DONE.name,
+                    "doneAt" to now,
+                    "updatedAt" to now,
+                    "updatedBy" to byUid
+                )
+            )
+        }
+
+        val visitRef = patientRef.collection("visits").document(visit.id)
+        val visitMap = mutableMapOf<String, Any>(
+            "status" to VisitStatus.CLOSED.name,
+            "closedAt" to now,
+            "closedBy" to byUid,
+            "nextStep" to nextStep.name,
+            "updatedAt" to now,
+            "updatedBy" to byUid
+        )
+        val trimmed = note?.trim()?.take(300)
+        if (!trimmed.isNullOrBlank()) {
+            visitMap["nextStepNote"] = trimmed
+        } else {
+            visitMap["nextStepNote"] = FieldValue.delete()
+        }
+        batch.update(visitRef, visitMap)
+
+        batch.commit().addOnFailureListener { error ->
+            if (BuildConfig.DEBUG) {
+                _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+            }
+        }
+    }
+
+    override fun finishStaleDraftAndContinue(
+        clinicId: String,
+        patientId: String,
+        staleDraftSession: Session,
+        procedure: Procedure,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    ): String? {
+        val patientRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+
+        val batch = firestore.batch()
+        val now = System.currentTimeMillis()
+
+        val staleRef = patientRef.collection("sessions").document(staleDraftSession.id)
+        batch.update(
+            staleRef,
+            mapOf(
+                "status" to SessionStatus.DONE.name,
+                "doneAt" to now,
+                "updatedAt" to now,
+                "updatedBy" to byUid
+            )
+        )
+
+        val todayVisitId = ensureTodayVisit(batch, patientRef, byUid, role, now)
+
+        val procSessions = _sessions.value.filter { it.procedureId == procedure.id }
+        val lastSessionNo = procSessions.maxOfOrNull { it.sessionNo } ?: 0
+        val nextNo = lastSessionNo + 1
+
+        val sessionRef = patientRef.collection("sessions").document()
+        val newSessionId = sessionRef.id
+
+        val sessionMap = mutableMapOf<String, Any>(
+            "id" to newSessionId,
+            "patientId" to patientId,
+            "procedureId" to procedure.id,
+            "visitId" to todayVisitId,
+            "sessionNo" to nextNo,
+            "status" to SessionStatus.DRAFT.name,
+            "sessionDate" to now,
+            "doctorId" to byUid,
+            "createdAt" to now,
+            "createdBy" to byUid,
+            "updatedAt" to now,
+            "updatedBy" to byUid,
+            "schemaVersion" to 1
+        )
+        batch.set(sessionRef, sessionMap)
+
+        batch.commit().addOnFailureListener { error ->
+            if (BuildConfig.DEBUG) {
+                _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+            }
+        }
+
+        return newSessionId
+    }
 }

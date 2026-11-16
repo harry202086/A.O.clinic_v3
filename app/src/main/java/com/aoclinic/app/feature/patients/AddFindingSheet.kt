@@ -171,12 +171,13 @@ fun AddFindingSheet(
                     }
                 }
 
-                val conditions = filteredTypes.filter { it.group == FindingGroup.CONDITION }
-                val existing = filteredTypes.filter { it.group == FindingGroup.EXISTING }
+                val observations = filteredTypes.filter { it.kind == com.aoclinic.app.domain.model.FindingKind.OBSERVATION }
+                val diagnoses = filteredTypes.filter { it.kind == com.aoclinic.app.domain.model.FindingKind.DIAGNOSIS }
+                val existing = filteredTypes.filter { it.kind == com.aoclinic.app.domain.model.FindingKind.EXISTING }
 
-                if (conditions.isNotEmpty()) {
+                if (observations.isNotEmpty()) {
                     Text(
-                        text = stringResource(R.string.finding_group_conditions),
+                        text = stringResource(R.string.finding_group_observations),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = AoTheme.colors.ink
@@ -186,7 +187,34 @@ fun AddFindingSheet(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        conditions.forEach { type ->
+                        observations.forEach { type ->
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    selectedType = type
+                                    selectedSeverity = type.severitySet?.options?.firstOrNull()?.id
+                                    selectedSurfaces = emptySet()
+                                },
+                                label = { Text(type.name.forLocale(isArabic), fontSize = 13.sp) }
+                            )
+                        }
+                    }
+                }
+
+                if (diagnoses.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.finding_group_diagnoses),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        diagnoses.forEach { type ->
                             FilterChip(
                                 selected = false,
                                 onClick = {

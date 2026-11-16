@@ -120,4 +120,37 @@ interface ExecutionRepository {
         chiefComplaint: String?,
         byUid: String
     )
+
+    fun closeStaleVisits(
+        clinicId: String,
+        patientId: String,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    )
+
+    fun saveComplaint(
+        clinicId: String,
+        patientId: String,
+        text: String?,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    )
+
+    fun handoverPatient(
+        clinicId: String,
+        patientId: String,
+        visit: Visit,
+        nextStep: NextStep,
+        note: String?,
+        byUid: String
+    )
+
+    fun finishStaleDraftAndContinue(
+        clinicId: String,
+        patientId: String,
+        staleDraftSession: Session,
+        procedure: Procedure,
+        byUid: String,
+        role: com.aoclinic.app.domain.model.ClinicRole
+    ): String?
 }
