@@ -45,16 +45,15 @@ import com.aoclinic.app.domain.model.ComplicationCatalog
 import com.aoclinic.app.domain.model.DiagnosisUpdate
 import com.aoclinic.app.domain.model.DiagnosisUpdateSuggester
 import com.aoclinic.app.domain.model.Finding
-import com.aoclinic.app.domain.model.FindingScope
+import com.aoclinic.app.domain.model.MoneyFormatter
 import com.aoclinic.app.domain.model.NewFinding
 import com.aoclinic.app.domain.model.PlanItem
-import com.aoclinic.app.domain.model.PriceCatalog
 import com.aoclinic.app.domain.model.Procedure
+import com.aoclinic.app.domain.model.ProcedureLabelFormatter
 import com.aoclinic.app.domain.model.ProcedureStatus
 import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.SessionStatus
 import com.aoclinic.app.domain.model.ToothNotation
-import com.aoclinic.app.domain.model.ToothNumbering
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -82,22 +81,7 @@ fun ProcedureScreen(
     val canManage = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
     val isOwner = effectiveRole == ClinicRole.OWNER
 
-    val family = remember(procedure.familyId) { PriceCatalog.familyById(procedure.familyId) }
-    val familyName = family?.name?.forLocale(isArabic) ?: procedure.familyId
-
-    val toothLabel = if (procedure.teeth.isEmpty()) {
-        when (procedure.scope) {
-            FindingScope.FULL_MOUTH -> stringResource(R.string.selection_scope_full)
-            FindingScope.ARCH -> if (procedure.arch == "UPPER") stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
-            FindingScope.QUADRANT -> if (procedure.quadrant != null) stringResource(R.string.selection_scope_quadrant, procedure.quadrant) else ""
-            else -> ""
-        }
-    } else {
-        procedure.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }
-    }
-
-    val selValues = procedure.selections.values.filter { it.isNotBlank() }
-    val dimText = if (selValues.isNotEmpty()) " (${selValues.joinToString(", ")})" else ""
+    val procLabel = ProcedureLabelFormatter.formatProcedure(procedure, notation, isArabic)
 
     val (statusRes, tone) = when (procedure.status) {
         ProcedureStatus.IN_PROGRESS -> R.string.procedure_status_in_progress to AoPillTone.Warning
@@ -123,7 +107,7 @@ fun ProcedureScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header
+        // Top Bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -134,21 +118,28 @@ fun ProcedureScreen(
             Spacer(modifier = Modifier.width(4.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "$toothLabel · $familyName$dimText",
-                    fontSize = 18.sp,
+                    text = procLabel,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = AoTheme.colors.ink
                 )
-                if (procedure.priceAmount != null) {
-                    Text(
-                        text = "${procedure.priceAmount.toInt()} EGP",
-                        fontSize = 13.sp,
-                        color = AoTheme.colors.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AoPill(text = stringResource(statusRes), tone = tone)
+                    if (effectiveRole != ClinicRole.DOCTOR && procedure.priceAmount != null) {
+                        Text(
+                            text = MoneyFormatter.format(procedure.priceAmount, isArabic),
+                            fontSize = 13.sp,
+                            color = AoTheme.colors.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
-            AoPill(text = stringResource(statusRes), tone = tone)
         }
 
         // Sessions List & Current Editor

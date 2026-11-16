@@ -303,20 +303,20 @@ fun TreatmentPlanTab(
             }
 
             // Sections
-            PlanSection(title = stringResource(R.string.plan_total_proposed), list = proposedItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
+            PlanSection(title = stringResource(R.string.plan_total_proposed), list = proposedItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, showPrices = effectiveRole != ClinicRole.DOCTOR, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
 
-            PlanSection(title = stringResource(R.string.plan_total_accepted), list = acceptedItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
+            PlanSection(title = stringResource(R.string.plan_total_accepted), list = acceptedItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, showPrices = effectiveRole != ClinicRole.DOCTOR, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
 
-            PlanSection(title = stringResource(R.string.plan_total_deferred), list = deferredItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
+            PlanSection(title = stringResource(R.string.plan_total_deferred), list = deferredItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, showPrices = effectiveRole != ClinicRole.DOCTOR, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
 
-            PlanSection(title = stringResource(R.string.plan_total_declined), list = declinedItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
+            PlanSection(title = stringResource(R.string.plan_total_declined), list = declinedItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, showPrices = effectiveRole != ClinicRole.DOCTOR, isSelectMode = isSelectMode, selectedItemIds = selectedItemIds, onToggleSelect = { id -> selectedItemIds = if (id in selectedItemIds) selectedItemIds - id else selectedItemIds + id }, onSelectTooth = onNavigateToTeethTabWithHighlight, onEditPrice = { editingPriceItem = it }, onEditNote = { editingNoteItem = it }, onSetStatus = onSetStatus, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
 
             if (cancelledItems.isNotEmpty()) {
                 TextButton(onClick = { showCancelledSection = !showCancelledSection }) {
                     Text(text = stringResource(R.string.plan_section_cancelled) + " (${cancelledItems.size})", fontSize = 13.sp, color = AoTheme.colors.muted)
                 }
                 AnimatedVisibility(visible = showCancelledSection) {
-                    PlanSection(title = stringResource(R.string.plan_section_cancelled), list = cancelledItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, isSelectMode = false, selectedItemIds = emptySet(), onToggleSelect = {}, onSelectTooth = {}, onEditPrice = {}, onEditNote = {}, onSetStatus = { _, _, _ -> }, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
+                    PlanSection(title = stringResource(R.string.plan_section_cancelled), list = cancelledItems, findings = findings, planContext = planContext, patientAgeYears = patientAgeYears, isArabic = isArabic, notation = notation, canManage = canManage, showPrices = effectiveRole != ClinicRole.DOCTOR, isSelectMode = false, selectedItemIds = emptySet(), onToggleSelect = {}, onSelectTooth = {}, onEditPrice = {}, onEditNote = {}, onSetStatus = { _, _, _ -> }, onRequestAccept = handleAcceptRequest, onRequestStart = handleStartRequest)
                 }
             }
         }
@@ -986,6 +986,7 @@ private fun PlanSection(
     isArabic: Boolean,
     notation: ToothNotation,
     canManage: Boolean,
+    showPrices: Boolean,
     isSelectMode: Boolean,
     selectedItemIds: Set<String>,
     onToggleSelect: (String) -> Unit,
@@ -1013,7 +1014,7 @@ private fun PlanSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = "$title (${list.size})", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                Text(text = "${sum.toInt()} EGP", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
+                if (showPrices) Text(text = "${sum.toInt()} EGP", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1026,6 +1027,7 @@ private fun PlanSection(
                         isArabic = isArabic,
                         notation = notation,
                         canManage = canManage,
+                        showPrices = showPrices,
                         isSelectMode = isSelectMode,
                         isSelected = item.id in selectedItemIds,
                         onToggleSelect = { onToggleSelect(item.id) },
@@ -1051,6 +1053,7 @@ private fun PlanItemRow(
     isArabic: Boolean,
     notation: ToothNotation,
     canManage: Boolean,
+    showPrices: Boolean,
     isSelectMode: Boolean,
     isSelected: Boolean,
     onToggleSelect: () -> Unit,
@@ -1144,8 +1147,10 @@ private fun PlanItemRow(
                 }
             }
 
-            val priceText = if (item.priceAmount != null) "${item.priceAmount.toInt()} EGP" else stringResource(R.string.plan_no_price)
-            Text(text = priceText, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
+            if (showPrices) {
+                val priceText = if (item.priceAmount != null) "${item.priceAmount.toInt()} EGP" else stringResource(R.string.plan_no_price)
+                Text(text = priceText, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
+            }
 
             if (item.note != null) {
                 Text(text = item.note, fontSize = 11.sp, color = AoTheme.colors.muted)

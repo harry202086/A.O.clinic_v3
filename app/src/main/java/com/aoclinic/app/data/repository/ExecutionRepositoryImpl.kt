@@ -2,17 +2,20 @@ package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.BuildConfig
 import com.aoclinic.app.domain.model.FindingScope
+import com.aoclinic.app.domain.model.LedgerType
 import com.aoclinic.app.domain.model.NextStep
 import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.PlanItemDraft
 import com.aoclinic.app.domain.model.PlanItemStatus
 import com.aoclinic.app.domain.model.PriceSource
 import com.aoclinic.app.domain.model.Procedure
+import com.aoclinic.app.domain.model.ProcedureLabelFormatter
 import com.aoclinic.app.domain.model.ProcedureStatus
 import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.SessionStatus
 import com.aoclinic.app.domain.model.StartResult
 import com.aoclinic.app.domain.model.StartRules
+import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.Visit
 import com.aoclinic.app.domain.model.VisitStatus
 import com.aoclinic.app.domain.repository.ExecutionRepository
@@ -335,7 +338,9 @@ class ExecutionRepositoryImpl(
         clinicId: String,
         patientId: String,
         item: PlanItem,
-        doctorUid: String
+        doctorUid: String,
+        discountAmount: Double?,
+        discountReason: String?
     ): String? {
         val check = StartRules.canStart(item, _procedures.value)
         if (check !is StartResult.Ok) return null
@@ -434,6 +439,43 @@ class ExecutionRepositoryImpl(
 
         batch.update(itemRef, itemUpdateMap)
 
+        // 5. Ledger Charge & Patient balance
+        val listAmt = item.priceAmount ?: 0.0
+        val discAmt = if (discountAmount != null && discountAmount > 0.0) discountAmount else null
+        val netAmt = listAmt - (discAmt ?: 0.0)
+
+        val ledgerRef = patientRef.collection("ledger").document()
+        val ledgerMap = mutableMapOf<String, Any>(
+            "id" to ledgerRef.id,
+            "patientId" to patientId,
+            "type" to LedgerType.CHARGE.name,
+            "amount" to netAmt,
+            "listAmount" to listAmt,
+            "procedureId" to procId,
+            "planItemId" to item.id,
+            "visitId" to visitId,
+            "description" to ProcedureLabelFormatter.formatPlanItem(item, ToothNotation.PALMER, false),
+            "createdAt" to now,
+            "createdBy" to doctorUid,
+            "schemaVersion" to 1
+        )
+        if (discAmt != null) {
+            ledgerMap["discountAmount"] = discAmt
+        }
+        val trimmedDiscReason = discountReason?.trim()?.take(300)
+        if (!trimmedDiscReason.isNullOrBlank()) {
+            ledgerMap["discountReason"] = trimmedDiscReason
+        }
+        batch.set(ledgerRef, ledgerMap)
+
+        batch.update(
+            patientRef,
+            mapOf(
+                "balance" to FieldValue.increment(netAmt),
+                "updatedAt" to now
+            )
+        )
+
         batch.commit().addOnFailureListener { error ->
             if (BuildConfig.DEBUG) {
                 _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
@@ -447,7 +489,9 @@ class ExecutionRepositoryImpl(
         clinicId: String,
         patientId: String,
         drafts: List<PlanItemDraft>,
-        doctorUid: String
+        doctorUid: String,
+        discountAmount: Double?,
+        discountReason: String?
     ): List<String> {
         if (drafts.isEmpty()) return emptyList()
 
@@ -534,7 +578,7 @@ class ExecutionRepositoryImpl(
             }
 
             // Batch 2: start procedure from item with adhoc = true
-            val procId = startProcedureFromPlanItem(clinicId, patientId, createdItem, doctorUid)
+            val procId = startProcedureFromPlanItem(clinicId, patientId, createdItem, doctorUid, discountAmount, discountReason)
             if (procId != null) {
                 val pRef = patientRef.collection("procedures").document(procId)
                 pRef.update("adhoc", true)
@@ -591,6 +635,43 @@ class ExecutionRepositoryImpl(
             }
         }
 
+        return sessionId
+    }
+
+    override fun continueProcedure(clinicId: String, patientId: String, procedure: Procedure, doctorUid: String): String? {
+        val procSessions = _sessions.value.filter { it.procedureId == procedure.id }
+        val lastSession = procSessions.maxByOrNull { it.sessionNo }
+        val patientRef = firestore.collection("clinics_v3").document(clinicId).collection("patients").document(patientId)
+        val openVisit = _visits.value.firstOrNull { it.status == VisitStatus.OPEN }
+        val needsSession = lastSession?.status == SessionStatus.DONE || lastSession == null
+        if (!needsSession && openVisit != null) return lastSession?.id
+        val now = System.currentTimeMillis()
+        val batch = firestore.batch()
+        val visitId = openVisit?.id ?: patientRef.collection("visits").document().id
+        if (openVisit == null) {
+            val visitRef = patientRef.collection("visits").document(visitId)
+            batch.set(visitRef, mapOf(
+                "id" to visitId, "patientId" to patientId, "status" to VisitStatus.OPEN.name,
+                "startedAt" to now, "startedBy" to doctorUid, "doctorId" to doctorUid,
+                "nextStep" to NextStep.NONE.name, "source" to "MANUAL", "updatedAt" to now,
+                "updatedBy" to doctorUid, "schemaVersion" to 1
+            ))
+        }
+        val sessionId = if (needsSession) {
+            val sessionRef = patientRef.collection("sessions").document()
+            val newSessionId = sessionRef.id
+            batch.set(sessionRef, mapOf(
+                "id" to newSessionId, "patientId" to patientId, "procedureId" to procedure.id,
+                "visitId" to visitId, "sessionNo" to ((lastSession?.sessionNo ?: 0) + 1),
+                "status" to SessionStatus.DRAFT.name, "sessionDate" to now, "doctorId" to doctorUid,
+                "createdAt" to now, "createdBy" to doctorUid, "updatedAt" to now,
+                "updatedBy" to doctorUid, "schemaVersion" to 1
+            ))
+            newSessionId
+        } else lastSession?.id
+        batch.commit().addOnFailureListener { error ->
+            if (BuildConfig.DEBUG) _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+        }
         return sessionId
     }
 
@@ -806,36 +887,105 @@ class ExecutionRepositoryImpl(
             .collection("patients")
             .document(patientId)
 
-        val batch = firestore.batch()
-        val now = System.currentTimeMillis()
+        patientRef.collection("ledger")
+            .whereEqualTo("procedureId", procedure.id)
+            .whereEqualTo("type", LedgerType.CHARGE.name)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val charges = snapshot.documents.mapNotNull { doc ->
+                    val data = doc.data ?: return@mapNotNull null
+                    val id = doc.id
+                    val amount = (data["amount"] as? Number)?.toDouble() ?: 0.0
+                    id to amount
+                }
 
-        // 1. Procedure -> CANCELLED
-        val procRef = patientRef.collection("procedures").document(procedure.id)
-        val procMap = mutableMapOf<String, Any>()
-        procMap["status"] = ProcedureStatus.CANCELLED.name
-        procMap["cancelledAt"] = now
-        procMap["cancelledBy"] = byUid
-        procMap["cancelReason"] = reason.trim().take(500)
-        procMap["updatedAt"] = now
-        procMap["updatedBy"] = byUid
-        batch.update(procRef, procMap)
+                patientRef.collection("ledger")
+                    .whereEqualTo("type", LedgerType.REVERSAL.name)
+                    .get()
+                    .addOnSuccessListener { revSnapshot ->
+                        val reversedIds = revSnapshot.documents.mapNotNull { it.getString("reverses") }.toSet()
+                        val activeCharge = charges.firstOrNull { it.first !in reversedIds }
 
-        // 2. Plan Item -> ACCEPTED
-        val itemRef = patientRef.collection("plan_items").document(procedure.planItemId)
-        val itemMap = mutableMapOf<String, Any>()
-        itemMap["status"] = PlanItemStatus.ACCEPTED.name
-        itemMap["statusReason"] = reason.trim().take(500)
-        itemMap["statusAt"] = now
-        itemMap["statusBy"] = byUid
-        itemMap["updatedAt"] = now
-        itemMap["updatedBy"] = byUid
-        batch.update(itemRef, itemMap)
+                        if (activeCharge == null) {
+                            if (BuildConfig.DEBUG) {
+                                _syncEvents.tryEmit(ExecutionSyncEvent.Rejected("ledger_charge_not_found"))
+                            }
+                            return@addOnSuccessListener
+                        }
 
-        batch.commit().addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+                        val (chargeId, chargeAmount) = activeCharge
+                        val batch = firestore.batch()
+                        val now = System.currentTimeMillis()
+
+                        // 1. Procedure -> CANCELLED
+                        val procRef = patientRef.collection("procedures").document(procedure.id)
+                        val procMap = mutableMapOf<String, Any>(
+                            "status" to ProcedureStatus.CANCELLED.name,
+                            "cancelledAt" to now,
+                            "cancelledBy" to byUid,
+                            "cancelReason" to reason.trim().take(500),
+                            "updatedAt" to now,
+                            "updatedBy" to byUid
+                        )
+                        batch.update(procRef, procMap)
+
+                        // 2. Plan Item -> ACCEPTED
+                        val itemRef = patientRef.collection("plan_items").document(procedure.planItemId)
+                        val itemMap = mutableMapOf<String, Any>(
+                            "status" to PlanItemStatus.ACCEPTED.name,
+                            "statusReason" to reason.trim().take(500),
+                            "statusAt" to now,
+                            "statusBy" to byUid,
+                            "updatedAt" to now,
+                            "updatedBy" to byUid
+                        )
+                        batch.update(itemRef, itemMap)
+
+                        // 3. Ledger REVERSAL
+                        val ledgerRef = patientRef.collection("ledger").document()
+                        val reversalMap = mutableMapOf<String, Any>(
+                            "id" to ledgerRef.id,
+                            "patientId" to patientId,
+                            "type" to LedgerType.REVERSAL.name,
+                            "amount" to chargeAmount,
+                            "reverses" to chargeId,
+                            "procedureId" to procedure.id,
+                            "planItemId" to procedure.planItemId,
+                            "visitId" to procedure.visitId,
+                            "reason" to reason.trim().take(300),
+                            "description" to "Reversal for procedure cancellation",
+                            "createdAt" to now,
+                            "createdBy" to byUid,
+                            "schemaVersion" to 1
+                        )
+                        batch.set(ledgerRef, reversalMap)
+
+                        // 4. Patient balance decrement
+                        batch.update(
+                            patientRef,
+                            mapOf(
+                                "balance" to FieldValue.increment(-chargeAmount),
+                                "updatedAt" to now
+                            )
+                        )
+
+                        batch.commit().addOnFailureListener { error ->
+                            if (BuildConfig.DEBUG) {
+                                _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+                            }
+                        }
+                    }
+                    .addOnFailureListener { error ->
+                        if (BuildConfig.DEBUG) {
+                            _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+                        }
+                    }
             }
-        }
+            .addOnFailureListener { error ->
+                if (BuildConfig.DEBUG) {
+                    _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+                }
+            }
     }
 
     override fun closeVisit(
@@ -846,31 +996,47 @@ class ExecutionRepositoryImpl(
         note: String?,
         byUid: String
     ) {
-        val docRef = firestore
+        val patientRef = firestore
             .collection("clinics_v3")
             .document(clinicId)
             .collection("patients")
             .document(patientId)
-            .collection("visits")
-            .document(visit.id)
 
+        val batch = firestore.batch()
         val now = System.currentTimeMillis()
-        val map = mutableMapOf<String, Any>()
-        map["status"] = VisitStatus.CLOSED.name
-        map["closedAt"] = now
-        map["closedBy"] = byUid
-        map["nextStep"] = nextStep.name
-        map["updatedAt"] = now
-        map["updatedBy"] = byUid
 
+        val visitRef = patientRef.collection("visits").document(visit.id)
+        val visitMap = mutableMapOf<String, Any>(
+            "status" to VisitStatus.CLOSED.name,
+            "closedAt" to now,
+            "closedBy" to byUid,
+            "nextStep" to nextStep.name,
+            "updatedAt" to now,
+            "updatedBy" to byUid
+        )
         val trimmed = note?.trim()?.take(300)
         if (!trimmed.isNullOrBlank()) {
-            map["nextStepNote"] = trimmed
+            visitMap["nextStepNote"] = trimmed
         } else {
-            map["nextStepNote"] = FieldValue.delete()
+            visitMap["nextStepNote"] = FieldValue.delete()
+        }
+        batch.update(visitRef, visitMap)
+
+        val draftSessions = _sessions.value.filter { it.visitId == visit.id && it.status == SessionStatus.DRAFT }
+        for (sess in draftSessions) {
+            val sessRef = patientRef.collection("sessions").document(sess.id)
+            batch.update(
+                sessRef,
+                mapOf(
+                    "status" to SessionStatus.DONE.name,
+                    "doneAt" to now,
+                    "updatedAt" to now,
+                    "updatedBy" to byUid
+                )
+            )
         }
 
-        docRef.update(map).addOnFailureListener { error ->
+        batch.commit().addOnFailureListener { error ->
             if (BuildConfig.DEBUG) {
                 _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
             }

@@ -56,6 +56,9 @@ val appModule = module {
     single<com.aoclinic.app.domain.repository.ExecutionRepository> {
         com.aoclinic.app.data.repository.ExecutionRepositoryImpl(get())
     }
+    single<com.aoclinic.app.domain.repository.LedgerRepository> {
+        com.aoclinic.app.data.repository.LedgerRepositoryImpl(get())
+    }
 
     single { PinStore(androidContext()) }
     single { AppLockManager(get(), get()) }
@@ -73,7 +76,7 @@ val appModule = module {
     viewModel { ClinicImportViewModel(get()) }
     viewModel { AddPatientViewModel(get()) }
     viewModel { PatientListViewModel(get()) }
-    viewModel { com.aoclinic.app.feature.patients.PatientCenterViewModel(get()) }
+    viewModel { com.aoclinic.app.feature.patients.PatientCenterViewModel(get(), get()) }
     viewModel { com.aoclinic.app.feature.patients.PatientImportViewModel(get()) }
     viewModel { com.aoclinic.app.feature.prices.PriceListViewModel(get()) }
     viewModel { com.aoclinic.app.feature.prices.PriceFamilyViewModel(get()) }

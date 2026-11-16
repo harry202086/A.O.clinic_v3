@@ -3,13 +3,19 @@ package com.aoclinic.app.feature.patients
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aoclinic.app.core.util.ArabicNormalizer
+import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.model.LedgerEntry
+import com.aoclinic.app.domain.model.PaymentMethod
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PatientStatus
 import com.aoclinic.app.domain.model.PhoneOwner
+import com.aoclinic.app.domain.repository.LedgerRepository
+import com.aoclinic.app.domain.repository.LedgerSyncEvent
 import com.aoclinic.app.domain.repository.PatientEdit
 import com.aoclinic.app.domain.repository.PatientRepository
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -56,8 +62,39 @@ data class PatientCenterUiState(
 }
 
 class PatientCenterViewModel(
-    private val patientRepository: PatientRepository
+    private val patientRepository: PatientRepository,
+    private val ledgerRepository: LedgerRepository
 ) : ViewModel() {
+
+    val ledgerEntries: StateFlow<List<LedgerEntry>> = ledgerRepository.entries
+    val ledgerSyncEvents: SharedFlow<LedgerSyncEvent> = ledgerRepository.syncEvents
+
+    fun observeLedger(clinicId: String, role: ClinicRole, patientId: String) {
+        if (role == ClinicRole.OWNER || role == ClinicRole.ASSISTANT) {
+            ledgerRepository.observePatient(clinicId, patientId)
+        } else {
+            ledgerRepository.stopObserving()
+        }
+    }
+
+    fun stopLedgerObservation() {
+        ledgerRepository.stopObserving()
+    }
+
+    fun addPayment(
+        clinicId: String,
+        patientId: String,
+        amount: Double,
+        method: PaymentMethod,
+        note: String?,
+        byUid: String
+    ) {
+        ledgerRepository.addPayment(clinicId, patientId, amount, method, note, byUid)
+    }
+
+    fun recalculateBalance(clinicId: String, patientId: String, byUid: String) {
+        ledgerRepository.recalculateBalance(clinicId, patientId, byUid)
+    }
 
     val patientsCache: StateFlow<List<Patient>> = patientRepository.patientsCache
 

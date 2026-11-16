@@ -33,14 +33,18 @@ interface ExecutionRepository {
         clinicId: String,
         patientId: String,
         item: PlanItem,
-        doctorUid: String
+        doctorUid: String,
+        discountAmount: Double? = null,
+        discountReason: String? = null
     ): String?
 
     fun startAdHoc(
         clinicId: String,
         patientId: String,
         drafts: List<PlanItemDraft>,
-        doctorUid: String
+        doctorUid: String,
+        discountAmount: Double? = null,
+        discountReason: String? = null
     ): List<String>
 
     fun addSession(
@@ -49,6 +53,8 @@ interface ExecutionRepository {
         procedure: Procedure,
         doctorUid: String
     ): String?
+
+    fun continueProcedure(clinicId: String, patientId: String, procedure: Procedure, doctorUid: String): String?
 
     fun saveSessionDraft(
         clinicId: String,

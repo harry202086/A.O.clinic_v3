@@ -49,19 +49,26 @@ class ExecutionViewModel(
         clinicId: String,
         patientId: String,
         item: PlanItem,
-        doctorUid: String
+        doctorUid: String,
+        discountAmount: Double? = null,
+        discountReason: String? = null
     ): String? {
-        return executionRepository.startProcedureFromPlanItem(clinicId, patientId, item, doctorUid)
+        return executionRepository.startProcedureFromPlanItem(clinicId, patientId, item, doctorUid, discountAmount, discountReason)
     }
 
     fun startAdHoc(
         clinicId: String,
         patientId: String,
         drafts: List<PlanItemDraft>,
-        doctorUid: String
+        doctorUid: String,
+        discountAmount: Double? = null,
+        discountReason: String? = null
     ): List<String> {
-        return executionRepository.startAdHoc(clinicId, patientId, drafts, doctorUid)
+        return executionRepository.startAdHoc(clinicId, patientId, drafts, doctorUid, discountAmount, discountReason)
     }
+
+    fun continueProcedure(clinicId: String, patientId: String, procedure: Procedure, doctorUid: String): String? =
+        executionRepository.continueProcedure(clinicId, patientId, procedure, doctorUid)
 
     fun addSession(
         clinicId: String,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -38,19 +39,17 @@ import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicRole
-import com.aoclinic.app.domain.model.FindingScope
+import com.aoclinic.app.domain.model.MoneyFormatter
 import com.aoclinic.app.domain.model.NextStep
 import com.aoclinic.app.domain.model.PlanItem
-import com.aoclinic.app.domain.model.PlanItemDraft
-import com.aoclinic.app.domain.model.PriceCatalog
 import com.aoclinic.app.domain.model.Procedure
+import com.aoclinic.app.domain.model.ProcedureLabelFormatter
 import com.aoclinic.app.domain.model.ProcedureStatus
 import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.SessionStatus
 import com.aoclinic.app.domain.model.StartResult
 import com.aoclinic.app.domain.model.StartRules
 import com.aoclinic.app.domain.model.ToothNotation
-import com.aoclinic.app.domain.model.ToothNumbering
 import com.aoclinic.app.domain.model.Visit
 import com.aoclinic.app.domain.model.VisitStatus
 import java.text.SimpleDateFormat
@@ -70,13 +69,17 @@ fun VisitTab(
     onCloseVisit: (visit: Visit, nextStep: NextStep, note: String?) -> Unit,
     onUpdateChiefComplaint: (visitId: String, complaint: String?) -> Unit,
     onStartProcedureFromPlan: (PlanItem) -> Unit,
-    onStartAdHocProcedure: (List<PlanItemDraft>) -> Unit,
+    onStartAdHocProcedure: () -> Unit,
     onSelectProcedure: (Procedure) -> Unit,
+    onContinueProcedure: (Procedure) -> Unit,
+    onResumeProcedure: (Procedure) -> Unit,
+    onSelectVisit: (Visit) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val canManage = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
     val openVisit = remember(visits) { visits.firstOrNull { it.status == VisitStatus.OPEN } }
     val previousVisits = remember(visits) { visits.filter { it.status == VisitStatus.CLOSED }.take(10) }
+    val openProcedures = remember(procedures) { procedures.filter { it.status == ProcedureStatus.IN_PROGRESS || it.status == ProcedureStatus.ON_HOLD } }
 
     var showStartVisitDialog by remember { mutableStateOf(false) }
     var showCloseVisitDialog by remember { mutableStateOf(false) }
@@ -88,6 +91,76 @@ fun VisitTab(
             .padding(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Open Procedures Section (Always Visible)
+        Text(
+            text = stringResource(R.string.visit_open_procedures) + " (${openProcedures.size})",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = AoTheme.colors.ink
+        )
+
+        if (openProcedures.isEmpty()) {
+            Text(text = "No open procedures.", fontSize = 13.sp, color = AoTheme.colors.muted)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                openProcedures.forEach { proc ->
+                    val procLabel = ProcedureLabelFormatter.formatProcedure(proc, notation, isArabic)
+                    val procSessions = sessions.filter { it.procedureId == proc.id }
+                    val startedDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(proc.startedAt))
+
+                    val (statusRes, tone) = when (proc.status) {
+                        ProcedureStatus.IN_PROGRESS -> R.string.procedure_status_in_progress to AoPillTone.Warning
+                        ProcedureStatus.ON_HOLD -> R.string.procedure_status_on_hold to AoPillTone.Info
+                        else -> R.string.procedure_status_in_progress to AoPillTone.Neutral
+                    }
+
+                    AoCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectProcedure(proc) }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(text = procLabel, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                                AoPill(text = stringResource(statusRes), tone = tone)
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(text = "${procSessions.size} session(s) · Started $startedDateStr", fontSize = 12.sp, color = AoTheme.colors.muted)
+                                if (canManage) {
+                                    if (proc.status == ProcedureStatus.ON_HOLD) {
+                                        AoButton(
+                                            text = stringResource(R.string.procedure_resume),
+                                            onClick = { onResumeProcedure(proc) },
+                                            style = AoButtonStyle.Secondary
+                                        )
+                                    } else {
+                                        AoButton(
+                                            text = stringResource(R.string.visit_continue),
+                                            onClick = { onContinueProcedure(proc) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (openVisit == null) {
             // No open visit card
             AoCard(modifier = Modifier.fillMaxWidth()) {
@@ -123,9 +196,15 @@ fun VisitTab(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     previousVisits.forEach { visit ->
                         val dateStr = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(visit.startedAt))
-                        val visitProcs = procedures.filter { it.visitId == visit.id }
+                        val visitProcs = procedures.filter { proc ->
+                            proc.visitId == visit.id || sessions.any { s -> s.procedureId == proc.id && s.visitId == visit.id }
+                        }
 
-                        AoCard(modifier = Modifier.fillMaxWidth()) {
+                        AoCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectVisit(visit) }
+                        ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -138,7 +217,7 @@ fun VisitTab(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.visit_started_at, dateStr),
+                                        text = stringResource(R.string.visit_started_title, dateStr),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = AoTheme.colors.ink
@@ -168,7 +247,9 @@ fun VisitTab(
         } else {
             // Open Visit Card
             val startedStr = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(openVisit.startedAt))
-            val visitProcedures = procedures.filter { it.visitId == openVisit.id }
+            val visitProcedures = procedures.filter { proc ->
+                proc.visitId == openVisit.id || sessions.any { s -> s.procedureId == proc.id && s.visitId == openVisit.id }
+            }
 
             AoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -184,15 +265,10 @@ fun VisitTab(
                     ) {
                         Column {
                             Text(
-                                text = stringResource(R.string.visit_status_open),
-                                fontSize = 16.sp,
+                                text = stringResource(R.string.visit_started_title, startedStr),
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AoTheme.colors.primary
-                            )
-                            Text(
-                                text = stringResource(R.string.visit_started_at, startedStr),
-                                fontSize = 12.sp,
-                                color = AoTheme.colors.muted
+                                color = AoTheme.colors.ink
                             )
                         }
                         AoPill(text = stringResource(R.string.visit_status_open), tone = AoPillTone.Warning)
@@ -252,30 +328,14 @@ fun VisitTab(
 
             if (visitProcedures.isEmpty()) {
                 Text(
-                    text = "No procedures started in this visit yet.",
+                    text = "No procedures in this visit yet.",
                     fontSize = 13.sp,
                     color = AoTheme.colors.muted
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     visitProcedures.forEach { proc ->
-                        val family = PriceCatalog.familyById(proc.familyId)
-                        val familyName = family?.name?.forLocale(isArabic) ?: proc.familyId
-
-                        val toothLabel = if (proc.teeth.isEmpty()) {
-                            when (proc.scope) {
-                                FindingScope.FULL_MOUTH -> stringResource(R.string.selection_scope_full)
-                                FindingScope.ARCH -> if (proc.arch == "UPPER") stringResource(R.string.selection_scope_arch_upper) else stringResource(R.string.selection_scope_arch_lower)
-                                FindingScope.QUADRANT -> if (proc.quadrant != null) stringResource(R.string.selection_scope_quadrant, proc.quadrant) else ""
-                                else -> ""
-                            }
-                        } else {
-                            proc.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }
-                        }
-
-                        val selValues = proc.selections.values.filter { it.isNotBlank() }
-                        val dimText = if (selValues.isNotEmpty()) " (${selValues.joinToString(", ")})" else ""
-
+                        val procLabel = ProcedureLabelFormatter.formatProcedure(proc, notation, isArabic)
                         val procSessions = sessions.filter { it.procedureId == proc.id }
                         val lastSession = procSessions.maxByOrNull { it.sessionNo }
 
@@ -303,7 +363,7 @@ fun VisitTab(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "$toothLabel · $familyName$dimText",
+                                        text = procLabel,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = AoTheme.colors.ink
@@ -325,9 +385,9 @@ fun VisitTab(
                                         fontSize = 12.sp,
                                         color = AoTheme.colors.muted
                                     )
-                                    if (proc.priceAmount != null) {
+                                    if (effectiveRole != ClinicRole.DOCTOR && proc.priceAmount != null) {
                                         Text(
-                                            text = "${proc.priceAmount.toInt()} EGP",
+                                            text = MoneyFormatter.format(proc.priceAmount, isArabic),
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = AoTheme.colors.primary
@@ -498,9 +558,7 @@ fun VisitTab(
                         Text(text = "No startable items in the plan.", fontSize = 12.sp, color = AoTheme.colors.muted)
                     } else {
                         startableItems.forEach { item ->
-                            val family = PriceCatalog.familyById(item.familyId)
-                            val familyName = family?.name?.forLocale(isArabic) ?: item.familyId
-                            val toothLabel = if (item.teeth.isNotEmpty()) item.teeth.joinToString(", ") { ToothNumbering.display(it, notation) } else item.scope.name
+                            val itemLabel = ProcedureLabelFormatter.formatPlanItem(item, notation, isArabic)
 
                             Row(
                                 modifier = Modifier
@@ -513,10 +571,21 @@ fun VisitTab(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(text = "$toothLabel · $familyName", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text(text = "${item.priceAmount?.toInt() ?: 0} EGP", fontSize = 13.sp, color = AoTheme.colors.primary, fontWeight = FontWeight.Bold)
+                                Text(text = itemLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                if (item.priceAmount != null) {
+                                    Text(text = MoneyFormatter.format(item.priceAmount, isArabic), fontSize = 13.sp, color = AoTheme.colors.primary, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = stringResource(R.string.visit_not_in_plan), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = {
+                        showStartProcedureSheet = false
+                        onStartAdHocProcedure()
+                    }) {
+                        Text(stringResource(R.string.plan_add), fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
                     }
                 }
             },
