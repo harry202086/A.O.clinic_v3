@@ -54,12 +54,16 @@ fun HandoverSheet(
     onConfirmHandover: (nextStep: NextStep, note: String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedNextStep by remember { mutableStateOf(NextStep.BOOK) }
-    var noteInput by remember { mutableStateOf("") }
-
     val continuingProcedures = remember(procedures) {
         procedures.filter { it.status == ProcedureStatus.IN_PROGRESS || it.status == ProcedureStatus.ON_HOLD }
     }
+
+    val hasContinuing = continuingProcedures.isNotEmpty()
+    var selectedNextStep by remember { mutableStateOf(if (hasContinuing) NextStep.BOOK else NextStep.NOT_NEEDED) }
+    val suggestedStep = if (hasContinuing) NextStep.BOOK else NextStep.NOT_NEEDED
+    val hasDraftSessionsToday = todaySessions.any { it.status == SessionStatus.DRAFT }
+
+    var noteInput by remember { mutableStateOf("") }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -91,7 +95,7 @@ fun HandoverSheet(
 
             if (todaySessions.isEmpty()) {
                 Text(
-                    text = "No sessions recorded today.",
+                    text = stringResource(R.string.handover_nothing_today),
                     fontSize = 13.sp,
                     color = AoTheme.colors.muted
                 )
@@ -181,7 +185,10 @@ fun HandoverSheet(
                 ) {
                     RadioButton(selected = selectedNextStep == step, onClick = { selectedNextStep = step })
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = label, fontSize = 13.sp, color = AoTheme.colors.ink)
+                    Text(text = label, fontSize = 13.sp, color = AoTheme.colors.ink, modifier = Modifier.weight(1f))
+                    if (step == suggestedStep) {
+                        AoPill(text = stringResource(R.string.handover_suggested), tone = AoPillTone.Info)
+                    }
                 }
             }
 
@@ -192,12 +199,14 @@ fun HandoverSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Plain Lock Note Sentence
-            Text(
-                text = stringResource(R.string.handover_lock_note),
-                fontSize = 12.sp,
-                color = AoTheme.colors.muted
-            )
+            // Plain Lock Note Sentence (only when DRAFT sessions exist today)
+            if (hasDraftSessionsToday) {
+                Text(
+                    text = stringResource(R.string.handover_lock_note),
+                    fontSize = 12.sp,
+                    color = AoTheme.colors.muted
+                )
+            }
 
             // Confirm Handover Button
             AoButton(

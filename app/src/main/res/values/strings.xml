@@ -719,4 +719,17 @@
     <string name="complaint_cosmetic">Cosmetic</string>
     <string name="complaint_missing_tooth">Missing tooth</string>
     <string name="complaint_other">Other</string>
+    <string name="today_complaint_edit">Edit</string>
+    <string name="procedure_row_sessions">%1$d session(s)</string>
+    <string name="handover_nothing_today">Nothing was recorded today.</string>
+    <string name="handover_suggested">Suggested</string>
+    <string name="procedure_already_open">This procedure is already open for the same tooth.</string>
+    <string name="procedure_continue_existing">Continue the existing procedure</string>
+    <string name="next_step_title">What next?</string>
+    <string name="next_step_start_now">Start now</string>
+    <string name="next_step_add_plan">Add to plan</string>
+    <string name="next_step_just_record">Just record</string>
+    <string name="next_step_close">Close</string>
+    <string name="header_call">Call</string>
+    <string name="header_whatsapp">WhatsApp</string>
 </resources>

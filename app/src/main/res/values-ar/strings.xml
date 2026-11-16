@@ -719,4 +719,17 @@
     <string name="complaint_cosmetic">تجميل</string>
     <string name="complaint_missing_tooth">سن مفقود</string>
     <string name="complaint_other">أخرى</string>
+    <string name="today_complaint_edit">تعديل</string>
+    <string name="procedure_row_sessions">%1$d جلسة</string>
+    <string name="handover_nothing_today">لم يُسجَّل شيء اليوم.</string>
+    <string name="handover_suggested">مقترح</string>
+    <string name="procedure_already_open">هذا الإجراء مفتوح بالفعل لنفس السن.</string>
+    <string name="procedure_continue_existing">متابعة الإجراء الحالي</string>
+    <string name="next_step_title">ماذا بعد؟</string>
+    <string name="next_step_start_now">ابدأ الآن</string>
+    <string name="next_step_add_plan">أضف للخطة</string>
+    <string name="next_step_just_record">تسجيل فقط</string>
+    <string name="next_step_close">إغلاق</string>
+    <string name="header_call">اتصال</string>
+    <string name="header_whatsapp">واتساب</string>
 </resources>

@@ -128,7 +128,7 @@ class FindingRepositoryImpl(
         requests: List<NewFinding>,
         byUid: String,
         todayVisitId: String?
-    ): List<String> {
+    ): List<Finding> {
         if (requests.isEmpty()) return emptyList()
 
         val collectionRef = firestore
@@ -140,12 +140,29 @@ class FindingRepositoryImpl(
 
         val batch = firestore.batch()
         val now = System.currentTimeMillis()
-        val createdIds = mutableListOf<String>()
+        val createdFindings = mutableListOf<Finding>()
 
         for (request in requests) {
             val docRef = collectionRef.document()
             val docId = docRef.id
-            createdIds.add(docId)
+
+            val finding = Finding(
+                id = docId,
+                patientId = patientId,
+                scope = request.scope,
+                teeth = request.teeth,
+                quadrant = request.quadrant,
+                arch = request.arch,
+                typeId = request.typeId,
+                surfaces = request.surfaces,
+                severityId = request.severityId,
+                note = request.note?.trim()?.take(500),
+                status = FindingStatus.ACTIVE,
+                examDate = request.examDate,
+                recordedAt = now,
+                recordedBy = byUid
+            )
+            createdFindings.add(finding)
 
             val dataMap = mutableMapOf<String, Any>()
             dataMap["id"] = docId
@@ -191,7 +208,7 @@ class FindingRepositoryImpl(
                 _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
             }
         }
-        return createdIds
+        return createdFindings
     }
 
     override fun updateNote(
