@@ -732,4 +732,23 @@
     <string name="next_step_close">Close</string>
     <string name="header_call">Call</string>
     <string name="header_whatsapp">WhatsApp</string>
+    <string name="finding_save_n">Save %1$d records</string>
+    <string name="finding_excluded_hint">Not compatible with the other selected items.</string>
+    <string name="finding_already_recorded">Already recorded</string>
+    <string name="file_section_patient_data">Patient data</string>
+    <string name="file_section_history">Visit history</string>
+    <string name="file_coming_soon">Coming soon</string>
+    <string name="procedure_already_open_title">Procedure already open</string>
+    <string name="procedure_already_open_body">This procedure is already open for the same tooth.</string>
+    <string name="start_tag_already_open">Already open</string>
+    <string name="skipped_count">%1$d skipped (already open)</string>
+    <string name="finish_procedure">Finish procedure</string>
+    <string name="end_todays_work">End today\'s work</string>
+    <string name="complete_treatment">Complete treatment</string>
+    <string name="finish_summary_session">Session %1$d of %2$s will be finished and locked.</string>
+    <string name="finish_summary_procedure">The procedure and its plan item become Completed.</string>
+    <string name="finish_summary_continues">The procedure stays open for the next visit.</string>
+    <string name="finish_no_notes">No notes</string>
+    <string name="diagnosis_update_hint">Nothing is changed in the diagnosis unless you confirm.</string>
+    <string name="more_options">More options</string>
 </resources>

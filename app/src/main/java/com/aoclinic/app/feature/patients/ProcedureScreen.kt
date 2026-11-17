@@ -3,6 +3,7 @@ package com.aoclinic.app.feature.patients
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,14 +14,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +49,7 @@ import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.ComplicationCatalog
 import com.aoclinic.app.domain.model.DiagnosisUpdate
 import com.aoclinic.app.domain.model.DiagnosisUpdateSuggester
+import com.aoclinic.app.domain.model.FamilySessionPolicy
 import com.aoclinic.app.domain.model.Finding
 import com.aoclinic.app.domain.model.MoneyFormatter
 import com.aoclinic.app.domain.model.NewFinding
@@ -52,12 +58,14 @@ import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.ProcedureLabelFormatter
 import com.aoclinic.app.domain.model.ProcedureStatus
 import com.aoclinic.app.domain.model.Session
+import com.aoclinic.app.domain.model.SessionPolicy
 import com.aoclinic.app.domain.model.SessionStatus
 import com.aoclinic.app.domain.model.ToothNotation
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProcedureScreen(
     procedure: Procedure,
@@ -93,13 +101,16 @@ fun ProcedureScreen(
     val currentDraftSession = remember(sessions) { sessions.firstOrNull { it.status == SessionStatus.DRAFT } }
     val lastSession = remember(sessions) { sessions.maxByOrNull { it.sessionNo } }
 
-    var showCompleteConfirm by remember { mutableStateOf(false) }
-    var showDiagnosisUpdateDialog by remember { mutableStateOf(false) }
-    var diagnosisUpdatesToApply by remember { mutableStateOf<List<DiagnosisUpdate>>(emptyList()) }
-    var checkedUpdateKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showFinishSheet by remember { mutableStateOf(false) }
+    var currentFinishType by remember { mutableStateOf(FinishType.END_TODAYS_WORK) }
 
     var showHoldDialog by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
+    var overflowMenuExpanded by remember { mutableStateOf(false) }
+
+    val policy = remember(procedure.familyId) {
+        FamilySessionPolicy.getPolicy(procedure.familyId)
+    }
 
     Column(
         modifier = modifier
@@ -137,6 +148,46 @@ fun ProcedureScreen(
                             color = AoTheme.colors.primary,
                             fontWeight = FontWeight.Bold
                         )
+                    }
+                }
+            }
+
+            if (canManage && (procedure.status == ProcedureStatus.IN_PROGRESS || procedure.status == ProcedureStatus.ON_HOLD)) {
+                Box {
+                    IconButton(onClick = { overflowMenuExpanded = true }) {
+                        Icon(imageVector = Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options), tint = AoTheme.colors.ink)
+                    }
+                    DropdownMenu(
+                        expanded = overflowMenuExpanded,
+                        onDismissRequest = { overflowMenuExpanded = false }
+                    ) {
+                        if (procedure.status == ProcedureStatus.IN_PROGRESS) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.procedure_hold)) },
+                                onClick = {
+                                    overflowMenuExpanded = false
+                                    showHoldDialog = true
+                                }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.procedure_resume)) },
+                                onClick = {
+                                    overflowMenuExpanded = false
+                                    onResumeProcedure()
+                                }
+                            )
+                        }
+
+                        if (isOwner) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.procedure_cancel), color = AoTheme.colors.danger) },
+                                onClick = {
+                                    overflowMenuExpanded = false
+                                    showCancelDialog = true
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -258,13 +309,6 @@ fun ProcedureScreen(
                                 )
                             }
                         }
-
-                        AoButton(
-                            text = stringResource(R.string.session_end),
-                            onClick = { onFinishSession(currentDraftSession) },
-                            style = AoButtonStyle.Secondary,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
                 }
             }
@@ -288,43 +332,33 @@ fun ProcedureScreen(
         }
 
         // Procedure Actions (Clinician only)
-        if (canManage && (procedure.status == ProcedureStatus.IN_PROGRESS || procedure.status == ProcedureStatus.ON_HOLD)) {
+        if (canManage && procedure.status == ProcedureStatus.IN_PROGRESS && currentDraftSession != null) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (lastSession?.status == SessionStatus.DONE && procedure.status == ProcedureStatus.IN_PROGRESS) {
+                if (policy == SessionPolicy.SINGLE) {
                     AoButton(
-                        text = stringResource(R.string.session_new),
-                        onClick = onAddSession,
-                        style = AoButtonStyle.Secondary,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                if (procedure.status == ProcedureStatus.IN_PROGRESS) {
-                    AoButton(
-                        text = stringResource(R.string.procedure_complete),
-                        onClick = { showCompleteConfirm = true },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    AoButton(
-                        text = stringResource(R.string.procedure_hold),
-                        onClick = { showHoldDialog = true },
-                        style = AoButtonStyle.Secondary,
+                        text = stringResource(R.string.finish_procedure),
+                        onClick = {
+                            currentFinishType = FinishType.FINISH_PROCEDURE
+                            showFinishSheet = true
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
                     AoButton(
-                        text = stringResource(R.string.procedure_resume),
-                        onClick = onResumeProcedure,
+                        text = stringResource(R.string.end_todays_work),
+                        onClick = {
+                            currentFinishType = FinishType.END_TODAYS_WORK
+                            showFinishSheet = true
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-
-                if (isOwner) {
                     AoButton(
-                        text = stringResource(R.string.procedure_cancel),
-                        onClick = { showCancelDialog = true },
-                        style = AoButtonStyle.Danger,
+                        text = stringResource(R.string.complete_treatment),
+                        onClick = {
+                            currentFinishType = FinishType.COMPLETE_TREATMENT
+                            showFinishSheet = true
+                        },
+                        style = AoButtonStyle.Secondary,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -332,87 +366,39 @@ fun ProcedureScreen(
         }
     }
 
-    // Confirm Complete Dialog
-    if (showCompleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showCompleteConfirm = false },
-            title = { Text(stringResource(R.string.procedure_complete)) },
-            text = { Text(stringResource(R.string.procedure_complete_confirm)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
+    // Finish Sheet
+    if (showFinishSheet && currentDraftSession != null) {
+        val updates = remember(procedure, findings, planItem) {
+            DiagnosisUpdateSuggester.suggest(
+                procedure = procedure,
+                findings = findings,
+                linkedFindingIds = planItem?.findingIds.orEmpty()
+            )
+        }
+
+        FinishSheet(
+            sheetState = rememberModalBottomSheetState(),
+            finishType = currentFinishType,
+            procedure = procedure,
+            session = currentDraftSession,
+            diagnosisUpdates = updates,
+            notation = notation,
+            isArabic = isArabic,
+            onDismissRequest = { showFinishSheet = false },
+            onConfirm = { checkedUpdates ->
+                showFinishSheet = false
+                when (currentFinishType) {
+                    FinishType.END_TODAYS_WORK -> {
+                        onFinishSession(currentDraftSession)
+                    }
+                    FinishType.FINISH_PROCEDURE, FinishType.COMPLETE_TREATMENT -> {
                         onCompleteProcedure(procedure, planItem, currentDraftSession)
-                        showCompleteConfirm = false
-
-                        val updates = DiagnosisUpdateSuggester.suggest(
-                            procedure = procedure,
-                            findings = findings,
-                            linkedFindingIds = planItem?.findingIds.orEmpty()
-                        )
-                        if (updates.isNotEmpty()) {
-                            diagnosisUpdatesToApply = updates
-                            checkedUpdateKeys = updates.filter { it.defaultChecked }.map { it.key }.toSet()
-                            showDiagnosisUpdateDialog = true
-                        }
-                    }
-                ) {
-                    Text(stringResource(R.string.procedure_complete), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCompleteConfirm = false }) {
-                    Text(stringResource(R.string.patient_cancel))
-                }
-            }
-        )
-    }
-
-    // Diagnosis Updates Dialog
-    if (showDiagnosisUpdateDialog) {
-        AlertDialog(
-            onDismissRequest = { showDiagnosisUpdateDialog = false },
-            title = { Text(stringResource(R.string.diagnosis_update_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    diagnosisUpdatesToApply.forEach { up ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    checkedUpdateKeys = if (up.key in checkedUpdateKeys) checkedUpdateKeys - up.key else checkedUpdateKeys + up.key
-                                }
-                        ) {
-                            Checkbox(
-                                checked = up.key in checkedUpdateKeys,
-                                onCheckedChange = { chk ->
-                                    checkedUpdateKeys = if (chk) checkedUpdateKeys + up.key else checkedUpdateKeys - up.key
-                                }
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = up.labelText, fontSize = 13.sp, color = AoTheme.colors.ink)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val selectedUpdates = diagnosisUpdatesToApply.filter { it.key in checkedUpdateKeys }
-                        val resolveIds = selectedUpdates.mapNotNull { it.findingId }
-                        val newFindings = selectedUpdates.mapNotNull { it.newFinding }
+                        val resolveIds = checkedUpdates.mapNotNull { it.findingId }
+                        val newFindings = checkedUpdates.mapNotNull { it.newFinding }
                         if (resolveIds.isNotEmpty() || newFindings.isNotEmpty()) {
                             onApplyDiagnosisUpdates(resolveIds, newFindings)
                         }
-                        showDiagnosisUpdateDialog = false
                     }
-                ) {
-                    Text(stringResource(R.string.diagnosis_update_apply), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDiagnosisUpdateDialog = false }) {
-                    Text(stringResource(R.string.diagnosis_update_later))
                 }
             }
         )

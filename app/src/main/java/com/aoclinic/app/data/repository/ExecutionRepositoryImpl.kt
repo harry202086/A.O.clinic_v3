@@ -342,6 +342,14 @@ class ExecutionRepositoryImpl(
         discountAmount: Double?,
         discountReason: String?
     ): String? {
+        val dup = com.aoclinic.app.domain.model.DuplicateProcedureGuard.find(_procedures.value, item.familyId, item.teeth, item.scope)
+        if (dup != null) {
+            if (BuildConfig.DEBUG) {
+                _syncEvents.tryEmit(ExecutionSyncEvent.Rejected("ALREADY_OPEN"))
+            }
+            return null
+        }
+
         val check = StartRules.canStart(item, _procedures.value)
         if (check !is StartResult.Ok) return null
 
@@ -504,6 +512,14 @@ class ExecutionRepositoryImpl(
         val createdProcIds = mutableListOf<String>()
 
         for (draft in drafts) {
+            val dup = com.aoclinic.app.domain.model.DuplicateProcedureGuard.find(_procedures.value, draft.familyId, draft.teeth, draft.scope)
+            if (dup != null) {
+                if (BuildConfig.DEBUG) {
+                    _syncEvents.tryEmit(ExecutionSyncEvent.Rejected("ALREADY_OPEN"))
+                }
+                continue
+            }
+
             val finalPrice = draft.manualPrice ?: draft.priceAmount
             if (finalPrice == null) continue
 

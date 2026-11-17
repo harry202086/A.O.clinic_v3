@@ -732,4 +732,23 @@
     <string name="next_step_close">إغلاق</string>
     <string name="header_call">اتصال</string>
     <string name="header_whatsapp">واتساب</string>
+    <string name="finding_save_n">حفظ %1$d سجلات</string>
+    <string name="finding_excluded_hint">لا يتوافق مع العناصر الأخرى المحددة.</string>
+    <string name="finding_already_recorded">مسجلة بالفعل</string>
+    <string name="file_section_patient_data">بيانات المريض</string>
+    <string name="file_section_history">سجل الزيارات</string>
+    <string name="file_coming_soon">قريبًا</string>
+    <string name="procedure_already_open_title">الإجراء مفتوح بالفعل</string>
+    <string name="procedure_already_open_body">هذا الإجراء مفتوح بالفعل لنفس السن.</string>
+    <string name="start_tag_already_open">مفتوح بالفعل</string>
+    <string name="skipped_count">تم تخطي %1$d (مفتوحة بالفعل)</string>
+    <string name="finish_procedure">إنهاء الإجراء</string>
+    <string name="end_todays_work">إنهاء شغل اليوم</string>
+    <string name="complete_treatment">اكتمل العلاج</string>
+    <string name="finish_summary_session">ستنتهي الجلسة %1$d (%2$s) وتُقفل.</string>
+    <string name="finish_summary_procedure">يكتمل الإجراء وبند الخطة.</string>
+    <string name="finish_summary_continues">يبقى الإجراء مفتوحًا للزيارة القادمة.</string>
+    <string name="finish_no_notes">بدون ملاحظات</string>
+    <string name="diagnosis_update_hint">لا يتغير شيء في التشخيص إلا بتأكيدك.</string>
+    <string name="more_options">المزيد</string>
 </resources>
