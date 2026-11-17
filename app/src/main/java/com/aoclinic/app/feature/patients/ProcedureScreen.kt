@@ -314,21 +314,41 @@ fun ProcedureScreen(
             }
         }
 
-        // Placeholder Workspace Card
-        AoCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.workspace_coming_next),
-                    fontSize = 13.sp,
-                    color = AoTheme.colors.muted,
-                    textAlign = TextAlign.Center
+        // Workspace Card
+        val template = remember(procedure.familyId) {
+            com.aoclinic.app.domain.model.workspace.WorkspaceTemplates.forFamily(procedure.familyId)
+        }
+
+        if (template != null && currentDraftSession != null) {
+            val workspaceCtx = remember(procedure, planItem, findings, isArabic) {
+                val linked = findings.filter { it.id in planItem?.findingIds.orEmpty() }
+                com.aoclinic.app.domain.model.workspace.WorkspaceContext(
+                    teeth = procedure.teeth,
+                    ageYears = 30,
+                    procedure = procedure,
+                    planItem = planItem,
+                    linkedFindings = linked,
+                    lastUsed = emptyMap(),
+                    isArabic = isArabic
                 )
             }
+
+            val workspaceState = remember(currentDraftSession.id, currentDraftSession.data) {
+                com.aoclinic.app.domain.model.workspace.WorkspaceState(currentDraftSession.data)
+            }
+
+            WorkspaceCard(
+                template = template,
+                ctx = workspaceCtx,
+                state = workspaceState,
+                isEditable = canManage && procedure.status == ProcedureStatus.IN_PROGRESS,
+                onStateChanged = {
+                    onSaveSessionDraftDebounced(currentDraftSession, currentDraftSession.note, currentDraftSession.complications, workspaceState.toSaveMap())
+                },
+                onAddPulpCappingClick = {},
+                onAddRctClick = {},
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         // Procedure Actions (Clinician only)

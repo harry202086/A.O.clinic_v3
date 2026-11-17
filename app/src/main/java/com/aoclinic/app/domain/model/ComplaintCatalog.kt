@@ -27,12 +27,16 @@ object ComplaintCatalog {
         val selectedLabels = ITEMS.filter { it.id in selectedChipIds }.map { it.label(isArabic) }
         val separator = if (isArabic) "، " else ", "
         val chipPart = if (selectedLabels.isNotEmpty()) "• " + selectedLabels.joinToString(separator) else ""
-        val trimmedText = freeText?.trim()?.take(300)
+        var trimmedText = freeText?.trim()?.take(300) ?: ""
+
+        if (selectedLabels.isEmpty() && trimmedText.startsWith("•")) {
+            trimmedText = "\n$trimmedText"
+        }
 
         return when {
-            chipPart.isNotBlank() && !trimmedText.isNullOrBlank() -> "$chipPart\n$trimmedText"
+            chipPart.isNotBlank() && trimmedText.isNotBlank() -> "$chipPart\n$trimmedText"
             chipPart.isNotBlank() -> chipPart
-            !trimmedText.isNullOrBlank() -> trimmedText
+            trimmedText.isNotBlank() -> trimmedText
             else -> ""
         }.take(300)
     }
@@ -47,26 +51,32 @@ object ComplaintCatalog {
         val lines = text.lines()
         val firstLine = lines.firstOrNull() ?: ""
 
-        val chipIds = mutableSetOf<String>()
-        var freeTextLines = lines
-
         if (firstLine.startsWith("• ")) {
             val chipsText = firstLine.removePrefix("• ")
-            // Split by comma or Arabic comma
-            val labels = chipsText.split(Regex("[,،]\\s*"))
+            val labels = chipsText.split(Regex("[,،]\\s*")).map { it.trim() }.filter { it.isNotBlank() }
+
+            val matchedIds = mutableSetOf<String>()
+            var allMatched = labels.isNotEmpty()
+
             for (label in labels) {
-                val trimmed = label.trim()
                 val match = ITEMS.find {
-                    it.labelEn.equals(trimmed, ignoreCase = true) || it.labelAr.equals(trimmed, ignoreCase = true)
+                    it.labelEn.equals(label, ignoreCase = true) || it.labelAr.equals(label, ignoreCase = true)
                 }
                 if (match != null) {
-                    chipIds.add(match.id)
+                    matchedIds.add(match.id)
+                } else {
+                    allMatched = false
+                    break
                 }
             }
-            freeTextLines = lines.drop(1)
+
+            if (allMatched) {
+                val freeText = lines.drop(1).joinToString("\n").trim()
+                return ParsedComplaint(matchedIds, freeText)
+            }
         }
 
-        val freeText = freeTextLines.joinToString("\n").trim()
-        return ParsedComplaint(chipIds, freeText)
+        val freeText = lines.joinToString("\n").trim()
+        return ParsedComplaint(emptySet(), freeText)
     }
 }

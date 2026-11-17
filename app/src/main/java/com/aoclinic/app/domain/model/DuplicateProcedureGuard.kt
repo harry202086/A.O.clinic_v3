@@ -5,14 +5,14 @@ object DuplicateProcedureGuard {
         procedures: List<Procedure>,
         familyId: String,
         teeth: List<Int>,
-        scope: FindingScope
+        scope: FindingScope,
+        arch: String? = null,
+        quadrant: Int? = null
     ): Procedure? {
-        val sortedTeeth = teeth.sorted()
+        val key = ProcedureKey.create(familyId, teeth, scope, arch, quadrant)
         return procedures.firstOrNull { proc ->
             (proc.status == ProcedureStatus.IN_PROGRESS || proc.status == ProcedureStatus.ON_HOLD) &&
-                proc.familyId == familyId &&
-                proc.scope == scope &&
-                proc.teeth.sorted() == sortedTeeth
+                ProcedureKey.fromProcedure(proc) == key
         }
     }
 }

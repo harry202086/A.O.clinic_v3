@@ -751,4 +751,18 @@
     <string name="finish_no_notes">بدون ملاحظات</string>
     <string name="diagnosis_update_hint">لا يتغير شيء في التشخيص إلا بتأكيدك.</string>
     <string name="more_options">المزيد</string>
+    <string name="workspace_title">ورقة العمل</string>
+    <string name="workspace_confirm_planned">تأكيد كما هو مخطط</string>
+    <string name="workspace_confirm_dialog_title">تسجيل هذه القيم؟</string>
+    <string name="workspace_edit_details">تعديل التفاصيل</string>
+    <string name="workspace_proposed_tag">مقترح</string>
+    <string name="workspace_last_used_hint">كما في آخر مرة</string>
+    <string name="workspace_required_missing">أضف الأسطح والخامة أولًا.</string>
+    <string name="workspace_unconfirmed_title">مقترحات لن تُسجَّل (%1$d)</string>
+    <string name="workspace_unconfirmed_confirm">أكّدها أيضًا</string>
+    <string name="workspace_extent_mismatch">المدى المخطط (%1$s) يختلف عن الأسطح المختارة (%2$d). السعر المخطط لا يتغير.</string>
+    <string name="workspace_pulp_hint">انكشاف اللب: فكّر في تغطية لب أو علاج عصب.</string>
+    <string name="workspace_add_pulp_cap">أضف تغطية لب للخطة</string>
+    <string name="workspace_add_rct">أضف علاج عصب للخطة</string>
+    <string name="workspace_clear">مسح</string>
 </resources>

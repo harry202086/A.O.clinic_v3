@@ -751,4 +751,18 @@
     <string name="finish_no_notes">No notes</string>
     <string name="diagnosis_update_hint">Nothing is changed in the diagnosis unless you confirm.</string>
     <string name="more_options">More options</string>
+    <string name="workspace_title">Workspace</string>
+    <string name="workspace_confirm_planned">Confirm as planned</string>
+    <string name="workspace_confirm_dialog_title">Record these values?</string>
+    <string name="workspace_edit_details">Edit details</string>
+    <string name="workspace_proposed_tag">Proposed</string>
+    <string name="workspace_last_used_hint">Same as last time</string>
+    <string name="workspace_required_missing">Add the surfaces and the material first.</string>
+    <string name="workspace_unconfirmed_title">Proposals that will not be recorded (%1$d)</string>
+    <string name="workspace_unconfirmed_confirm">Confirm them too</string>
+    <string name="workspace_extent_mismatch">Planned extent (%1$s) differs from the chosen surfaces (%2$d). The planned price does not change.</string>
+    <string name="workspace_pulp_hint">Pulp exposure: consider pulp capping or a root canal.</string>
+    <string name="workspace_add_pulp_cap">Add pulp capping to the plan</string>
+    <string name="workspace_add_rct">Add root canal treatment to the plan</string>
+    <string name="workspace_clear">Clear</string>
 </resources>
