@@ -9,6 +9,7 @@ import com.aoclinic.app.domain.model.PlanItemDraft
 import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.SessionStatus
+import com.aoclinic.app.domain.model.StartOutcome
 import com.aoclinic.app.domain.model.Visit
 import com.aoclinic.app.domain.repository.ContinueResult
 import com.aoclinic.app.domain.repository.ExecutionRepository
@@ -82,7 +83,7 @@ class ExecutionViewModel(
         role: ClinicRole,
         discountAmount: Double? = null,
         discountReason: String? = null
-    ): String? {
+    ): StartOutcome {
         return executionRepository.startProcedureFromPlanItem(clinicId, patientId, item, doctorUid, role, discountAmount, discountReason)
     }
 
@@ -93,9 +94,10 @@ class ExecutionViewModel(
         doctorUid: String,
         role: ClinicRole,
         discountAmount: Double? = null,
-        discountReason: String? = null
-    ): List<String> {
-        return executionRepository.startAdHoc(clinicId, patientId, drafts, doctorUid, role, discountAmount, discountReason)
+        discountReason: String? = null,
+        planTitle: String
+    ): StartOutcome {
+        return executionRepository.startAdHoc(clinicId, patientId, drafts, doctorUid, role, discountAmount, discountReason, planTitle)
     }
 
     fun continueProcedure(
@@ -228,7 +230,7 @@ class ExecutionViewModel(
         executionRepository.handoverPatient(clinicId, patientId, visit, nextStep, note, byUid)
     }
 
-    fun finishStaleDraftAndContinue(
+        fun finishStaleDraftAndContinue(
         clinicId: String,
         patientId: String,
         staleDraftSession: Session,

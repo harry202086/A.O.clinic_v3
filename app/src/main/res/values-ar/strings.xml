@@ -766,4 +766,6 @@
     <string name="workspace_add_rct">أضف علاج عصب للخطة</string>
     <string name="workspace_clear">مسح</string>
     <string name="sync_issue_generic">لم تُحفظ بعض التغييرات. تأكد من الاتصال وحاول مرة أخرى.</string>
+    <string name="start_needs_price">أضف سعرًا قبل البدء.</string>
+    <string name="start_invalid_item">لا يمكن بدء هذا البند.</string>
 </resources>

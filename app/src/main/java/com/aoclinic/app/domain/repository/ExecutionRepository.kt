@@ -6,6 +6,7 @@ import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.PlanItemDraft
 import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.Session
+import com.aoclinic.app.domain.model.StartOutcome
 import com.aoclinic.app.domain.model.Visit
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +46,7 @@ interface ExecutionRepository {
         role: ClinicRole,
         discountAmount: Double? = null,
         discountReason: String? = null
-    ): String?
+    ): StartOutcome
 
     fun startAdHoc(
         clinicId: String,
@@ -54,8 +55,9 @@ interface ExecutionRepository {
         doctorUid: String,
         role: ClinicRole,
         discountAmount: Double? = null,
-        discountReason: String? = null
-    ): List<String>
+        discountReason: String? = null,
+        planTitle: String
+    ): StartOutcome
 
     fun addSession(
         clinicId: String,

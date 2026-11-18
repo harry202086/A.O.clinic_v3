@@ -9,10 +9,14 @@ import com.aoclinic.app.domain.model.PlanItemDraft
 import com.aoclinic.app.domain.model.PlanItemStatus
 import com.aoclinic.app.domain.model.PriceSource
 import com.aoclinic.app.domain.model.Procedure
+import com.aoclinic.app.domain.model.ProcedureKey
 import com.aoclinic.app.domain.model.ProcedureLabelFormatter
 import com.aoclinic.app.domain.model.ProcedureStatus
 import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.SessionStatus
+import com.aoclinic.app.domain.model.StartGate
+import com.aoclinic.app.domain.model.StartGateCheck
+import com.aoclinic.app.domain.model.StartOutcome
 import com.aoclinic.app.domain.model.StartResult
 import com.aoclinic.app.domain.model.StartRules
 import com.aoclinic.app.domain.model.TodayResolver
@@ -22,16 +26,54 @@ import com.aoclinic.app.domain.model.VisitStatus
 import com.aoclinic.app.domain.repository.ContinueResult
 import com.aoclinic.app.domain.repository.ExecutionRepository
 import com.aoclinic.app.domain.repository.ExecutionSyncEvent
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.time.ZoneId
+import java.util.concurrent.TimeUnit
+
+internal fun distributeDiscounts(
+    listPrices: List<Double>,
+    requestedDiscount: Double,
+    role: ClinicRole
+): List<Double>? {
+    if (listPrices.isEmpty() || listPrices.any { it <= 0.0 }) return null
+    val total = listPrices.sum()
+    if (requestedDiscount <= 0.0) return List(listPrices.size) { 0.0 }
+    if (requestedDiscount >= total) return null
+    if (role == ClinicRole.DOCTOR && requestedDiscount > total * 0.10) return null
+
+    val discounts = MutableList(listPrices.size) { 0.0 }
+    var roundedTotal = java.math.BigDecimal.ZERO
+    listPrices.forEachIndexed { index, price ->
+        val share = java.math.BigDecimal.valueOf(requestedDiscount)
+            .multiply(java.math.BigDecimal.valueOf(price))
+            .divide(java.math.BigDecimal.valueOf(total), 12, java.math.RoundingMode.HALF_UP)
+            .setScale(2, java.math.RoundingMode.HALF_UP)
+        discounts[index] = share.toDouble()
+        roundedTotal = roundedTotal.add(share)
+    }
+    val remainder = java.math.BigDecimal.valueOf(requestedDiscount).subtract(roundedTotal)
+    discounts[discounts.lastIndex] += remainder.setScale(2, java.math.RoundingMode.HALF_UP).toDouble()
+
+    if (listPrices.indices.any { index ->
+            val discount = discounts[index]
+            val price = listPrices[index]
+            price - discount <= 0.0 || (role == ClinicRole.DOCTOR && discount > price * 0.10)
+        }) return null
+    return discounts
+}
 
 class ExecutionRepositoryImpl(
     private val firestore: FirebaseFirestore
@@ -48,6 +90,8 @@ class ExecutionRepositoryImpl(
 
     private val _syncEvents = MutableSharedFlow<ExecutionSyncEvent>(extraBufferCapacity = 64)
     override val syncEvents: SharedFlow<ExecutionSyncEvent> = _syncEvents.asSharedFlow()
+
+    private val inFlightKeys = mutableSetOf<ProcedureKey>()
 
     private var visitsListener: ListenerRegistration? = null
     private var proceduresListener: ListenerRegistration? = null
@@ -171,7 +215,7 @@ class ExecutionRepositoryImpl(
                         val updatedAt = (doc.get("updatedAt") as? Number)?.toLong()
                         val updatedBy = doc.getString("updatedBy")
 
-                        Procedure(
+                        val proc = Procedure(
                             id = id,
                             patientId = pId,
                             planItemId = planItemId,
@@ -199,6 +243,9 @@ class ExecutionRepositoryImpl(
                             updatedAt = updatedAt,
                             updatedBy = updatedBy
                         )
+                        val key = ProcedureKey.fromProcedure(proc)
+                        synchronized(inFlightKeys) { inFlightKeys.remove(key) }
+                        proc
                     } catch (_: Exception) {
                         null
                     }
@@ -281,6 +328,7 @@ class ExecutionRepositoryImpl(
         _visits.value = emptyList()
         _procedures.value = emptyList()
         _sessions.value = emptyList()
+        synchronized(inFlightKeys) { inFlightKeys.clear() }
     }
 
     override fun startVisit(
@@ -331,17 +379,29 @@ class ExecutionRepositoryImpl(
         role: ClinicRole,
         discountAmount: Double?,
         discountReason: String?
-    ): String? {
-        if (role != ClinicRole.OWNER && role != ClinicRole.DOCTOR) return null
-
-        val dup = com.aoclinic.app.domain.model.DuplicateProcedureGuard.find(_procedures.value, item.familyId, item.teeth, item.scope)
-        if (dup != null) {
-            _syncEvents.tryEmit(ExecutionSyncEvent.Rejected("ALREADY_OPEN"))
-            return null
+    ): StartOutcome {
+        if (role != ClinicRole.OWNER && role != ClinicRole.DOCTOR) {
+            return StartOutcome.Unauthorized
+        }
+        val key = ProcedureKey.fromPlanItem(item)
+        synchronized(inFlightKeys) {
+            val gate = StartGate.check(_procedures.value, inFlightKeys, key)
+            if (gate is StartGateCheck.AlreadyOpen) return StartOutcome.AlreadyOpen(gate.existingProcedureId)
+            if (!inFlightKeys.add(key)) {
+                return StartOutcome.AlreadyOpen(null)
+            }
+        }
+        val price = item.priceAmount
+        if (price == null || price <= 0.0) {
+            synchronized(inFlightKeys) { inFlightKeys.remove(key) }
+            return StartOutcome.NeedsPrice
         }
 
         val check = StartRules.canStart(item, _procedures.value)
-        if (check !is StartResult.Ok) return null
+        if (check !is StartResult.Ok) {
+            synchronized(inFlightKeys) { inFlightKeys.remove(key) }
+            return StartOutcome.InvalidItem(check.toString())
+        }
 
         val patientRef = firestore
             .collection("clinics_v3")
@@ -352,10 +412,8 @@ class ExecutionRepositoryImpl(
         val batch = firestore.batch()
         val now = System.currentTimeMillis()
 
-        // 1. Visit: ensure today's visit in the SAME batch
         val visitId = ensureTodayVisit(batch, patientRef, doctorUid, role, now)
 
-        // 2. Procedure
         val procRef = patientRef.collection("procedures").document()
         val procId = procRef.id
 
@@ -385,39 +443,36 @@ class ExecutionRepositoryImpl(
 
         batch.set(procRef, procMap)
 
-        // 3. Session 1
         val sessionRef = patientRef.collection("sessions").document()
         val sessionId = sessionRef.id
 
-        val sessionMap = mutableMapOf<String, Any>()
-        sessionMap["id"] = sessionId
-        sessionMap["patientId"] = patientId
-        sessionMap["procedureId"] = procId
-        sessionMap["visitId"] = visitId
-        sessionMap["sessionNo"] = 1
-        sessionMap["status"] = SessionStatus.DRAFT.name
-        sessionMap["sessionDate"] = now
-        sessionMap["doctorId"] = doctorUid
-        sessionMap["createdAt"] = now
-        sessionMap["createdBy"] = doctorUid
-        sessionMap["updatedAt"] = now
-        sessionMap["updatedBy"] = doctorUid
-        sessionMap["schemaVersion"] = 1
-
+        val sessionMap = mutableMapOf<String, Any>(
+            "id" to sessionId,
+            "patientId" to patientId,
+            "procedureId" to procId,
+            "visitId" to visitId,
+            "sessionNo" to 1,
+            "status" to SessionStatus.DRAFT.name,
+            "sessionDate" to now,
+            "doctorId" to doctorUid,
+            "createdAt" to now,
+            "createdBy" to doctorUid,
+            "updatedAt" to now,
+            "updatedBy" to doctorUid,
+            "schemaVersion" to 1
+        )
         batch.set(sessionRef, sessionMap)
 
-        // 4. Update Plan Item
         val itemRef = patientRef.collection("plan_items").document(item.id)
-        val itemUpdateMap = mutableMapOf<String, Any>()
-        itemUpdateMap["status"] = PlanItemStatus.IN_PROGRESS.name
-        itemUpdateMap["statusAt"] = now
-        itemUpdateMap["statusBy"] = doctorUid
-        itemUpdateMap["updatedAt"] = now
-        itemUpdateMap["updatedBy"] = doctorUid
-
+        val itemUpdateMap = mutableMapOf<String, Any>(
+            "status" to PlanItemStatus.IN_PROGRESS.name,
+            "statusAt" to now,
+            "statusBy" to doctorUid,
+            "updatedAt" to now,
+            "updatedBy" to doctorUid
+        )
         batch.update(itemRef, itemUpdateMap)
 
-        // 5. Ledger Charge & Patient balance
         val listAmt = item.priceAmount ?: 0.0
         val discAmt = if (discountAmount != null && discountAmount > 0.0) discountAmount else null
         val netAmt = listAmt - (discAmt ?: 0.0)
@@ -438,6 +493,10 @@ class ExecutionRepositoryImpl(
             "schemaVersion" to 1
         )
         if (discAmt != null) {
+            if (discAmt <= 0.0 || discAmt >= listAmt || (role == ClinicRole.DOCTOR && discAmt > listAmt * 0.10)) {
+                synchronized(inFlightKeys) { inFlightKeys.remove(key) }
+                return StartOutcome.Failed("discount_limit")
+            }
             ledgerMap["discountAmount"] = discAmt
         }
         val trimmedDiscReason = discountReason?.trim()?.take(300)
@@ -455,10 +514,16 @@ class ExecutionRepositoryImpl(
         )
 
         batch.commit().addOnFailureListener { error ->
+            synchronized(inFlightKeys) { inFlightKeys.remove(key) }
             _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
         }
 
-        return procId
+        GlobalScope.launch(Dispatchers.IO) {
+            delay(15000)
+            synchronized(inFlightKeys) { inFlightKeys.remove(key) }
+        }
+
+        return StartOutcome.Started(listOf(procId))
     }
 
     override fun startAdHoc(
@@ -468,10 +533,52 @@ class ExecutionRepositoryImpl(
         doctorUid: String,
         role: ClinicRole,
         discountAmount: Double?,
-        discountReason: String?
-    ): List<String> {
-        if (role != ClinicRole.OWNER && role != ClinicRole.DOCTOR) return emptyList()
-        if (drafts.isEmpty()) return emptyList()
+        discountReason: String?,
+        planTitle: String
+    ): StartOutcome {
+        if (role != ClinicRole.OWNER && role != ClinicRole.DOCTOR) {
+            return StartOutcome.Unauthorized
+        }
+        if (drafts.isEmpty()) {
+            return StartOutcome.InvalidItem("empty_drafts")
+        }
+
+        val validDrafts = mutableListOf<PlanItemDraft>()
+        val reservedKeys = mutableListOf<ProcedureKey>()
+        var firstExistingProcId: String? = null
+        val keysSeenInCall = mutableSetOf<ProcedureKey>()
+
+        for (draft in drafts) {
+            val key = ProcedureKey.fromPlanItemDraft(draft)
+            if (!keysSeenInCall.add(key)) continue
+            val gate = synchronized(inFlightKeys) {
+                StartGate.check(_procedures.value, inFlightKeys, key).also {
+                    if (it is StartGateCheck.Allowed) inFlightKeys.add(key)
+                }
+            }
+            if (gate is StartGateCheck.AlreadyOpen) {
+                if (firstExistingProcId == null) firstExistingProcId = gate.existingProcedureId
+                continue
+            }
+            reservedKeys.add(key)
+            val price = draft.manualPrice ?: draft.priceAmount
+            if (price == null || price <= 0.0) {
+                synchronized(inFlightKeys) { reservedKeys.forEach(inFlightKeys::remove) }
+                return StartOutcome.NeedsPrice
+            }
+            validDrafts.add(draft)
+        }
+
+        if (validDrafts.isEmpty()) {
+            return StartOutcome.AlreadyOpen(firstExistingProcId)
+        }
+
+        val listPrices = validDrafts.map { it.manualPrice ?: it.priceAmount ?: 0.0 }
+        val discounts = distributeDiscounts(listPrices, discountAmount ?: 0.0, role)
+            ?: run {
+                synchronized(inFlightKeys) { reservedKeys.forEach(inFlightKeys::remove) }
+                return StartOutcome.Failed("discount_limit")
+            }
 
         val patientRef = firestore
             .collection("clinics_v3")
@@ -479,40 +586,63 @@ class ExecutionRepositoryImpl(
             .collection("patients")
             .document(patientId)
 
-        val createdProcIds = mutableListOf<String>()
+        val activePlanQuery = try {
+            Tasks.await(patientRef.collection("plans").whereEqualTo("status", "ACTIVE").limit(1).get(), 3, TimeUnit.SECONDS)
+        } catch (error: Exception) {
+            synchronized(inFlightKeys) { reservedKeys.forEach(inFlightKeys::remove) }
+            _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+            return StartOutcome.Failed("plan_lookup")
+        }
+        val activePlanId = activePlanQuery?.documents?.firstOrNull()?.id
 
-        for (draft in drafts) {
-            val dup = com.aoclinic.app.domain.model.DuplicateProcedureGuard.find(_procedures.value, draft.familyId, draft.teeth, draft.scope)
-            if (dup != null) {
-                _syncEvents.tryEmit(ExecutionSyncEvent.Rejected("ALREADY_OPEN"))
-                continue
+        val startedProcIds = mutableListOf<String>()
+        val now = System.currentTimeMillis()
+        var effectivePlanId = activePlanId
+
+        for (i in validDrafts.indices) {
+            val draft = validDrafts[i]
+            val key = ProcedureKey.fromPlanItemDraft(draft)
+            val batch = firestore.batch()
+            val visitId = ensureTodayVisit(batch, patientRef, doctorUid, role, now)
+
+            val planId = if (effectivePlanId != null) {
+                effectivePlanId!!
+            } else {
+                val newPlanRef = patientRef.collection("plans").document()
+                val newPlanId = newPlanRef.id
+                val planMap = mapOf(
+                    "id" to newPlanId,
+                    "patientId" to patientId,
+                    "title" to planTitle,
+                    "status" to "ACTIVE",
+                    "createdAt" to now,
+                    "createdBy" to doctorUid,
+                    "updatedAt" to now,
+                    "schemaVersion" to 1
+                )
+                batch.set(newPlanRef, planMap)
+                effectivePlanId = newPlanId
+                newPlanId
             }
-
-            val finalPrice = draft.manualPrice ?: draft.priceAmount
-            if (finalPrice == null) continue
-
-            val now = System.currentTimeMillis()
-
-            val activePlanId = patientRef.collection("plans").document().id
 
             val itemRef = patientRef.collection("plan_items").document()
             val itemId = itemRef.id
+            val finalPrice = draft.manualPrice ?: draft.priceAmount ?: 0.0
 
-            val itemMap = mutableMapOf<String, Any>()
-            itemMap["id"] = itemId
-            itemMap["patientId"] = patientId
-            itemMap["planId"] = activePlanId
-            itemMap["familyId"] = draft.familyId
-            itemMap["selections"] = draft.selections
-            itemMap["scope"] = draft.scope.name
-            itemMap["status"] = PlanItemStatus.PROPOSED.name
-            itemMap["statusReason"] = "ADHOC"
-            itemMap["createdAt"] = now
-            itemMap["createdBy"] = doctorUid
-            itemMap["updatedAt"] = now
-            itemMap["updatedBy"] = doctorUid
-            itemMap["schemaVersion"] = 1
-
+            val itemMap = mutableMapOf<String, Any>(
+                "id" to itemId,
+                "patientId" to patientId,
+                "planId" to planId,
+                "familyId" to draft.familyId,
+                "selections" to draft.selections,
+                "scope" to draft.scope.name,
+                "status" to PlanItemStatus.PROPOSED.name,
+                "createdAt" to now,
+                "createdBy" to doctorUid,
+                "updatedAt" to now,
+                "updatedBy" to doctorUid,
+                "schemaVersion" to 1
+            )
             if (draft.teeth.isNotEmpty()) itemMap["teeth"] = draft.teeth
             draft.arch?.let { itemMap["arch"] = it }
             draft.quadrant?.let { itemMap["quadrant"] = it }
@@ -528,44 +658,108 @@ class ExecutionRepositoryImpl(
                 itemMap["priceSource"] = PriceSource.RESOLVER.name
             }
             if (draft.findingIds.isNotEmpty()) itemMap["findingIds"] = draft.findingIds
+            batch.set(itemRef, itemMap)
 
-            val batch1 = firestore.batch()
-            batch1.set(itemRef, itemMap)
+            val procRef = patientRef.collection("procedures").document()
+            val procId = procRef.id
+            val procMap = mutableMapOf<String, Any>(
+                "id" to procId,
+                "patientId" to patientId,
+                "planItemId" to itemId,
+                "familyId" to draft.familyId,
+                "selections" to draft.selections,
+                "scope" to draft.scope.name,
+                "status" to ProcedureStatus.IN_PROGRESS.name,
+                "startedAt" to now,
+                "startedBy" to doctorUid,
+                "visitId" to visitId,
+                "doctorId" to doctorUid,
+                "priceSource" to (if (draft.manualPrice != null) PriceSource.MANUAL else PriceSource.RESOLVER).name,
+                "adhoc" to true,
+                "updatedAt" to now,
+                "updatedBy" to doctorUid,
+                "schemaVersion" to 1
+            )
+            if (draft.teeth.isNotEmpty()) procMap["teeth"] = draft.teeth
+            draft.arch?.let { procMap["arch"] = it }
+            draft.quadrant?.let { procMap["quadrant"] = it }
+            draft.unitsCount?.let { procMap["unitsCount"] = it }
+            procMap["priceAmount"] = finalPrice
+            batch.set(procRef, procMap)
 
-            val createdItem = PlanItem(
-                id = itemId,
-                patientId = patientId,
-                planId = activePlanId,
-                familyId = draft.familyId,
-                selections = draft.selections,
-                teeth = draft.teeth,
-                scope = draft.scope,
-                arch = draft.arch,
-                quadrant = draft.quadrant,
-                unitsCount = draft.unitsCount,
-                priceAmount = finalPrice,
-                priceBreakdown = draft.priceBreakdown,
-                priceSource = if (draft.manualPrice != null) PriceSource.MANUAL else PriceSource.RESOLVER,
-                status = PlanItemStatus.PROPOSED,
-                statusReason = "ADHOC",
-                createdAt = now,
-                createdBy = doctorUid,
-                findingIds = draft.findingIds
+            val sessionRef = patientRef.collection("sessions").document()
+            val sessionMap = mapOf(
+                "id" to sessionRef.id,
+                "patientId" to patientId,
+                "procedureId" to procId,
+                "visitId" to visitId,
+                "sessionNo" to 1,
+                "status" to SessionStatus.DRAFT.name,
+                "sessionDate" to now,
+                "doctorId" to doctorUid,
+                "createdAt" to now,
+                "createdBy" to doctorUid,
+                "updatedAt" to now,
+                "updatedBy" to doctorUid,
+                "schemaVersion" to 1
+            )
+            batch.set(sessionRef, sessionMap)
+
+            val disc = discounts[i]
+            val net = finalPrice - disc
+            val ledgerRef = patientRef.collection("ledger").document()
+            val ledgerMap = mutableMapOf<String, Any>(
+                "id" to ledgerRef.id,
+                "patientId" to patientId,
+                "type" to LedgerType.CHARGE.name,
+                "amount" to net,
+                "listAmount" to finalPrice,
+                "procedureId" to procId,
+                "planItemId" to itemId,
+                "visitId" to visitId,
+                "description" to ProcedureLabelFormatter.formatPlanItem(
+                    PlanItem(
+                        id = itemId, patientId = patientId, planId = planId, familyId = draft.familyId,
+                        selections = draft.selections, teeth = draft.teeth, scope = draft.scope,
+                        arch = draft.arch, quadrant = draft.quadrant, unitsCount = draft.unitsCount,
+                        priceAmount = finalPrice, priceSource = PriceSource.RESOLVER, status = PlanItemStatus.IN_PROGRESS,
+                        createdAt = now, createdBy = doctorUid
+                    ), ToothNotation.PALMER, false
+                ),
+                "createdAt" to now,
+                "createdBy" to doctorUid,
+                "schemaVersion" to 1
+            )
+            if (disc > 0.0) {
+                ledgerMap["discountAmount"] = disc
+            }
+            if (!discountReason.isNullOrBlank()) {
+                ledgerMap["discountReason"] = discountReason.trim().take(300)
+            }
+            batch.set(ledgerRef, ledgerMap)
+
+            batch.update(
+                patientRef,
+                mapOf(
+                    "balance" to FieldValue.increment(net),
+                    "updatedAt" to now
+                )
             )
 
-            batch1.commit().addOnFailureListener { error ->
+            batch.commit().addOnFailureListener { error ->
+                synchronized(inFlightKeys) { inFlightKeys.remove(key) }
                 _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
             }
 
-            val procId = startProcedureFromPlanItem(clinicId, patientId, createdItem, doctorUid, role, discountAmount, discountReason)
-            if (procId != null) {
-                val pRef = patientRef.collection("procedures").document(procId)
-                pRef.update("adhoc", true)
-                createdProcIds.add(procId)
+            GlobalScope.launch(Dispatchers.IO) {
+                delay(15000)
+                synchronized(inFlightKeys) { inFlightKeys.remove(key) }
             }
+
+            startedProcIds.add(procId)
         }
 
-        return createdProcIds
+        return StartOutcome.Started(startedProcIds)
     }
 
     override fun addSession(

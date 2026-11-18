@@ -71,7 +71,6 @@ fun TodayTab(
     onOpenProcedureScreen: (Procedure) -> Unit,
     onContinueProcedure: (Procedure) -> Unit,
     onResumeProcedure: (Procedure) -> Unit,
-    onFinishStaleDraftAndContinue: (staleSession: Session, procedure: Procedure) -> Unit,
     onChooseToothClick: () -> Unit,
     onStartFromPlanClick: () -> Unit,
     onHandoverClick: () -> Unit,
@@ -116,9 +115,6 @@ fun TodayTab(
         }
     }
 
-    // Stale Draft Dialog state
-    var pendingStaleContinueProcedure by remember { mutableStateOf<Procedure?>(null) }
-    var pendingStaleSession by remember { mutableStateOf<Session?>(null) }
 
     val todayProcIds = remember(todaySessions) { todaySessions.map { it.procedureId }.toSet() }
     val todayProcedures = remember(procedures, todayProcIds) { procedures.filter { it.id in todayProcIds } }
@@ -381,14 +377,7 @@ fun TodayTab(
                                 } else {
                                     AoButton(
                                         text = stringResource(R.string.visit_continue),
-                                        onClick = {
-                                            if (lastSession?.status == SessionStatus.DRAFT && todayVisit?.id != null && lastSession.visitId != todayVisit.id) {
-                                                pendingStaleContinueProcedure = proc
-                                                pendingStaleSession = lastSession
-                                            } else {
-                                                onContinueProcedure(proc)
-                                            }
-                                        }
+                                        onClick = { onContinueProcedure(proc) }
                                     )
                                 }
                             }
@@ -428,51 +417,4 @@ fun TodayTab(
         }
     }
 
-    // Stale Draft Continuation Dialog
-    if (pendingStaleContinueProcedure != null && pendingStaleSession != null) {
-        val proc = pendingStaleContinueProcedure!!
-        val staleSess = pendingStaleSession!!
-        val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(staleSess.sessionDate))
-
-        AlertDialog(
-            onDismissRequest = {
-                pendingStaleContinueProcedure = null
-                pendingStaleSession = null
-            },
-            title = { Text(stringResource(R.string.stale_dialog_title)) },
-            text = { Text(stringResource(R.string.stale_dialog_body, dateStr)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onFinishStaleDraftAndContinue(staleSess, proc)
-                        pendingStaleContinueProcedure = null
-                        pendingStaleSession = null
-                    }
-                ) {
-                    Text(stringResource(R.string.stale_finish_continue), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(
-                        onClick = {
-                            onReviewSession(staleSess)
-                            pendingStaleContinueProcedure = null
-                            pendingStaleSession = null
-                        }
-                    ) {
-                        Text(stringResource(R.string.stale_open_old))
-                    }
-                    TextButton(
-                        onClick = {
-                            pendingStaleContinueProcedure = null
-                            pendingStaleSession = null
-                        }
-                    ) {
-                        Text(stringResource(R.string.patient_cancel))
-                    }
-                }
-            }
-        )
-    }
 }

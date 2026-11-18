@@ -540,7 +540,13 @@ fun VisitTab(
     if (showStartProcedureSheet) {
         val startableItems = remember(planItems, procedures) {
             planItems.filter { item ->
-                StartRules.canStart(item, procedures) is StartResult.Ok
+                com.aoclinic.app.domain.model.StartGate.check(procedures, emptySet(), com.aoclinic.app.domain.model.ProcedureKey.fromPlanItem(item)) is com.aoclinic.app.domain.model.StartGateCheck.Allowed &&
+                    StartRules.canStart(item, procedures) is StartResult.Ok
+            }
+        }
+        val alreadyOpenItems = remember(planItems, procedures) {
+            planItems.filter { item ->
+                com.aoclinic.app.domain.model.StartGate.check(procedures, emptySet(), com.aoclinic.app.domain.model.ProcedureKey.fromPlanItem(item)) is com.aoclinic.app.domain.model.StartGateCheck.AlreadyOpen
             }
         }
 
@@ -576,6 +582,23 @@ fun VisitTab(
                                     Text(text = MoneyFormatter.format(item.priceAmount, isArabic), fontSize = 13.sp, color = AoTheme.colors.primary, fontWeight = FontWeight.Bold)
                                 }
                             }
+                        }
+                    }
+                    alreadyOpenItems.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(ProcedureLabelFormatter.formatPlanItem(item, notation, isArabic), modifier = Modifier.weight(1f), fontSize = 13.sp)
+                            Text(stringResource(R.string.start_tag_already_open), fontSize = 12.sp, color = AoTheme.colors.muted)
+                            TextButton(onClick = {
+                                procedures.firstOrNull { proc ->
+                                    (proc.status == com.aoclinic.app.domain.model.ProcedureStatus.IN_PROGRESS || proc.status == com.aoclinic.app.domain.model.ProcedureStatus.ON_HOLD) &&
+                                        com.aoclinic.app.domain.model.ProcedureKey.fromProcedure(proc) == com.aoclinic.app.domain.model.ProcedureKey.fromPlanItem(item)
+                                }?.let(onContinueProcedure)
+                                showStartProcedureSheet = false
+                            }) { Text(stringResource(R.string.visit_continue)) }
                         }
                     }
 

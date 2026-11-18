@@ -66,6 +66,7 @@ import com.aoclinic.app.domain.model.PatientStatus
 import com.aoclinic.app.domain.model.PhoneOwner
 import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.Session
+import com.aoclinic.app.domain.model.StartOutcome
 import com.aoclinic.app.domain.model.Visit
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -85,6 +86,117 @@ private fun formatSyncRejectMessage(context: android.content.Context, reason: St
     }
 }
 
+@Composable
+fun AlreadyOpenDialog(
+    existingProcedureId: String?,
+    isArabic: Boolean,
+    onContinueExisting: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.procedure_already_open_title)) },
+        text = { Text(stringResource(R.string.procedure_already_open_body)) },
+        confirmButton = {
+            TextButton(onClick = onContinueExisting) {
+                Text(stringResource(R.string.procedure_continue_existing), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.next_step_close))
+            }
+        }
+    )
+}
+
+@Composable
+fun StaleSessionDecision(
+    staleSession: Session,
+    procedure: Procedure,
+    isArabic: Boolean,
+    onFinishAndContinue: () -> Unit,
+    onOpenOld: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val dateStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(staleSession.sessionDate))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.stale_dialog_title)) },
+        text = { Text(stringResource(R.string.stale_dialog_body, dateStr)) },
+        confirmButton = {
+            TextButton(onClick = onFinishAndContinue) {
+                Text(stringResource(R.string.stale_finish_continue), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onOpenOld) {
+                    Text(stringResource(R.string.stale_open_old))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.next_step_close))
+                }
+            }
+        }
+    )
+}
+
+fun continueOrDecide(
+    procedure: Procedure,
+    executionViewModel: ExecutionViewModel,
+    member: ClinicMember,
+    patient: Patient,
+    effectiveRole: ClinicRole,
+    context: android.content.Context,
+    onOpenProcedure: (Procedure) -> Unit,
+    onShowStaleDialog: (Session, Procedure) -> Unit,
+    onShowSnackbar: (String) -> Unit
+) {
+    val result = executionViewModel.continueProcedure(member.clinicId, patient.id, procedure, member.uid, effectiveRole)
+    when (result) {
+        is com.aoclinic.app.domain.repository.ContinueResult.Opened, is com.aoclinic.app.domain.repository.ContinueResult.Created -> {
+            onOpenProcedure(procedure)
+        }
+        is com.aoclinic.app.domain.repository.ContinueResult.NeedsStaleDecision -> {
+            onShowStaleDialog(result.staleSession, procedure)
+        }
+        is com.aoclinic.app.domain.repository.ContinueResult.Failed -> {
+            onShowSnackbar(context.getString(R.string.sync_issue_generic))
+        }
+    }
+}
+
+fun handleStartOutcome(
+    outcome: StartOutcome,
+    context: android.content.Context,
+    onShowSnackbar: (String) -> Unit,
+    onStarted: (List<String>) -> Unit,
+    onAlreadyOpen: (String?) -> Unit
+) {
+    when (outcome) {
+        is StartOutcome.Started -> {
+            onStarted(outcome.procedureIds)
+        }
+        is StartOutcome.AlreadyOpen -> {
+            onAlreadyOpen(outcome.existingProcedureId)
+        }
+        is StartOutcome.NeedsPrice -> {
+            onShowSnackbar(context.getString(R.string.start_needs_price))
+        }
+        is StartOutcome.InvalidItem -> {
+            onShowSnackbar(context.getString(R.string.start_invalid_item))
+        }
+        is StartOutcome.Unauthorized -> {}
+        is StartOutcome.Failed -> {
+            onShowSnackbar(
+                if (outcome.reason == "discount_limit") context.getString(R.string.discount_doctor_limit, 10)
+                else context.getString(R.string.sync_issue_generic)
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientCenterScreen(
@@ -101,6 +213,44 @@ fun PatientCenterScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel()
+    val executionViewModel: ExecutionViewModel = koinViewModel()
+    val ledgerRepository: com.aoclinic.app.domain.repository.LedgerRepository = koinInject()
+
+    var showAlreadyOpenDialog by remember { mutableStateOf(false) }
+    var pendingAlreadyOpenProcId by remember { mutableStateOf<String?>(null) }
+    var pendingStaleSession by remember { mutableStateOf<Session?>(null) }
+    var pendingStaleProcedure by remember { mutableStateOf<Procedure?>(null) }
+    var pendingProcedureId by remember { mutableStateOf<String?>(null) }
+    var isStarting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        chartViewModel.findingSyncEvents.collect { event ->
+            if (event is com.aoclinic.app.domain.repository.FindingSyncEvent.Rejected) {
+                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        chartViewModel.planSyncEvents.collect { event ->
+            if (event is com.aoclinic.app.domain.repository.PlanSyncEvent.Rejected) {
+                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        executionViewModel.syncEvents.collect { event ->
+            if (event is com.aoclinic.app.domain.repository.ExecutionSyncEvent.Rejected) {
+                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        ledgerRepository.syncEvents.collect { event ->
+            if (event is com.aoclinic.app.domain.repository.LedgerSyncEvent.Rejected) {
+                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
+            }
+        }
+    }
 
     LaunchedEffect(patientId) {
         viewModel.initPatientId(patientId)
@@ -207,6 +357,11 @@ fun PatientCenterScreen(
                     val isArabic = remember { Locale.getDefault().language == "ar" }
 
                     var selectedProcedure by remember { mutableStateOf<Procedure?>(null) }
+                    LaunchedEffect(procedures, pendingProcedureId) {
+                        pendingProcedureId?.let { id ->
+                            procedures.firstOrNull { it.id == id }?.let { selectedProcedure = it; pendingProcedureId = null }
+                        }
+                    }
                     var selectedVisit by remember { mutableStateOf<Visit?>(null) }
                     var showHandoverSheet by remember { mutableStateOf(false) }
                     var showPaymentSheet by remember { mutableStateOf(false) }
@@ -309,21 +464,37 @@ fun PatientCenterScreen(
                                         selectedProcedure = proc
                                     },
                                     onContinueProcedure = { proc ->
-                                        val res = executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid, effectiveRole)
-                                        if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
-                                            selectedProcedure = proc
-                                        }
+                                        continueOrDecide(
+                                            procedure = proc,
+                                            executionViewModel = executionViewModel,
+                                            member = member,
+                                            patient = patient,
+                                            effectiveRole = effectiveRole,
+                                            context = context,
+                                            onOpenProcedure = { selectedProcedure = it },
+                                            onShowStaleDialog = { stale, p ->
+                                                pendingStaleSession = stale
+                                                pendingStaleProcedure = p
+                                            },
+                                            onShowSnackbar = onShowSnackbarMessage
+                                        )
                                     },
                                     onResumeProcedure = { proc ->
                                         executionViewModel.resumeProcedure(member.clinicId, patient.id, proc.id, member.uid)
-                                        val res = executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid, effectiveRole)
-                                        if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
-                                            selectedProcedure = proc
-                                        }
-                                    },
-                                    onFinishStaleDraftAndContinue = { staleSess, proc ->
-                                        executionViewModel.finishStaleDraftAndContinue(member.clinicId, patient.id, staleSess, proc, member.uid, effectiveRole)
-                                        selectedProcedure = proc
+                                        continueOrDecide(
+                                            procedure = proc,
+                                            executionViewModel = executionViewModel,
+                                            member = member,
+                                            patient = patient,
+                                            effectiveRole = effectiveRole,
+                                            context = context,
+                                            onOpenProcedure = { selectedProcedure = it },
+                                            onShowStaleDialog = { stale, p ->
+                                                pendingStaleSession = stale
+                                                pendingStaleProcedure = p
+                                            },
+                                            onShowSnackbar = onShowSnackbarMessage
+                                        )
                                     },
                                     onChooseToothClick = { viewModel.selectTab(1) },
                                     onStartFromPlanClick = { viewModel.selectTab(2) },
@@ -336,6 +507,20 @@ fun PatientCenterScreen(
                                     member = member,
                                     effectiveRole = effectiveRole,
                                     onShowSnackbarMessage = onShowSnackbarMessage,
+                                    onShowAlreadyOpenDialog = { id -> pendingAlreadyOpenProcId = id; showAlreadyOpenDialog = true },
+                                    onStartedProcedure = { pendingProcedureId = it },
+                                    onContinueProcedure = { proc -> continueOrDecide(proc, executionViewModel, member, patient, effectiveRole, context,
+                                        onOpenProcedure = { selectedProcedure = it },
+                                        onShowStaleDialog = { stale, p -> pendingStaleSession = stale; pendingStaleProcedure = p },
+                                        onShowSnackbar = onShowSnackbarMessage) },
+                                    onResumeProcedure = { proc ->
+                                        executionViewModel.resumeProcedure(member.clinicId, patient.id, proc.id, member.uid)
+                                        continueOrDecide(proc, executionViewModel, member, patient, effectiveRole, context,
+                                            onOpenProcedure = { selectedProcedure = it },
+                                            onShowStaleDialog = { stale, p -> pendingStaleSession = stale; pendingStaleProcedure = p },
+                                            onShowSnackbar = onShowSnackbarMessage)
+                                    },
+                                    onOpenProcedure = { selectedProcedure = it },
                                     onNavigateToPlanTab = { viewModel.selectTab(2) },
                                     onNavigateToVisitTab = { viewModel.selectTab(0) }
                                 )
@@ -346,6 +531,10 @@ fun PatientCenterScreen(
                                     member = member,
                                     effectiveRole = effectiveRole,
                                     onShowSnackbarMessage = onShowSnackbarMessage,
+                                    onShowStaleDialog = { stale, proc -> pendingStaleSession = stale; pendingStaleProcedure = proc },
+                                    onShowAlreadyOpenDialog = { id -> pendingAlreadyOpenProcId = id; showAlreadyOpenDialog = true },
+                                    onStartedProcedure = { pendingProcedureId = it },
+                                    onOpenProcedure = { selectedProcedure = it },
                                     onNavigateToTeethTabWithHighlight = { teeth ->
                                         chartViewModel.setHighlightedTeeth(teeth)
                                         viewModel.selectTab(1)
@@ -427,6 +616,38 @@ fun PatientCenterScreen(
                         )
                     }
 
+                    if (showAlreadyOpenDialog) {
+                        AlreadyOpenDialog(
+                            existingProcedureId = pendingAlreadyOpenProcId,
+                            isArabic = isArabic,
+                            onContinueExisting = {
+                                val existing = procedures.firstOrNull { it.id == pendingAlreadyOpenProcId }
+                                showAlreadyOpenDialog = false
+                                pendingAlreadyOpenProcId = null
+                                existing?.let { continueOrDecide(it, executionViewModel, member, patient, effectiveRole, context,
+                                    onOpenProcedure = { selectedProcedure = it },
+                                    onShowStaleDialog = { stale, proc -> pendingStaleSession = stale; pendingStaleProcedure = proc },
+                                    onShowSnackbar = onShowSnackbarMessage) }
+                            },
+                            onDismiss = { showAlreadyOpenDialog = false; pendingAlreadyOpenProcId = null }
+                        )
+                    }
+                    if (pendingStaleSession != null && pendingStaleProcedure != null) {
+                        val stale = pendingStaleSession!!
+                        val proc = pendingStaleProcedure!!
+                        StaleSessionDecision(
+                            staleSession = stale,
+                            procedure = proc,
+                            isArabic = isArabic,
+                            onFinishAndContinue = {
+                                executionViewModel.finishStaleDraftAndContinue(member.clinicId, patient.id, stale, proc, member.uid, effectiveRole)
+                                pendingStaleSession = null; pendingStaleProcedure = null; selectedProcedure = proc
+                            },
+                            onOpenOld = { pendingStaleSession = null; pendingStaleProcedure = null; selectedProcedure = proc },
+                            onDismiss = { pendingStaleSession = null; pendingStaleProcedure = null }
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(24.dp))
                 }
             }
@@ -468,6 +689,11 @@ private fun TeethTabContent(
     member: ClinicMember,
     effectiveRole: ClinicRole,
     onShowSnackbarMessage: (String) -> Unit,
+    onShowAlreadyOpenDialog: (String?) -> Unit,
+    onStartedProcedure: (String?) -> Unit,
+    onContinueProcedure: (Procedure) -> Unit,
+    onResumeProcedure: (Procedure) -> Unit,
+    onOpenProcedure: (Procedure) -> Unit,
     onNavigateToPlanTab: () -> Unit,
     onNavigateToVisitTab: () -> Unit,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
@@ -488,6 +714,7 @@ private fun TeethTabContent(
     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
 
     val currentAge = patient.currentAgeYears()
+    var isStarting by remember { mutableStateOf(false) }
     val isArabic = remember { Locale.getDefault().language == "ar" }
 
     val showPermanent = com.aoclinic.app.domain.model.ToothDentitionRules.showPermanent(currentAge)
@@ -516,22 +743,6 @@ private fun TeethTabContent(
         if (highlightedTeeth.isNotEmpty()) {
             chartViewModel.onSelectionChange(selectionState.copy(selected = highlightedTeeth))
             chartViewModel.clearHighlight()
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        chartViewModel.findingSyncEvents.collect { event ->
-            if (event is com.aoclinic.app.domain.repository.FindingSyncEvent.Rejected) {
-                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        chartViewModel.planSyncEvents.collect { event ->
-            if (event is com.aoclinic.app.domain.repository.PlanSyncEvent.Rejected) {
-                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
-            }
         }
     }
 
@@ -630,10 +841,10 @@ private fun TeethTabContent(
                                 AoButton(
                                     text = stringResource(if (procedure.status == com.aoclinic.app.domain.model.ProcedureStatus.ON_HOLD) R.string.procedure_resume else R.string.visit_continue),
                                     onClick = {
-                                        if (procedure.status == com.aoclinic.app.domain.model.ProcedureStatus.ON_HOLD) executionViewModel.resumeProcedure(member.clinicId, patient.id, procedure.id, member.uid)
-                                        val res = executionViewModel.continueProcedure(member.clinicId, patient.id, procedure, member.uid, effectiveRole)
-                                        if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
-                                            onNavigateToVisitTab()
+                                        if (procedure.status == com.aoclinic.app.domain.model.ProcedureStatus.ON_HOLD) {
+                                            onResumeProcedure(procedure)
+                                        } else {
+                                            onContinueProcedure(procedure)
                                         }
                                     }
                                 )
@@ -875,10 +1086,25 @@ private fun TeethTabContent(
                 isArabic = isArabic,
                 onDismissRequest = { showChartPriceConfirmation = false; pendingChartStarts = emptyList() },
                 onConfirm = { discount, reason ->
-                    val ids = executionViewModel.startAdHoc(member.clinicId, patient.id, pendingChartStarts, member.uid, effectiveRole, discount, reason)
-                    showChartPriceConfirmation = false
-                    pendingChartStarts = emptyList()
-                    if (ids.isNotEmpty()) onNavigateToVisitTab()
+                    if (!isStarting) {
+                        isStarting = true
+                        val requestedCount = pendingChartStarts.size
+                        val outcome = executionViewModel.startAdHoc(member.clinicId, patient.id, pendingChartStarts, member.uid, effectiveRole, discount, reason, context.getString(R.string.plan_default_title))
+                        isStarting = false
+                        showChartPriceConfirmation = false
+                        pendingChartStarts = emptyList()
+                        handleStartOutcome(
+                            outcome = outcome,
+                            context = context,
+                            onShowSnackbar = onShowSnackbarMessage,
+                            onStarted = { ids ->
+                                onStartedProcedure(ids.firstOrNull())
+                                val skipped = requestedCount - ids.size
+                                if (skipped > 0) onShowSnackbarMessage(context.getString(R.string.skipped_count, skipped))
+                            },
+                            onAlreadyOpen = onShowAlreadyOpenDialog
+                        )
+                    }
                 }
             )
         }
@@ -892,6 +1118,10 @@ private fun TreatmentPlanTabContent(
     member: ClinicMember,
     effectiveRole: ClinicRole,
     onShowSnackbarMessage: (String) -> Unit,
+    onShowStaleDialog: (Session, Procedure) -> Unit,
+    onShowAlreadyOpenDialog: (String?) -> Unit,
+    onStartedProcedure: (String?) -> Unit,
+    onOpenProcedure: (Procedure) -> Unit,
     onNavigateToTeethTabWithHighlight: (Set<Int>) -> Unit,
     onNavigateToVisitTab: () -> Unit,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
@@ -910,10 +1140,12 @@ private fun TreatmentPlanTabContent(
     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
     val isArabic = remember { Locale.getDefault().language == "ar" }
     var pendingPlanStart by remember { mutableStateOf<PlanItem?>(null) }
+    var isStarting by remember { mutableStateOf(false) }
     val knownProcedures by executionViewModel.procedures.collectAsState()
 
     TreatmentPlanTab(
         items = items,
+        procedures = knownProcedures,
         findings = findings,
         priceRows = priceRows,
         planContext = planContext,
@@ -944,12 +1176,17 @@ private fun TreatmentPlanTabContent(
             if (item.status == com.aoclinic.app.domain.model.PlanItemStatus.IN_PROGRESS) {
                 val procedure = knownProcedures.firstOrNull { it.planItemId == item.id }
                 if (procedure != null) {
-                    val res = executionViewModel.continueProcedure(member.clinicId, patient.id, procedure, member.uid, effectiveRole)
-                    if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
-                        onNavigateToVisitTab()
-                    }
+                    continueOrDecide(procedure, executionViewModel, member, patient, effectiveRole, context,
+                        onOpenProcedure = onOpenProcedure,
+                        onShowStaleDialog = onShowStaleDialog,
+                        onShowSnackbar = onShowSnackbarMessage)
                 }
-            } else pendingPlanStart = item
+            } else {
+                val gate = com.aoclinic.app.domain.model.StartGate.check(knownProcedures, emptySet(), com.aoclinic.app.domain.model.ProcedureKey.fromPlanItem(item))
+                if (gate is com.aoclinic.app.domain.model.StartGateCheck.AlreadyOpen) {
+                    onShowAlreadyOpenDialog(gate.existingProcedureId)
+                } else pendingPlanStart = item
+            }
         },
         onShowSnackbarMessage = onShowSnackbarMessage,
         modifier = Modifier.fillMaxWidth()
@@ -963,9 +1200,14 @@ private fun TreatmentPlanTabContent(
             isArabic = isArabic,
             onDismissRequest = { pendingPlanStart = null },
             onConfirm = { discount, reason ->
-                val procId = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid, effectiveRole, discount, reason)
+                if (isStarting) return@ProcedureStartSheet
+                isStarting = true
+                val outcome = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid, effectiveRole, discount, reason)
+                isStarting = false
                 pendingPlanStart = null
-                if (procId != null) onNavigateToVisitTab()
+                handleStartOutcome(outcome, context, onShowSnackbarMessage,
+                        onStarted = { ids -> onStartedProcedure(ids.firstOrNull()) },
+                    onAlreadyOpen = onShowAlreadyOpenDialog)
             }
         )
     }
@@ -978,10 +1220,11 @@ private fun VisitTabContent(
     member: ClinicMember,
     effectiveRole: ClinicRole,
     onShowSnackbarMessage: (String) -> Unit,
+    onShowStaleDialog: (Session, Procedure) -> Unit = { _, _ -> },
+    onShowAlreadyOpenDialog: (String?) -> Unit = {},
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
     executionViewModel: ExecutionViewModel = koinViewModel(),
     priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
-    ledgerRepository: com.aoclinic.app.domain.repository.LedgerRepository = koinInject(),
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
 ) {
     val context = LocalContext.current
@@ -997,6 +1240,10 @@ private fun VisitTabContent(
     val isArabic = remember { Locale.getDefault().language == "ar" }
 
     var selectedProcedure by remember { mutableStateOf<Procedure?>(null) }
+    var pendingStartProcedureId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(procedures, pendingStartProcedureId) {
+        pendingStartProcedureId?.let { id -> procedures.firstOrNull { it.id == id }?.let { selectedProcedure = it; pendingStartProcedureId = null } }
+    }
     var selectedVisit by remember { mutableStateOf<Visit?>(null) }
     var pendingVisitPlanItem by remember { mutableStateOf<PlanItem?>(null) }
     var pendingVisitDrafts by remember { mutableStateOf<List<com.aoclinic.app.domain.model.PlanItemDraft>>(emptyList()) }
@@ -1013,22 +1260,6 @@ private fun VisitTabContent(
     LaunchedEffect(patient.id, member.clinicId) {
         chartViewModel.initForPatient(member.clinicId, patient.id, currentAge)
         executionViewModel.initForPatient(member.clinicId, patient.id)
-    }
-
-    LaunchedEffect(Unit) {
-        executionViewModel.syncEvents.collect { event ->
-            if (event is com.aoclinic.app.domain.repository.ExecutionSyncEvent.Rejected) {
-                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        ledgerRepository.syncEvents.collect { event ->
-            if (event is com.aoclinic.app.domain.repository.LedgerSyncEvent.Rejected) {
-                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
-            }
-        }
     }
 
     LaunchedEffect(procedures, pendingProcedureId) {
@@ -1116,22 +1347,38 @@ private fun VisitTabContent(
                 selectedProcedure = proc
             },
             onContinueProcedure = { proc ->
-                val res = executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid, effectiveRole)
-                if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
-                    selectedProcedure = proc
-                }
+                continueOrDecide(
+                    procedure = proc,
+                    executionViewModel = executionViewModel,
+                    member = member,
+                    patient = patient,
+                    effectiveRole = effectiveRole,
+                    context = context,
+                    onOpenProcedure = { selectedProcedure = it },
+                    onShowStaleDialog = onShowStaleDialog,
+                    onShowSnackbar = onShowSnackbarMessage
+                )
             },
             onResumeProcedure = { proc ->
                 executionViewModel.resumeProcedure(member.clinicId, patient.id, proc.id, member.uid)
-                val res = executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid, effectiveRole)
-                if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
-                    selectedProcedure = proc
-                }
+                continueOrDecide(
+                    procedure = proc,
+                    executionViewModel = executionViewModel,
+                    member = member,
+                    patient = patient,
+                    effectiveRole = effectiveRole,
+                    context = context,
+                    onOpenProcedure = { selectedProcedure = it },
+                    onShowStaleDialog = onShowStaleDialog,
+                    onShowSnackbar = onShowSnackbarMessage
+                )
             },
             onSelectVisit = { selectedVisit = it },
             modifier = Modifier.fillMaxWidth()
         )
     }
+
+    var isStarting by remember { mutableStateOf(false) }
 
     if (showStartNowSheet) {
         val sheetState = rememberModalBottomSheetState()
@@ -1164,8 +1411,19 @@ private fun VisitTabContent(
             isArabic = isArabic,
             onDismissRequest = { pendingVisitPlanItem = null },
             onConfirm = { discount, reason ->
-                pendingProcedureId = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid, effectiveRole, discount, reason)
-                pendingVisitPlanItem = null
+                if (!isStarting) {
+                    isStarting = true
+                    val outcome = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid, effectiveRole, discount, reason)
+                    isStarting = false
+                    pendingVisitPlanItem = null
+                    handleStartOutcome(
+                        outcome = outcome,
+                        context = context,
+                        onShowSnackbar = onShowSnackbarMessage,
+                                    onStarted = { ids -> pendingStartProcedureId = ids.firstOrNull() },
+                        onAlreadyOpen = onShowAlreadyOpenDialog
+                    )
+                }
             }
         )
     }
@@ -1182,8 +1440,24 @@ private fun VisitTabContent(
             isArabic = isArabic,
             onDismissRequest = { pendingVisitDrafts = emptyList() },
             onConfirm = { discount, reason ->
-                pendingProcedureId = executionViewModel.startAdHoc(member.clinicId, patient.id, pendingVisitDrafts, member.uid, effectiveRole, discount, reason).firstOrNull()
-                pendingVisitDrafts = emptyList()
+                if (!isStarting) {
+                    isStarting = true
+                    val requestedCount = pendingVisitDrafts.size
+                    val outcome = executionViewModel.startAdHoc(member.clinicId, patient.id, pendingVisitDrafts, member.uid, effectiveRole, discount, reason, context.getString(R.string.plan_default_title))
+                    isStarting = false
+                    pendingVisitDrafts = emptyList()
+                    handleStartOutcome(
+                        outcome = outcome,
+                        context = context,
+                        onShowSnackbar = onShowSnackbarMessage,
+                        onStarted = { ids ->
+                            pendingStartProcedureId = ids.firstOrNull()
+                            val skipped = requestedCount - ids.size
+                            if (skipped > 0) onShowSnackbarMessage(context.getString(R.string.skipped_count, skipped))
+                        },
+                        onAlreadyOpen = onShowAlreadyOpenDialog
+                    )
+                }
             }
         )
     }

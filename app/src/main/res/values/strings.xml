@@ -766,4 +766,6 @@
     <string name="workspace_add_rct">Add root canal treatment to the plan</string>
     <string name="workspace_clear">Clear</string>
     <string name="sync_issue_generic">Some changes were not saved. Check the connection and try again.</string>
+    <string name="start_needs_price">Add a price before starting.</string>
+    <string name="start_invalid_item">This item cannot be started.</string>
 </resources>

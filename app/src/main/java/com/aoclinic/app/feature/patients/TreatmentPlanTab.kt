@@ -60,6 +60,10 @@ import com.aoclinic.app.domain.model.PlanItemDraft
 import com.aoclinic.app.domain.model.PlanItemStatus
 import com.aoclinic.app.domain.model.PlanRules
 import com.aoclinic.app.domain.model.PlanSuggestions
+import com.aoclinic.app.domain.model.Procedure
+import com.aoclinic.app.domain.model.ProcedureKey
+import com.aoclinic.app.domain.model.StartGate
+import com.aoclinic.app.domain.model.StartGateCheck
 import com.aoclinic.app.domain.model.PlanTotals
 import com.aoclinic.app.domain.model.PriceCatalog
 import com.aoclinic.app.domain.model.PriceResolution
@@ -75,6 +79,7 @@ import com.aoclinic.app.domain.model.ToothNumbering
 @Composable
 fun TreatmentPlanTab(
     items: List<PlanItem>,
+    procedures: List<Procedure> = emptyList(),
     findings: List<Finding> = emptyList(),
     priceRows: Map<String, PriceRow> = emptyMap(),
     planContext: PlanContext,
@@ -142,6 +147,7 @@ fun TreatmentPlanTab(
             SuggestionsCard(
                 findings = findings,
                 items = items,
+                procedures = procedures,
                 planContext = planContext,
                 patientAgeYears = patientAgeYears,
                 isArabic = isArabic,
@@ -554,6 +560,7 @@ fun TreatmentPlanTab(
 private fun SuggestionsCard(
     findings: List<Finding>,
     items: List<PlanItem>,
+    procedures: List<Procedure>,
     planContext: PlanContext,
     patientAgeYears: Int,
     isArabic: Boolean,
@@ -708,9 +715,17 @@ private fun SuggestionsCard(
                                 findingIds = sug.findingIds
                             )
                         }
-                        if (allDrafts.isNotEmpty()) {
-                            onAddDrafts(allDrafts)
-                            onShowSnackbarMessage(addedMsg)
+                        val seenKeys = mutableSetOf<ProcedureKey>()
+                        val startableDrafts = allDrafts.filter { draft ->
+                            val key = ProcedureKey.fromPlanItemDraft(draft)
+                            seenKeys.add(key) && StartGate.check(procedures, emptySet(), key) is StartGateCheck.Allowed
+                        }
+                        val skipped = allDrafts.size - startableDrafts.size
+                        if (startableDrafts.isNotEmpty()) {
+                            onAddDrafts(startableDrafts)
+                            onShowSnackbarMessage(if (skipped > 0) context.getString(R.string.skipped_count, skipped) else addedMsg)
+                        } else if (skipped > 0) {
+                            onShowSnackbarMessage(context.getString(R.string.skipped_count, skipped))
                         }
                         confirmAddAllReady = false
                     }
