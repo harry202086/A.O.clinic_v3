@@ -2,16 +2,17 @@ package com.aoclinic.app.feature.patients
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.NextStep
 import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.PlanItemDraft
 import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.Session
+import com.aoclinic.app.domain.model.SessionStatus
 import com.aoclinic.app.domain.model.Visit
+import com.aoclinic.app.domain.repository.ContinueResult
 import com.aoclinic.app.domain.repository.ExecutionRepository
 import com.aoclinic.app.domain.repository.ExecutionSyncEvent
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -25,9 +26,37 @@ class ExecutionViewModel(
     val sessions: StateFlow<List<Session>> = executionRepository.sessions
     val syncEvents: SharedFlow<ExecutionSyncEvent> = executionRepository.syncEvents
 
-    private var autoSaveJob: Job? = null
+    private var activeClinicId: String = ""
+    private var activePatientId: String = ""
+
+    val sessionDraftController = SessionDraftController(
+        scope = viewModelScope,
+        onSaveDraft = { sessionId, note, complications, workspace ->
+            val session = sessions.value.firstOrNull { it.id == sessionId }
+            if (session != null && activeClinicId.isNotBlank() && activePatientId.isNotBlank()) {
+                executionRepository.saveSessionDraft(
+                    activeClinicId,
+                    activePatientId,
+                    session,
+                    note,
+                    complications.toList(),
+                    workspace
+                )
+            }
+        }
+    )
+
+    init {
+        viewModelScope.launch {
+            sessions.collect { sessionList ->
+                sessionDraftController.onSessionSnapshots(sessionList)
+            }
+        }
+    }
 
     fun initForPatient(clinicId: String, patientId: String) {
+        activeClinicId = clinicId
+        activePatientId = patientId
         executionRepository.observePatient(clinicId, patientId)
     }
 
@@ -50,10 +79,11 @@ class ExecutionViewModel(
         patientId: String,
         item: PlanItem,
         doctorUid: String,
+        role: ClinicRole,
         discountAmount: Double? = null,
         discountReason: String? = null
     ): String? {
-        return executionRepository.startProcedureFromPlanItem(clinicId, patientId, item, doctorUid, discountAmount, discountReason)
+        return executionRepository.startProcedureFromPlanItem(clinicId, patientId, item, doctorUid, role, discountAmount, discountReason)
     }
 
     fun startAdHoc(
@@ -61,49 +91,35 @@ class ExecutionViewModel(
         patientId: String,
         drafts: List<PlanItemDraft>,
         doctorUid: String,
+        role: ClinicRole,
         discountAmount: Double? = null,
         discountReason: String? = null
     ): List<String> {
-        return executionRepository.startAdHoc(clinicId, patientId, drafts, doctorUid, discountAmount, discountReason)
+        return executionRepository.startAdHoc(clinicId, patientId, drafts, doctorUid, role, discountAmount, discountReason)
     }
 
-    fun continueProcedure(clinicId: String, patientId: String, procedure: Procedure, doctorUid: String): String? =
-        executionRepository.continueProcedure(clinicId, patientId, procedure, doctorUid)
+    fun continueProcedure(
+        clinicId: String,
+        patientId: String,
+        procedure: Procedure,
+        doctorUid: String,
+        role: ClinicRole
+    ): ContinueResult {
+        return executionRepository.continueProcedure(clinicId, patientId, procedure, doctorUid, role)
+    }
 
     fun addSession(
         clinicId: String,
         patientId: String,
         procedure: Procedure,
-        doctorUid: String
+        doctorUid: String,
+        role: ClinicRole
     ): String? {
-        return executionRepository.addSession(clinicId, patientId, procedure, doctorUid)
+        return executionRepository.addSession(clinicId, patientId, procedure, doctorUid, role)
     }
 
-    fun onSessionDraftChangedDebounced(
-        clinicId: String,
-        patientId: String,
-        session: Session,
-        note: String?,
-        complications: List<String>,
-        data: Map<String, Any>
-    ) {
-        autoSaveJob?.cancel()
-        autoSaveJob = viewModelScope.launch {
-            delay(800)
-            executionRepository.saveSessionDraft(clinicId, patientId, session, note, complications, data)
-        }
-    }
-
-    fun flushSessionDraft(
-        clinicId: String,
-        patientId: String,
-        session: Session,
-        note: String?,
-        complications: List<String>,
-        data: Map<String, Any>
-    ) {
-        autoSaveJob?.cancel()
-        executionRepository.saveSessionDraft(clinicId, patientId, session, note, complications, data)
+    fun flushSessionDraft(session: Session) {
+        sessionDraftController.flush(session)
     }
 
     fun finishSession(
@@ -112,7 +128,7 @@ class ExecutionViewModel(
         session: Session,
         byUid: String
     ) {
-        autoSaveJob?.cancel()
+        sessionDraftController.flush(session)
         executionRepository.finishSession(clinicId, patientId, session, byUid)
     }
 
@@ -143,7 +159,7 @@ class ExecutionViewModel(
         lastDraftSession: Session?,
         byUid: String
     ) {
-        autoSaveJob?.cancel()
+        lastDraftSession?.let { sessionDraftController.flush(it) }
         executionRepository.completeProcedure(clinicId, patientId, procedure, item, lastDraftSession, byUid)
     }
 
@@ -165,6 +181,8 @@ class ExecutionViewModel(
         note: String?,
         byUid: String
     ) {
+        val draftSessions = sessions.value.filter { it.visitId == visit.id && it.status == SessionStatus.DRAFT }
+        sessionDraftController.flushAll(draftSessions)
         executionRepository.closeVisit(clinicId, patientId, visit, nextStep, note, byUid)
     }
 
@@ -182,7 +200,7 @@ class ExecutionViewModel(
         clinicId: String,
         patientId: String,
         byUid: String,
-        role: com.aoclinic.app.domain.model.ClinicRole
+        role: ClinicRole
     ) {
         executionRepository.closeStaleVisits(clinicId, patientId, byUid, role)
     }
@@ -192,7 +210,7 @@ class ExecutionViewModel(
         patientId: String,
         text: String?,
         byUid: String,
-        role: com.aoclinic.app.domain.model.ClinicRole
+        role: ClinicRole
     ) {
         executionRepository.saveComplaint(clinicId, patientId, text, byUid, role)
     }
@@ -205,7 +223,8 @@ class ExecutionViewModel(
         note: String?,
         byUid: String
     ) {
-        autoSaveJob?.cancel()
+        val draftSessions = sessions.value.filter { it.visitId == visit.id && it.status == SessionStatus.DRAFT }
+        sessionDraftController.flushAll(draftSessions)
         executionRepository.handoverPatient(clinicId, patientId, visit, nextStep, note, byUid)
     }
 
@@ -215,9 +234,9 @@ class ExecutionViewModel(
         staleDraftSession: Session,
         procedure: Procedure,
         byUid: String,
-        role: com.aoclinic.app.domain.model.ClinicRole
+        role: ClinicRole
     ): String? {
-        autoSaveJob?.cancel()
+        sessionDraftController.flush(staleDraftSession)
         return executionRepository.finishStaleDraftAndContinue(clinicId, patientId, staleDraftSession, procedure, byUid, role)
     }
 }

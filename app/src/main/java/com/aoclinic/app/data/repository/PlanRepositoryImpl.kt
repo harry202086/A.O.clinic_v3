@@ -55,9 +55,7 @@ class PlanRepositoryImpl(
 
         plansListener = patientRef.collection("plans").addSnapshotListener { snapshot, error ->
             if (error != null) {
-                if (BuildConfig.DEBUG) {
-                    _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.code.name))
-                }
+                _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.code.name))
                 return@addSnapshotListener
             }
             if (snapshot != null) {
@@ -93,9 +91,7 @@ class PlanRepositoryImpl(
 
         itemsListener = patientRef.collection("plan_items").addSnapshotListener { snapshot, error ->
             if (error != null) {
-                if (BuildConfig.DEBUG) {
-                    _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.code.name))
-                }
+                _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.code.name))
                 return@addSnapshotListener
             }
             if (snapshot != null) {
@@ -287,9 +283,7 @@ class PlanRepositoryImpl(
         }
 
         batch.commit().addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
         }
     }
 
@@ -323,9 +317,7 @@ class PlanRepositoryImpl(
         }
 
         docRef.update(map).addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
         }
     }
 
@@ -355,9 +347,7 @@ class PlanRepositoryImpl(
         map["updatedBy"] = byUid
 
         docRef.update(map).addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
         }
     }
 
@@ -389,9 +379,7 @@ class PlanRepositoryImpl(
         }
 
         docRef.update(map).addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
         }
     }
 
@@ -432,9 +420,7 @@ class PlanRepositoryImpl(
         }
 
         batch.commit().addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(PlanSyncEvent.Rejected(error.message))
         }
     }
 }

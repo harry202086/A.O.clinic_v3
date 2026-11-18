@@ -765,4 +765,5 @@
     <string name="workspace_add_pulp_cap">أضف تغطية لب للخطة</string>
     <string name="workspace_add_rct">أضف علاج عصب للخطة</string>
     <string name="workspace_clear">مسح</string>
+    <string name="sync_issue_generic">لم تُحفظ بعض التغييرات. تأكد من الاتصال وحاول مرة أخرى.</string>
 </resources>

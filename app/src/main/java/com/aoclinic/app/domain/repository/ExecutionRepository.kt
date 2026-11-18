@@ -1,5 +1,6 @@
 package com.aoclinic.app.domain.repository
 
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.NextStep
 import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.PlanItemDraft
@@ -11,6 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 
 sealed class ExecutionSyncEvent {
     data class Rejected(val reason: String?) : ExecutionSyncEvent()
+}
+
+sealed interface ContinueResult {
+    data class Opened(val sessionId: String) : ContinueResult
+    data class Created(val sessionId: String) : ContinueResult
+    data class NeedsStaleDecision(val staleSession: Session) : ContinueResult
+    data class Failed(val reason: String) : ContinueResult
 }
 
 interface ExecutionRepository {
@@ -34,6 +42,7 @@ interface ExecutionRepository {
         patientId: String,
         item: PlanItem,
         doctorUid: String,
+        role: ClinicRole,
         discountAmount: Double? = null,
         discountReason: String? = null
     ): String?
@@ -43,6 +52,7 @@ interface ExecutionRepository {
         patientId: String,
         drafts: List<PlanItemDraft>,
         doctorUid: String,
+        role: ClinicRole,
         discountAmount: Double? = null,
         discountReason: String? = null
     ): List<String>
@@ -51,10 +61,17 @@ interface ExecutionRepository {
         clinicId: String,
         patientId: String,
         procedure: Procedure,
-        doctorUid: String
+        doctorUid: String,
+        role: ClinicRole
     ): String?
 
-    fun continueProcedure(clinicId: String, patientId: String, procedure: Procedure, doctorUid: String): String?
+    fun continueProcedure(
+        clinicId: String,
+        patientId: String,
+        procedure: Procedure,
+        doctorUid: String,
+        role: ClinicRole
+    ): ContinueResult
 
     fun saveSessionDraft(
         clinicId: String,
@@ -125,7 +142,7 @@ interface ExecutionRepository {
         clinicId: String,
         patientId: String,
         byUid: String,
-        role: com.aoclinic.app.domain.model.ClinicRole
+        role: ClinicRole
     )
 
     fun saveComplaint(
@@ -133,7 +150,7 @@ interface ExecutionRepository {
         patientId: String,
         text: String?,
         byUid: String,
-        role: com.aoclinic.app.domain.model.ClinicRole
+        role: ClinicRole
     )
 
     fun handoverPatient(
@@ -151,6 +168,6 @@ interface ExecutionRepository {
         staleDraftSession: Session,
         procedure: Procedure,
         byUid: String,
-        role: com.aoclinic.app.domain.model.ClinicRole
+        role: ClinicRole
     ): String?
 }

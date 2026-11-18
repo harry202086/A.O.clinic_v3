@@ -40,9 +40,7 @@ class LedgerRepositoryImpl(
 
         listenerRegistration = query.addSnapshotListener { snapshot, error ->
             if (error != null) {
-                if (BuildConfig.DEBUG) {
-                    _syncEvents.tryEmit(LedgerSyncEvent.Rejected(error.message))
-                }
+                _syncEvents.tryEmit(LedgerSyncEvent.Rejected(error.message))
                 return@addSnapshotListener
             }
 
@@ -128,9 +126,7 @@ class LedgerRepositoryImpl(
         )
 
         batch.commit().addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(LedgerSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(LedgerSyncEvent.Rejected(error.message))
         }
     }
 
@@ -163,15 +159,11 @@ class LedgerRepositoryImpl(
                         "updatedAt" to now
                     )
                 ).addOnFailureListener { error ->
-                    if (BuildConfig.DEBUG) {
-                        _syncEvents.tryEmit(LedgerSyncEvent.Rejected(error.message))
-                    }
+                    _syncEvents.tryEmit(LedgerSyncEvent.Rejected(error.message))
                 }
             }
         }.addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(LedgerSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(LedgerSyncEvent.Rejected(error.message))
         }
     }
 }

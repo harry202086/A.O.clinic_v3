@@ -1,6 +1,5 @@
 package com.aoclinic.app.feature.patients
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,17 +26,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoButtonStyle
@@ -47,7 +50,6 @@ import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.ComplicationCatalog
-import com.aoclinic.app.domain.model.DiagnosisUpdate
 import com.aoclinic.app.domain.model.DiagnosisUpdateSuggester
 import com.aoclinic.app.domain.model.FamilySessionPolicy
 import com.aoclinic.app.domain.model.Finding
@@ -75,9 +77,10 @@ fun ProcedureScreen(
     effectiveRole: ClinicRole,
     notation: ToothNotation,
     isArabic: Boolean,
+    sessionDraftController: SessionDraftController,
     onBack: () -> Unit,
     onAddSession: () -> Unit,
-    onSaveSessionDraftDebounced: (session: Session, note: String?, complications: List<String>, data: Map<String, Any>) -> Unit,
+    onFlushSessionDraft: (session: Session) -> Unit,
     onFinishSession: (session: Session) -> Unit,
     onHoldProcedure: (reason: String?) -> Unit,
     onResumeProcedure: () -> Unit,
@@ -99,7 +102,30 @@ fun ProcedureScreen(
     }
 
     val currentDraftSession = remember(sessions) { sessions.firstOrNull { it.status == SessionStatus.DRAFT } }
-    val lastSession = remember(sessions) { sessions.maxByOrNull { it.sessionNo } }
+
+    val draftsMap by sessionDraftController.drafts.collectAsState()
+    val currentDraft = currentDraftSession?.let { sess ->
+        draftsMap[sess.id] ?: SessionDraft(
+            note = sess.note ?: "",
+            complications = sess.complications.toSet(),
+            workspace = sess.data
+        )
+    }
+
+    // Lifecycle & Composition flush
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(currentDraftSession?.id, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                currentDraftSession?.let { onFlushSessionDraft(it) }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            currentDraftSession?.let { onFlushSessionDraft(it) }
+        }
+    }
 
     var showFinishSheet by remember { mutableStateOf(false) }
     var currentFinishType by remember { mutableStateOf(FinishType.END_TODAYS_WORK) }
@@ -250,9 +276,9 @@ fun ProcedureScreen(
                 }
 
                 // Current DRAFT Session Editor (Clinician only, when procedure IN_PROGRESS)
-                if (canManage && currentDraftSession != null && procedure.status == ProcedureStatus.IN_PROGRESS) {
-                    var noteText by remember(currentDraftSession.id) { mutableStateOf(currentDraftSession.note ?: "") }
-                    var selectedComplications by remember(currentDraftSession.id) { mutableStateOf(currentDraftSession.complications.toSet()) }
+                if (canManage && currentDraftSession != null && procedure.status == ProcedureStatus.IN_PROGRESS && currentDraft != null) {
+                    val noteText = currentDraft.note
+                    val selectedComplications = currentDraft.complications
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
@@ -266,8 +292,7 @@ fun ProcedureScreen(
                             value = noteText,
                             onValueChange = { newVal ->
                                 if (newVal.length <= 2000) {
-                                    noteText = newVal
-                                    onSaveSessionDraftDebounced(currentDraftSession, noteText, selectedComplications.toList(), currentDraftSession.data)
+                                    sessionDraftController.edit(currentDraftSession, note = newVal)
                                 }
                             },
                             placeholder = { Text("Session notes (max 2000 chars)") },
@@ -302,8 +327,8 @@ fun ProcedureScreen(
                                 FilterChip(
                                     selected = isSel,
                                     onClick = {
-                                        selectedComplications = if (isSel) selectedComplications - comp.code else selectedComplications + comp.code
-                                        onSaveSessionDraftDebounced(currentDraftSession, noteText, selectedComplications.toList(), currentDraftSession.data)
+                                        val newSet = if (isSel) selectedComplications - comp.code else selectedComplications + comp.code
+                                        sessionDraftController.edit(currentDraftSession, complications = newSet)
                                     },
                                     label = { Text(comp.label(isArabic), fontSize = 12.sp) }
                                 )
@@ -333,8 +358,8 @@ fun ProcedureScreen(
                 )
             }
 
-            val workspaceState = remember(currentDraftSession.id, currentDraftSession.data) {
-                com.aoclinic.app.domain.model.workspace.WorkspaceState(currentDraftSession.data)
+            val workspaceState = remember(currentDraftSession.id) {
+                sessionDraftController.getOrCreateWorkspaceState(currentDraftSession.id, currentDraftSession.data)
             }
 
             WorkspaceCard(
@@ -343,7 +368,7 @@ fun ProcedureScreen(
                 state = workspaceState,
                 isEditable = canManage && procedure.status == ProcedureStatus.IN_PROGRESS,
                 onStateChanged = {
-                    onSaveSessionDraftDebounced(currentDraftSession, currentDraftSession.note, currentDraftSession.complications, workspaceState.toSaveMap())
+                    sessionDraftController.edit(currentDraftSession, workspace = workspaceState.toSaveMap())
                 },
                 onAddPulpCappingClick = {},
                 onAddRctClick = {},

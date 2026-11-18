@@ -74,6 +74,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private fun formatSyncRejectMessage(context: android.content.Context, reason: String?): String {
+    if (reason == "ledger_charge_not_found") {
+        return context.getString(R.string.ledger_charge_not_found)
+    }
+    return if (com.aoclinic.app.BuildConfig.DEBUG && !reason.isNullOrBlank()) {
+        context.getString(R.string.sync_issue_generic) + " ($reason)"
+    } else {
+        context.getString(R.string.sync_issue_generic)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientCenterScreen(
@@ -244,12 +255,13 @@ fun PatientCenterScreen(
                             effectiveRole = effectiveRole,
                             notation = notation,
                             isArabic = isArabic,
+                            sessionDraftController = executionViewModel.sessionDraftController,
                             onBack = { selectedProcedure = null },
                             onAddSession = {
-                                executionViewModel.addSession(member.clinicId, patient.id, proc, member.uid)
+                                executionViewModel.addSession(member.clinicId, patient.id, proc, member.uid, effectiveRole)
                             },
-                            onSaveSessionDraftDebounced = { sess, note, comps, data ->
-                                executionViewModel.onSessionDraftChangedDebounced(member.clinicId, patient.id, sess, note, comps, data)
+                            onFlushSessionDraft = { sess ->
+                                executionViewModel.flushSessionDraft(sess)
                             },
                             onFinishSession = { sess ->
                                 executionViewModel.finishSession(member.clinicId, patient.id, sess, member.uid)
@@ -297,13 +309,17 @@ fun PatientCenterScreen(
                                         selectedProcedure = proc
                                     },
                                     onContinueProcedure = { proc ->
-                                        executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid)
-                                        selectedProcedure = proc
+                                        val res = executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid, effectiveRole)
+                                        if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
+                                            selectedProcedure = proc
+                                        }
                                     },
                                     onResumeProcedure = { proc ->
                                         executionViewModel.resumeProcedure(member.clinicId, patient.id, proc.id, member.uid)
-                                        executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid)
-                                        selectedProcedure = proc
+                                        val res = executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid, effectiveRole)
+                                        if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
+                                            selectedProcedure = proc
+                                        }
                                     },
                                     onFinishStaleDraftAndContinue = { staleSess, proc ->
                                         executionViewModel.finishStaleDraftAndContinue(member.clinicId, patient.id, staleSess, proc, member.uid, effectiveRole)
@@ -506,9 +522,7 @@ private fun TeethTabContent(
     LaunchedEffect(Unit) {
         chartViewModel.findingSyncEvents.collect { event ->
             if (event is com.aoclinic.app.domain.repository.FindingSyncEvent.Rejected) {
-                val failMsg = context.getString(R.string.finding_save_failed) +
-                    if (BuildConfig.DEBUG && event.reason != null) " (${event.reason})" else ""
-                onShowSnackbarMessage(failMsg)
+                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
             }
         }
     }
@@ -516,9 +530,7 @@ private fun TeethTabContent(
     LaunchedEffect(Unit) {
         chartViewModel.planSyncEvents.collect { event ->
             if (event is com.aoclinic.app.domain.repository.PlanSyncEvent.Rejected) {
-                val failMsg = context.getString(R.string.plan_save_failed) +
-                    if (BuildConfig.DEBUG && event.reason != null) " (${event.reason})" else ""
-                onShowSnackbarMessage(failMsg)
+                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
             }
         }
     }
@@ -619,8 +631,10 @@ private fun TeethTabContent(
                                     text = stringResource(if (procedure.status == com.aoclinic.app.domain.model.ProcedureStatus.ON_HOLD) R.string.procedure_resume else R.string.visit_continue),
                                     onClick = {
                                         if (procedure.status == com.aoclinic.app.domain.model.ProcedureStatus.ON_HOLD) executionViewModel.resumeProcedure(member.clinicId, patient.id, procedure.id, member.uid)
-                                        executionViewModel.continueProcedure(member.clinicId, patient.id, procedure, member.uid)
-                                        onNavigateToVisitTab()
+                                        val res = executionViewModel.continueProcedure(member.clinicId, patient.id, procedure, member.uid, effectiveRole)
+                                        if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
+                                            onNavigateToVisitTab()
+                                        }
                                     }
                                 )
                             }
@@ -861,7 +875,7 @@ private fun TeethTabContent(
                 isArabic = isArabic,
                 onDismissRequest = { showChartPriceConfirmation = false; pendingChartStarts = emptyList() },
                 onConfirm = { discount, reason ->
-                    val ids = executionViewModel.startAdHoc(member.clinicId, patient.id, pendingChartStarts, member.uid, discount, reason)
+                    val ids = executionViewModel.startAdHoc(member.clinicId, patient.id, pendingChartStarts, member.uid, effectiveRole, discount, reason)
                     showChartPriceConfirmation = false
                     pendingChartStarts = emptyList()
                     if (ids.isNotEmpty()) onNavigateToVisitTab()
@@ -929,8 +943,12 @@ private fun TreatmentPlanTabContent(
         onStartProcedureFromPlan = { item ->
             if (item.status == com.aoclinic.app.domain.model.PlanItemStatus.IN_PROGRESS) {
                 val procedure = knownProcedures.firstOrNull { it.planItemId == item.id }
-                if (procedure != null) executionViewModel.continueProcedure(member.clinicId, patient.id, procedure, member.uid)
-                onNavigateToVisitTab()
+                if (procedure != null) {
+                    val res = executionViewModel.continueProcedure(member.clinicId, patient.id, procedure, member.uid, effectiveRole)
+                    if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
+                        onNavigateToVisitTab()
+                    }
+                }
             } else pendingPlanStart = item
         },
         onShowSnackbarMessage = onShowSnackbarMessage,
@@ -945,7 +963,7 @@ private fun TreatmentPlanTabContent(
             isArabic = isArabic,
             onDismissRequest = { pendingPlanStart = null },
             onConfirm = { discount, reason ->
-                val procId = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid, discount, reason)
+                val procId = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid, effectiveRole, discount, reason)
                 pendingPlanStart = null
                 if (procId != null) onNavigateToVisitTab()
             }
@@ -963,6 +981,7 @@ private fun VisitTabContent(
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel(),
     executionViewModel: ExecutionViewModel = koinViewModel(),
     priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
+    ledgerRepository: com.aoclinic.app.domain.repository.LedgerRepository = koinInject(),
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
 ) {
     val context = LocalContext.current
@@ -999,9 +1018,15 @@ private fun VisitTabContent(
     LaunchedEffect(Unit) {
         executionViewModel.syncEvents.collect { event ->
             if (event is com.aoclinic.app.domain.repository.ExecutionSyncEvent.Rejected) {
-                val failMsg = context.getString(R.string.execution_save_failed) +
-                        if (BuildConfig.DEBUG && event.reason != null) " (${event.reason})" else ""
-                onShowSnackbarMessage(failMsg)
+                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        ledgerRepository.syncEvents.collect { event ->
+            if (event is com.aoclinic.app.domain.repository.LedgerSyncEvent.Rejected) {
+                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
             }
         }
     }
@@ -1035,12 +1060,13 @@ private fun VisitTabContent(
             effectiveRole = effectiveRole,
             notation = notation,
             isArabic = isArabic,
+            sessionDraftController = executionViewModel.sessionDraftController,
             onBack = { selectedProcedure = null },
             onAddSession = {
-                executionViewModel.addSession(member.clinicId, patient.id, proc, member.uid)
+                executionViewModel.addSession(member.clinicId, patient.id, proc, member.uid, effectiveRole)
             },
-            onSaveSessionDraftDebounced = { sess, note, comps, data ->
-                executionViewModel.onSessionDraftChangedDebounced(member.clinicId, patient.id, sess, note, comps, data)
+            onFlushSessionDraft = { sess ->
+                executionViewModel.flushSessionDraft(sess)
             },
             onFinishSession = { sess ->
                 executionViewModel.finishSession(member.clinicId, patient.id, sess, member.uid)
@@ -1090,13 +1116,17 @@ private fun VisitTabContent(
                 selectedProcedure = proc
             },
             onContinueProcedure = { proc ->
-                executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid)
-                selectedProcedure = proc
+                val res = executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid, effectiveRole)
+                if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
+                    selectedProcedure = proc
+                }
             },
             onResumeProcedure = { proc ->
                 executionViewModel.resumeProcedure(member.clinicId, patient.id, proc.id, member.uid)
-                executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid)
-                selectedProcedure = proc
+                val res = executionViewModel.continueProcedure(member.clinicId, patient.id, proc, member.uid, effectiveRole)
+                if (res is com.aoclinic.app.domain.repository.ContinueResult.Opened || res is com.aoclinic.app.domain.repository.ContinueResult.Created) {
+                    selectedProcedure = proc
+                }
             },
             onSelectVisit = { selectedVisit = it },
             modifier = Modifier.fillMaxWidth()
@@ -1134,7 +1164,7 @@ private fun VisitTabContent(
             isArabic = isArabic,
             onDismissRequest = { pendingVisitPlanItem = null },
             onConfirm = { discount, reason ->
-                pendingProcedureId = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid, discount, reason)
+                pendingProcedureId = executionViewModel.startProcedureFromPlanItem(member.clinicId, patient.id, item, member.uid, effectiveRole, discount, reason)
                 pendingVisitPlanItem = null
             }
         )
@@ -1152,7 +1182,7 @@ private fun VisitTabContent(
             isArabic = isArabic,
             onDismissRequest = { pendingVisitDrafts = emptyList() },
             onConfirm = { discount, reason ->
-                pendingProcedureId = executionViewModel.startAdHoc(member.clinicId, patient.id, pendingVisitDrafts, member.uid, discount, reason).firstOrNull()
+                pendingProcedureId = executionViewModel.startAdHoc(member.clinicId, patient.id, pendingVisitDrafts, member.uid, effectiveRole, discount, reason).firstOrNull()
                 pendingVisitDrafts = emptyList()
             }
         )

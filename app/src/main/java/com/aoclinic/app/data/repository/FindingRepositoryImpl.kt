@@ -49,9 +49,7 @@ class FindingRepositoryImpl(
 
         listenerRegistration = collectionRef.addSnapshotListener { snapshot, error ->
             if (error != null) {
-                if (BuildConfig.DEBUG) {
-                    _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.code.name))
-                }
+                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.code.name))
                 return@addSnapshotListener
             }
             if (snapshot != null) {
@@ -204,9 +202,7 @@ class FindingRepositoryImpl(
         }
 
         batch.commit().addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
         }
         return createdFindings
     }
@@ -239,9 +235,7 @@ class FindingRepositoryImpl(
         }
 
         docRef.update(updateMap).addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
         }
     }
 
@@ -274,9 +268,7 @@ class FindingRepositoryImpl(
         }
 
         docRef.update(updateMap).addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
         }
     }
 
@@ -303,9 +295,7 @@ class FindingRepositoryImpl(
         updateMap["updatedBy"] = byUid
 
         docRef.update(updateMap).addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
         }
     }
 
@@ -339,9 +329,7 @@ class FindingRepositoryImpl(
         }
 
         batch.commit().addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
         }
     }
 
@@ -368,9 +356,7 @@ class FindingRepositoryImpl(
         )
 
         docRef.update(updateMap).addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
         }
     }
 
@@ -445,9 +431,7 @@ class FindingRepositoryImpl(
         }
 
         batch.commit().addOnFailureListener { error ->
-            if (BuildConfig.DEBUG) {
-                _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
-            }
+            _syncEvents.tryEmit(FindingSyncEvent.Rejected(error.message))
         }
     }
 }

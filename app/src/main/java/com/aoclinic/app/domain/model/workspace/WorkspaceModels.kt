@@ -1,7 +1,12 @@
 package com.aoclinic.app.domain.model.workspace
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.aoclinic.app.domain.model.Bilingual
 import com.aoclinic.app.domain.model.Finding
+import com.aoclinic.app.domain.model.FindingStatus
 import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.Procedure
 
@@ -83,7 +88,8 @@ object WorkspaceEngine {
                 when (field.id) {
                     "surfaces" -> {
                         val activeFindings = ctx.linkedFindings.filter {
-                            it.typeId in setOf("caries", "secondary_caries", "defective_restoration", "existing_filling")
+                            it.status == FindingStatus.ACTIVE &&
+                                it.typeId in setOf("caries", "secondary_caries", "defective_restoration", "existing_filling")
                         }
                         val unionSurfaces = activeFindings.flatMap { it.surfaces }.distinct()
                         if (unionSurfaces.isNotEmpty()) {
@@ -92,7 +98,10 @@ object WorkspaceEngine {
                         }
                     }
                     "cariesDepth" -> {
-                        val cariesFinding = ctx.linkedFindings.firstOrNull { it.typeId == "caries" || it.typeId == "secondary_caries" }
+                        val cariesFinding = ctx.linkedFindings.firstOrNull {
+                            it.status == FindingStatus.ACTIVE &&
+                                (it.typeId == "caries" || it.typeId == "secondary_caries")
+                        }
                         val depth = when (cariesFinding?.severityId) {
                             "initial" -> "superficial"
                             "moderate" -> "moderate"
@@ -133,23 +142,38 @@ object WorkspaceEngine {
 class WorkspaceState(
     initialConfirmed: Map<String, Any> = emptyMap()
 ) {
-    private val _confirmed = initialConfirmed.toMutableMap()
+    private val _confirmed = mutableStateMapOf<String, Any>().apply {
+        putAll(initialConfirmed)
+    }
+    var version by mutableStateOf(0)
+        private set
+
     val confirmed: Map<String, Any> get() = _confirmed
 
     fun confirmField(id: String, value: Any) {
         _confirmed[id] = value
+        version++
     }
 
     fun confirmProposal(proposal: ProposedValue) {
         _confirmed[proposal.fieldId] = proposal.value
+        version++
     }
 
     fun setValue(id: String, value: Any) {
         _confirmed[id] = value
+        version++
     }
 
     fun clearField(id: String) {
         _confirmed.remove(id)
+        version++
+    }
+
+    fun resetFromMap(map: Map<String, Any>) {
+        _confirmed.clear()
+        _confirmed.putAll(map)
+        version++
     }
 
     fun toSaveMap(): Map<String, Any> {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
@@ -40,7 +39,6 @@ import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ToothKnowledge
-import com.aoclinic.app.domain.model.workspace.ProposedValue
 import com.aoclinic.app.domain.model.workspace.WorkspaceContext
 import com.aoclinic.app.domain.model.workspace.WorkspaceEngine
 import com.aoclinic.app.domain.model.workspace.WorkspaceFieldType
@@ -60,11 +58,13 @@ fun WorkspaceCard(
     modifier: Modifier = Modifier
 ) {
     val confirmed = state.confirmed
-    val proposals = remember(template, ctx, confirmed) {
+    val version = state.version
+
+    val proposals = remember(template, ctx, confirmed, version) {
         WorkspaceEngine.proposals(template, ctx, confirmed)
     }
 
-    val missingRequired = remember(template, ctx, confirmed) {
+    val missingRequired = remember(template, ctx, confirmed, version) {
         template.sections.flatMap { it.fields }.any { field ->
             field.required && field.visibleWhen(ctx, confirmed) && field.id !in confirmed
         }
@@ -115,7 +115,7 @@ fun WorkspaceCard(
             }
 
             // Summary Line
-            val summaryItems = remember(confirmed, proposals) {
+            val summaryItems = remember(confirmed, proposals, version) {
                 val list = mutableListOf<String>()
                 for ((k, v) in confirmed) {
                     val strVal = when (v) {
@@ -159,12 +159,6 @@ fun WorkspaceCard(
             val confirmedSurfaces = (confirmed["surfaces"] as? List<String>)?.toSet() ?: emptySet()
             val plannedExtent = ctx.planItem?.selections?.get("fill_extent")
             if (confirmedSurfaces.isNotEmpty() && plannedExtent != null) {
-                val expectedCount = when (plannedExtent) {
-                    "one_surface" -> 1
-                    "two_surfaces" -> 2
-                    "three_plus" -> 3
-                    else -> 0
-                }
                 val actualCount = confirmedSurfaces.size
                 val isMismatch = when (plannedExtent) {
                     "one_surface" -> actualCount != 1
