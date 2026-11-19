@@ -10,6 +10,7 @@ import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.SessionStatus
 import com.aoclinic.app.domain.model.StartOutcome
+import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.Visit
 import com.aoclinic.app.domain.repository.ContinueResult
 import com.aoclinic.app.domain.repository.ExecutionRepository
@@ -66,38 +67,33 @@ class ExecutionViewModel(
         executionRepository.stopObserving()
     }
 
-    fun startVisit(
-        clinicId: String,
-        patientId: String,
-        doctorUid: String,
-        chiefComplaint: String? = null
-    ): Boolean {
-        return executionRepository.startVisit(clinicId, patientId, doctorUid, chiefComplaint)
-    }
-
     fun startProcedureFromPlanItem(
         clinicId: String,
         patientId: String,
         item: PlanItem,
         doctorUid: String,
         role: ClinicRole,
+        notation: ToothNotation,
+        isArabic: Boolean,
         discountAmount: Double? = null,
         discountReason: String? = null
     ): StartOutcome {
-        return executionRepository.startProcedureFromPlanItem(clinicId, patientId, item, doctorUid, role, discountAmount, discountReason)
+        return executionRepository.startProcedureFromPlanItem(clinicId, patientId, item, doctorUid, role, notation, isArabic, discountAmount, discountReason)
     }
 
     fun startAdHoc(
         clinicId: String,
         patientId: String,
         drafts: List<PlanItemDraft>,
+        activePlanId: String?,
         doctorUid: String,
         role: ClinicRole,
+        notation: ToothNotation,
+        isArabic: Boolean,
         discountAmount: Double? = null,
-        discountReason: String? = null,
-        planTitle: String
+        discountReason: String? = null
     ): StartOutcome {
-        return executionRepository.startAdHoc(clinicId, patientId, drafts, doctorUid, role, discountAmount, discountReason, planTitle)
+        return executionRepository.startAdHoc(clinicId, patientId, drafts, activePlanId, doctorUid, role, notation, isArabic, discountAmount, discountReason)
     }
 
     fun continueProcedure(
@@ -170,32 +166,11 @@ class ExecutionViewModel(
         patientId: String,
         procedure: Procedure,
         reason: String,
-        byUid: String
+        byUid: String,
+        notation: ToothNotation,
+        isArabic: Boolean
     ) {
-        executionRepository.cancelProcedure(clinicId, patientId, procedure, reason, byUid)
-    }
-
-    fun closeVisit(
-        clinicId: String,
-        patientId: String,
-        visit: Visit,
-        nextStep: NextStep,
-        note: String?,
-        byUid: String
-    ) {
-        val draftSessions = sessions.value.filter { it.visitId == visit.id && it.status == SessionStatus.DRAFT }
-        sessionDraftController.flushAll(draftSessions)
-        executionRepository.closeVisit(clinicId, patientId, visit, nextStep, note, byUid)
-    }
-
-    fun updateChiefComplaint(
-        clinicId: String,
-        patientId: String,
-        visitId: String,
-        chiefComplaint: String?,
-        byUid: String
-    ) {
-        executionRepository.updateChiefComplaint(clinicId, patientId, visitId, chiefComplaint, byUid)
+        executionRepository.cancelProcedure(clinicId, patientId, procedure, reason, byUid, notation, isArabic)
     }
 
     fun closeStaleVisits(
@@ -230,7 +205,7 @@ class ExecutionViewModel(
         executionRepository.handoverPatient(clinicId, patientId, visit, nextStep, note, byUid)
     }
 
-        fun finishStaleDraftAndContinue(
+    fun finishStaleDraftAndContinue(
         clinicId: String,
         patientId: String,
         staleDraftSession: Session,

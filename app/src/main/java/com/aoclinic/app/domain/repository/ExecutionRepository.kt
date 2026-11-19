@@ -7,6 +7,7 @@ import com.aoclinic.app.domain.model.PlanItemDraft
 import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.StartOutcome
+import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.Visit
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,19 +32,14 @@ interface ExecutionRepository {
     fun observePatient(clinicId: String, patientId: String)
     fun stopObserving()
 
-    fun startVisit(
-        clinicId: String,
-        patientId: String,
-        doctorUid: String,
-        chiefComplaint: String? = null
-    ): Boolean
-
     fun startProcedureFromPlanItem(
         clinicId: String,
         patientId: String,
         item: PlanItem,
         doctorUid: String,
         role: ClinicRole,
+        notation: ToothNotation,
+        isArabic: Boolean,
         discountAmount: Double? = null,
         discountReason: String? = null
     ): StartOutcome
@@ -52,11 +48,13 @@ interface ExecutionRepository {
         clinicId: String,
         patientId: String,
         drafts: List<PlanItemDraft>,
+        activePlanId: String?,
         doctorUid: String,
         role: ClinicRole,
+        notation: ToothNotation,
+        isArabic: Boolean,
         discountAmount: Double? = null,
-        discountReason: String? = null,
-        planTitle: String
+        discountReason: String? = null
     ): StartOutcome
 
     fun addSession(
@@ -120,24 +118,9 @@ interface ExecutionRepository {
         patientId: String,
         procedure: Procedure,
         reason: String,
-        byUid: String
-    )
-
-    fun closeVisit(
-        clinicId: String,
-        patientId: String,
-        visit: Visit,
-        nextStep: NextStep,
-        note: String?,
-        byUid: String
-    )
-
-    fun updateChiefComplaint(
-        clinicId: String,
-        patientId: String,
-        visitId: String,
-        chiefComplaint: String?,
-        byUid: String
+        byUid: String,
+        notation: ToothNotation,
+        isArabic: Boolean
     )
 
     fun closeStaleVisits(

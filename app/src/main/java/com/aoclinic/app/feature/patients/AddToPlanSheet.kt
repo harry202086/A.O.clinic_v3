@@ -64,9 +64,13 @@ import com.aoclinic.app.domain.model.PlanRules
 import com.aoclinic.app.domain.model.PriceCatalog
 import com.aoclinic.app.domain.model.PriceFamily
 import com.aoclinic.app.domain.model.PriceRow
+import com.aoclinic.app.domain.model.Procedure
+import com.aoclinic.app.domain.model.ProcedureKey
 import com.aoclinic.app.domain.model.RuleFlag
 import com.aoclinic.app.domain.model.RuleLevel
 import com.aoclinic.app.domain.model.SelectableTeeth
+import com.aoclinic.app.domain.model.StartGate
+import com.aoclinic.app.domain.model.StartGateCheck
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.ToothNumbering
 import com.aoclinic.app.domain.model.ToothSelectionState
@@ -79,6 +83,7 @@ fun AddToPlanSheet(
     selectableTeeth: SelectableTeeth,
     existingPlanItems: List<PlanItem>,
     findings: List<Finding> = emptyList(),
+    procedures: List<Procedure> = emptyList(),
     patientAgeYears: Int = 18,
     notation: ToothNotation,
     isArabic: Boolean,
@@ -87,6 +92,7 @@ fun AddToPlanSheet(
     onAddItems: (List<PlanItemDraft>) -> Unit,
     isStartNow: Boolean = false,
     onStartNow: (List<PlanItemDraft>) -> Unit = {},
+    onContinueProcedure: (Procedure) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -176,6 +182,15 @@ fun AddToPlanSheet(
         }
     }
 
+    val draftGates = remember(drafts, procedures, isStartNow) {
+        drafts.map { draft ->
+            if (isStartNow) {
+                val key = ProcedureKey.fromPlanItemDraft(draft)
+                StartGate.check(procedures, emptySet(), key)
+            } else StartGateCheck.Allowed
+        }
+    }
+
     val draftDuplicates = remember(drafts, existingPlanItems) {
         drafts.map { draft ->
             existingPlanItems.firstOrNull { existing ->
@@ -209,16 +224,24 @@ fun AddToPlanSheet(
     }
 
     val hasUnresolved = drafts.any { it.draftState == DraftState.NEEDS_SELECTION }
+    val startableIndices = remember(drafts, includedDrafts, draftGates) {
+        drafts.indices.filter { idx ->
+            val isInc = includedDrafts[idx] ?: true
+            if (!isInc) return@filter false
+            draftGates[idx] !is StartGateCheck.AlreadyOpen
+        }
+    }
     val includedIndices = drafts.indices.filter { includedDrafts[it] == true }
+
     val allPricesPresent = if (isStartNow) {
-        includedIndices.all { idx ->
+        startableIndices.all { idx ->
             val draft = drafts[idx]
             val manualAmt = manualPrices[idx]?.toDoubleOrNull()
             (manualAmt != null || draft.priceAmount != null)
         }
     } else true
 
-    val isReadyToSave = selectedFamily != null && drafts.isNotEmpty() && !hasUnresolved && includedIndices.isNotEmpty() && allPricesPresent
+    val isReadyToSave = selectedFamily != null && drafts.isNotEmpty() && !hasUnresolved && (if (isStartNow) startableIndices.isNotEmpty() else includedIndices.isNotEmpty()) && allPricesPresent
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -501,7 +524,12 @@ fun AddToPlanSheet(
                             val manualAmt = manualPrices[idx]?.toDoubleOrNull()
                             val effectivePrice = manualAmt ?: draft.priceAmount
                             val isInc = includedDrafts[idx] ?: true
-                            if (isInc && effectivePrice != null) totalSum += effectivePrice
+                            val gate = draftGates[idx]
+                            val isAlreadyOpen = gate is StartGateCheck.AlreadyOpen
+
+                            if (isInc && effectivePrice != null && !isAlreadyOpen) {
+                                totalSum += effectivePrice
+                            }
 
                             val label = when {
                                 draft.teeth.isNotEmpty() -> draft.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }
@@ -519,7 +547,37 @@ fun AddToPlanSheet(
                                         .padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    if (existing != null) {
+                                    if (isAlreadyOpen && gate is StartGateCheck.AlreadyOpen) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AoPill(
+                                                text = stringResource(R.string.start_tag_already_open),
+                                                tone = AoPillTone.Info
+                                            )
+                                            val openProcId = gate.existingProcedureId
+                                            val openProc = remember(openProcId, procedures) {
+                                                procedures.firstOrNull { it.id == openProcId }
+                                            }
+                                            if (openProc != null) {
+                                                TextButton(
+                                                    onClick = {
+                                                        onDismissRequest()
+                                                        onContinueProcedure(openProc)
+                                                    }
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.procedure_continue_existing),
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = AoTheme.colors.primary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else if (existing != null) {
                                         val (statusRes, _) = when (existing.status) {
                                             PlanItemStatus.PROPOSED -> R.string.plan_status_proposed to AoPillTone.Warning
                                             PlanItemStatus.ACCEPTED -> R.string.plan_status_accepted to AoPillTone.Success
@@ -600,7 +658,7 @@ fun AddToPlanSheet(
                                         Text(text = priceText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AoTheme.colors.primary)
                                     }
 
-                                    if (draft.draftState == DraftState.NO_PRICE || draft.draftState == DraftState.NEEDS_SELECTION || manualAmt == null) {
+                                    if (!isAlreadyOpen && (draft.draftState == DraftState.NO_PRICE || draft.draftState == DraftState.NEEDS_SELECTION || manualAmt == null)) {
                                         OutlinedTextField(
                                             value = manualPrices[idx] ?: "",
                                             onValueChange = { v ->
@@ -631,7 +689,8 @@ fun AddToPlanSheet(
                 AoButton(
                     text = stringResource(if (isStartNow) R.string.start_now_confirm else R.string.plan_add_confirm),
                     onClick = {
-                        val finalDrafts = includedIndices.map { idx ->
+                        val validIndices = if (isStartNow) startableIndices else includedIndices
+                        val finalDrafts = validIndices.map { idx ->
                             val draft = drafts[idx]
                             val manAmt = manualPrices[idx]?.toDoubleOrNull()
                             val manReason = manualReasons[idx]
