@@ -93,6 +93,8 @@ fun AddToPlanSheet(
     isStartNow: Boolean = false,
     onStartNow: (List<PlanItemDraft>) -> Unit = {},
     onContinueProcedure: (Procedure) -> Unit = {},
+    initialFamilyId: String? = null,
+    initialSelections: Map<String, String> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -115,8 +117,8 @@ fun AddToPlanSheet(
     }
 
     var searchQuery by remember { mutableStateOf("") }
-    var selectedFamily by remember { mutableStateOf<PriceFamily?>(null) }
-    var selections by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var selectedFamily by remember { mutableStateOf<PriceFamily?>(initialFamilyId?.let { PriceCatalog.familyById(it) }) }
+    var selections by remember { mutableStateOf<Map<String, String>>(if (initialFamilyId != null) initialSelections else emptyMap()) }
     var manualPrices by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
     var manualReasons by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
 

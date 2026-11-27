@@ -40,6 +40,8 @@ internal fun ChairFlow(
     var stage by remember(show) { mutableStateOf(0) }
     var pendingChartStarts by remember { mutableStateOf<List<com.aoclinic.app.domain.model.PlanItemDraft>>(emptyList()) }
     var isStarting by remember { mutableStateOf(false) }
+    var suggestedFamilyId by remember(show) { mutableStateOf<String?>(null) }
+    var suggestedSelections by remember(show) { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     if (!show) return
 
@@ -79,6 +81,19 @@ internal fun ChairFlow(
             onSaveFindings = { requests ->
                 chartViewModel.addFindings(member.clinicId, patient.id, requests, member.uid)
                 onShowSnackbarMessage(context.getString(R.string.finding_saved))
+                val firstReq = requests.firstOrNull()
+                val fdi = firstReq?.teeth?.firstOrNull()
+                val suggestion = if (firstReq != null && fdi != null) {
+                    com.aoclinic.app.domain.model.TreatmentDefaults.suggest(
+                        firstReq.typeId,
+                        firstReq.severityId,
+                        firstReq.surfaces,
+                        fdi,
+                        rawFindings.any { it.typeId == "existing_rct" && fdi in it.teeth && it.status == com.aoclinic.app.domain.model.FindingStatus.ACTIVE }
+                    ).firstOrNull { !it.optional }
+                } else null
+                suggestedFamilyId = suggestion?.familyId
+                suggestedSelections = suggestion?.selections ?: emptyMap()
                 stage = 1
             }
         )
@@ -99,6 +114,8 @@ internal fun ChairFlow(
             priceRows = priceRows,
             onDismissRequest = onDismiss,
             onAddItems = {},
+            initialFamilyId = suggestedFamilyId,
+            initialSelections = suggestedSelections,
             isStartNow = true,
             onStartNow = { drafts ->
                 pendingChartStarts = drafts
