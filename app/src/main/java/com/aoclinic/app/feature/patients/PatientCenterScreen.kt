@@ -273,6 +273,9 @@ fun PatientCenterScreen(
                             onFinishSession = { sess ->
                                 executionViewModel.finishSession(member.clinicId, currentPatient.id, sess, member.uid)
                             },
+                            onEditDoneSession = { sess, note ->
+                                executionViewModel.editDoneSession(member.clinicId, currentPatient.id, sess, note, sess.complications, sess.data, member.uid)
+                            },
                             onHoldProcedure = { reason ->
                                 executionViewModel.holdProcedure(member.clinicId, currentPatient.id, proc.id, reason, member.uid)
                             },

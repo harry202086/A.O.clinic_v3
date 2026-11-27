@@ -82,6 +82,7 @@ fun ProcedureScreen(
     onAddSession: () -> Unit,
     onFlushSessionDraft: (session: Session) -> Unit,
     onFinishSession: (session: Session) -> Unit,
+    onEditDoneSession: (session: Session, note: String) -> Unit,
     onHoldProcedure: (reason: String?) -> Unit,
     onResumeProcedure: () -> Unit,
     onCompleteProcedure: (procedure: Procedure, item: PlanItem?, lastDraftSession: Session?) -> Unit,
@@ -133,6 +134,8 @@ fun ProcedureScreen(
     var showHoldDialog by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
     var overflowMenuExpanded by remember { mutableStateOf(false) }
+    var editingSession by remember { mutableStateOf<Session?>(null) }
+    var editNoteText by remember { mutableStateOf("") }
 
     val policy = remember(procedure.familyId) {
         FamilySessionPolicy.getPolicy(procedure.familyId)
@@ -257,7 +260,15 @@ fun ProcedureScreen(
                             )
                             val sessStatusRes = if (isDraft) R.string.session_status_draft else R.string.session_status_done
                             val sessTone = if (isDraft) AoPillTone.Warning else AoPillTone.Success
-                            AoPill(text = stringResource(sessStatusRes), tone = sessTone)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AoPill(text = stringResource(sessStatusRes), tone = sessTone)
+                                if (sess.status == SessionStatus.DONE && sess.doneAt != null && sess.updatedAt != null && sess.updatedAt > sess.doneAt) {
+                                    AoPill(text = stringResource(R.string.session_edited), tone = AoPillTone.Info)
+                                }
+                            }
                         }
 
                         if (!isDraft) {
@@ -270,6 +281,14 @@ fun ProcedureScreen(
                                     fontSize = 11.sp,
                                     color = AoTheme.colors.warning
                                 )
+                            }
+                            if (canManage) {
+                                TextButton(onClick = {
+                                    editNoteText = sess.note ?: ""
+                                    editingSession = sess
+                                }) {
+                                    Text(stringResource(R.string.session_edit))
+                                }
                             }
                         }
                     }
@@ -514,6 +533,31 @@ fun ProcedureScreen(
                 TextButton(onClick = { showCancelDialog = false }) {
                     Text(stringResource(R.string.patient_cancel))
                 }
+            }
+        )
+    }
+
+    val editing = editingSession
+    if (editing != null) {
+        AlertDialog(
+            onDismissRequest = { editingSession = null },
+            title = { Text(stringResource(R.string.session_edit)) },
+            text = {
+                OutlinedTextField(
+                    value = editNoteText,
+                    onValueChange = { if (it.length <= 1000) editNoteText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onEditDoneSession(editing, editNoteText)
+                    editingSession = null
+                }) { Text(stringResource(R.string.session_edit_save), fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingSession = null }) { Text(stringResource(R.string.patient_cancel)) }
             }
         )
     }

@@ -606,6 +606,9 @@
     <string name="session_n">Session %1$d</string>
     <string name="session_status_draft">In progress</string>
     <string name="session_status_done">Done</string>
+    <string name="session_edit">Edit</string>
+    <string name="session_edited">Edited</string>
+    <string name="session_edit_save">Save</string>
     <string name="session_note">Session notes</string>
     <string name="session_complications">Complications</string>
     <string name="session_end">End session</string>

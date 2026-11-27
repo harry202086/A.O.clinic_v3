@@ -606,6 +606,9 @@
     <string name="session_n">الجلسة %1$d</string>
     <string name="session_status_draft">جارية</string>
     <string name="session_status_done">تمت</string>
+    <string name="session_edit">تعديل</string>
+    <string name="session_edited">تم التعديل</string>
+    <string name="session_edit_save">حفظ</string>
     <string name="session_note">ملاحظات الجلسة</string>
     <string name="session_complications">مضاعفات</string>
     <string name="session_end">إنهاء الجلسة</string>
