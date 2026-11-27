@@ -690,6 +690,8 @@
     <string name="tab_file">File</string>
     <string name="today_screen_title">Today - %1$s</string>
     <string name="today_complaint">Today\'s complaint</string>
+    <string name="chair_selected">%1$d selected</string>
+    <string name="chair_diagnose">Diagnose</string>
     <string name="today_complaint_other">Other details</string>
     <string name="today_unfinished">Unfinished sessions from earlier days</string>
     <string name="today_review">Review</string>

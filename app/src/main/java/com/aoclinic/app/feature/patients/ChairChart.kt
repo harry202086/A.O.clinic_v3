@@ -1,0 +1,45 @@
+package com.aoclinic.app.feature.patients
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aoclinic.app.R
+import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.theme.AoTheme
+import com.aoclinic.app.domain.model.ClinicMember
+import com.aoclinic.app.domain.model.Patient
+import org.koin.compose.koinInject
+
+@Composable
+internal fun ChairChart(
+    patient: Patient,
+    member: ClinicMember,
+    chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel,
+    onDiagnose: () -> Unit,
+    themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
+    modifier: Modifier = Modifier
+) {
+    val visuals by chartViewModel.visuals.collectAsState(); val selectionState by chartViewModel.selectionState.collectAsState(); val viewMode by chartViewModel.viewMode.collectAsState(); val keepPrimary by chartViewModel.keepPrimary.collectAsState(); val overrides by chartViewModel.effectiveOverrides.collectAsState(); val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER); val currentAge = patient.currentAgeYears()
+    LaunchedEffect(patient.id, currentAge, member.clinicId) { chartViewModel.initForPatient(member.clinicId, patient.id, currentAge) }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.aoclinic.app.feature.chart.ToothChart(visuals = visuals, selection = selectionState, onSelectionChange = chartViewModel::onSelectionChange, notation = notation, ageYears = currentAge, view = viewMode, onViewChange = chartViewModel::onViewChange, keepPrimary = keepPrimary, onKeepPrimaryChange = chartViewModel::onKeepPrimaryChange, overrides = overrides, onOverridesChange = chartViewModel::onOverridesChange, modifier = Modifier.fillMaxWidth())
+        if (selectionState.selected.isNotEmpty()) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(text = stringResource(R.string.chair_selected, selectionState.selected.size), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                AoButton(text = stringResource(R.string.chair_diagnose), onClick = onDiagnose)
+            }
+        }
+    }
+}

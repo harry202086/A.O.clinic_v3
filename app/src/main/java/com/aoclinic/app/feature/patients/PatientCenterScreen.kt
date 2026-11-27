@@ -297,7 +297,14 @@ fun PatientCenterScreen(
                         // Tab Content
                         when (state.selectedTab) {
                             0 -> {
-                                TodayTab(
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    ChairChart(
+                                        patient = currentPatient,
+                                        member = member,
+                                        chartViewModel = chartViewModel,
+                                        onDiagnose = { viewModel.selectTab(1) }
+                                    )
+                                    TodayTab(
                                     todayVisit = todayState.todayVisit,
                                     unfinishedSessions = todayState.unfinishedSessions,
                                     todaySessions = todayState.todaySessions,
@@ -355,6 +362,7 @@ fun PatientCenterScreen(
                                     onStartFromPlanClick = { viewModel.selectTab(2) },
                                     onHandoverClick = { showHandoverSheet = true }
                                 )
+                                }
                             }
                             1 -> {
                                 TeethTabContent(
