@@ -1,0 +1,11 @@
+-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod,Exceptions,RuntimeVisibleAnnotations
+-keep class kotlin.** { *; }
+-keep class kotlinx.** { *; }
+-dontwarn kotlin.**
+-dontwarn kotlinx.**
+-keep class com.aoclinic.app.** { *; }
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.firebase.**
+-keep class org.koin.** { *; }
+-dontwarn org.koin.**
+-keepclassmembers class * { @kotlinx.serialization.Serializable *; }
