@@ -1001,6 +1001,34 @@ class ExecutionRepositoryImpl(
         }
     }
 
+    override fun editDoneSession(
+        clinicId: String,
+        patientId: String,
+        session: Session,
+        note: String?,
+        complications: List<String>,
+        data: Map<String, Any>,
+        byUid: String
+    ) {
+        val sessionRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+            .collection("sessions")
+            .document(session.id)
+        val map = mutableMapOf<String, Any>(
+            "complications" to complications,
+            "data" to data,
+            "updatedAt" to System.currentTimeMillis(),
+            "updatedBy" to byUid
+        )
+        if (note != null) map["note"] = note.trim().take(1000)
+        sessionRef.update(map).addOnFailureListener { error ->
+            _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(error.message))
+        }
+    }
+
     override fun holdProcedure(
         clinicId: String,
         patientId: String,

@@ -130,6 +130,18 @@ class ExecutionViewModel(
         executionRepository.finishSession(clinicId, patientId, session, byUid)
     }
 
+    fun editDoneSession(
+        clinicId: String,
+        patientId: String,
+        session: Session,
+        note: String?,
+        complications: List<String>,
+        data: Map<String, Any>,
+        byUid: String
+    ) {
+        executionRepository.editDoneSession(clinicId, patientId, session, note, complications, data, byUid)
+    }
+
     fun holdProcedure(
         clinicId: String,
         patientId: String,

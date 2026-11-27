@@ -89,6 +89,16 @@ interface ExecutionRepository {
         byUid: String
     )
 
+    fun editDoneSession(
+        clinicId: String,
+        patientId: String,
+        session: Session,
+        note: String?,
+        complications: List<String>,
+        data: Map<String, Any>,
+        byUid: String
+    )
+
     fun holdProcedure(
         clinicId: String,
         patientId: String,
