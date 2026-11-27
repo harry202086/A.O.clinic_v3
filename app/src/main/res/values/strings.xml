@@ -640,6 +640,8 @@
     <string name="complication_allergic_reaction">Allergic reaction</string>
     <string name="complication_other">Other</string>
     <string name="visit_open_procedures">Open procedures</string>
+    <string name="today_show_more">+%1$d more</string>
+    <string name="today_show_less">Show less</string>
     <string name="visit_continue">Continue</string>
     <string name="visit_detail_title">Visit details</string>
     <string name="visit_started_title">Visit started %1$s</string>

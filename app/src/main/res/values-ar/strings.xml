@@ -640,6 +640,8 @@
     <string name="complication_allergic_reaction">تفاعل تحسسي</string>
     <string name="complication_other">أخرى</string>
     <string name="visit_open_procedures">الإجراءات الجارية</string>
+    <string name="today_show_more">+%1$d أخرى</string>
+    <string name="today_show_less">أقل</string>
     <string name="visit_continue">متابعة</string>
     <string name="visit_detail_title">تفاصيل الزيارة</string>
     <string name="visit_started_title">زيارة بدأت %1$s</string>

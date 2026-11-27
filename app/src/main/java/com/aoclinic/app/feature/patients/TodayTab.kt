@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -29,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aoclinic.app.R
@@ -79,6 +82,8 @@ fun TodayTab(
     val canManage = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
     val isDoctor = effectiveRole == ClinicRole.DOCTOR
     val dateStr = remember { SimpleDateFormat("EEEE, d MMMM yyyy", if (isArabic) Locale.forLanguageTag("ar") else Locale.US).format(Date()) }
+
+    var openExpanded by remember { mutableStateOf(false) }
 
     // Complaint state
     var selectedChipIds by remember(todayVisit?.chiefComplaint) {
@@ -334,53 +339,87 @@ fun TodayTab(
                 color = AoTheme.colors.ink
             )
 
-            openProceduresNoTodaySession.forEach { proc ->
-                val procLabel = ProcedureLabelFormatter.formatProcedure(proc, notation, isArabic)
-                val procSessions = allSessions.filter { it.procedureId == proc.id }
-                val lastSession = procSessions.maxByOrNull { it.sessionNo }
-
-                val (statusRes, tone) = when (proc.status) {
-                    ProcedureStatus.IN_PROGRESS -> R.string.procedure_status_in_progress to AoPillTone.Warning
-                    ProcedureStatus.ON_HOLD -> R.string.procedure_status_on_hold to AoPillTone.Info
-                    else -> R.string.procedure_status_in_progress to AoPillTone.Neutral
-                }
-
-                AoCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(text = procLabel, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                            AoPill(text = stringResource(statusRes), tone = tone)
+            AoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                ) {
+                    val shown = if (openExpanded) openProceduresNoTodaySession else openProceduresNoTodaySession.take(2)
+                    shown.forEachIndexed { index, proc ->
+                        if (index > 0) {
+                            HorizontalDivider(color = AoTheme.colors.divider)
+                        }
+                        val procLabel = ProcedureLabelFormatter.formatProcedure(proc, notation, isArabic)
+                        val procSessions = allSessions.filter { it.procedureId == proc.id }
+                        val sessionsCountText = if (proc.status == ProcedureStatus.ON_HOLD) {
+                            "${procSessions.size} session(s) · " + stringResource(R.string.procedure_status_on_hold)
+                        } else {
+                            "${procSessions.size} session(s)"
                         }
 
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "${procSessions.size} session(s)", fontSize = 12.sp, color = AoTheme.colors.muted)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = procLabel,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AoTheme.colors.ink,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = sessionsCountText,
+                                    fontSize = 11.sp,
+                                    color = AoTheme.colors.muted
+                                )
+                            }
+
                             if (canManage) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 if (proc.status == ProcedureStatus.ON_HOLD) {
-                                    AoButton(
-                                        text = stringResource(R.string.procedure_resume),
-                                        onClick = { onResumeProcedure(proc) },
-                                        style = AoButtonStyle.Secondary
-                                    )
+                                    TextButton(onClick = { onResumeProcedure(proc) }) {
+                                        Text(
+                                            text = stringResource(R.string.procedure_resume),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 } else {
-                                    AoButton(
-                                        text = stringResource(R.string.visit_continue),
-                                        onClick = { onContinueProcedure(proc) }
-                                    )
+                                    TextButton(onClick = { onContinueProcedure(proc) }) {
+                                        Text(
+                                            text = stringResource(R.string.visit_continue),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
+                        }
+                    }
+
+                    if (openProceduresNoTodaySession.size > 2) {
+                        TextButton(
+                            onClick = { openExpanded = !openExpanded },
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text(
+                                text = if (openExpanded) {
+                                    stringResource(R.string.today_show_less)
+                                } else {
+                                    stringResource(R.string.today_show_more, openProceduresNoTodaySession.size - 2)
+                                },
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
