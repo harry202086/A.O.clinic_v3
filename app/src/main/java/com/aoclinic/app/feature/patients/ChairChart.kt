@@ -20,6 +20,7 @@ import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.Patient
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -29,6 +30,7 @@ import java.util.Locale
 internal fun ChairChart(
     patient: Patient,
     member: ClinicMember,
+    effectiveRole: ClinicRole,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel,
     onDiagnose: () -> Unit,
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
@@ -44,7 +46,8 @@ internal fun ChairChart(
     val currentAge = patient.currentAgeYears()
     val rawFindings by chartViewModel.rawFindings.collectAsState()
     val procedures by executionViewModel.procedures.collectAsState()
-    val isArabic = remember { Locale.getDefault().language == "ar" }
+    val planItems by chartViewModel.planItems.collectAsState()
+    val isArabicChart = remember { Locale.getDefault().language == "ar" }
 
     LaunchedEffect(patient.id, currentAge, member.clinicId) { chartViewModel.initForPatient(member.clinicId, patient.id, currentAge) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -61,8 +64,22 @@ internal fun ChairChart(
                 findings = rawFindings,
                 procedures = procedures,
                 notation = notation,
-                isArabic = isArabic
+                isArabic = isArabicChart
             )
         }
+        FindingsCard(
+            findings = rawFindings,
+            planItems = planItems,
+            effectiveRole = effectiveRole,
+            notation = notation,
+            isArabic = isArabicChart,
+            onSelectTooth = {},
+            onUpdateNote = { id, note -> chartViewModel.updateNote(member.clinicId, patient.id, id, note, member.uid) },
+            onResolveFinding = { id, reason -> chartViewModel.resolveFinding(member.clinicId, patient.id, id, reason, member.uid) },
+            onCancelFinding = { id -> chartViewModel.cancelFinding(member.clinicId, patient.id, id, member.uid) },
+            onCancelBatchFinding = { findingIds -> chartViewModel.cancelBatchFinding(member.clinicId, patient.id, findingIds, member.uid) },
+            onSetPlanDismissed = { findingId, dismissed -> chartViewModel.setPlanDismissed(member.clinicId, patient.id, findingId, dismissed, member.uid) },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

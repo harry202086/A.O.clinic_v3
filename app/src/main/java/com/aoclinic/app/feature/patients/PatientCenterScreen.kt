@@ -302,6 +302,7 @@ fun PatientCenterScreen(
                                     ChairChart(
                                         patient = currentPatient,
                                         member = member,
+                                        effectiveRole = effectiveRole,
                                         chartViewModel = chartViewModel,
                                         onDiagnose = { showChairFlow = true }
                                     )
