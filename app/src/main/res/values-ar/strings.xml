@@ -692,6 +692,8 @@
     <string name="today_complaint">شكوى اليوم</string>
     <string name="chair_selected">%1$d محدد</string>
     <string name="chair_diagnose">تشخيص</string>
+    <string name="chair_history_title">تاريخ السن</string>
+    <string name="chair_history_empty">لا يوجد تسجيلات</string>
     <string name="chair_skip">تخطي</string>
     <string name="chair_continue">متابعة</string>
     <string name="today_complaint_other">تفاصيل أخرى</string>
