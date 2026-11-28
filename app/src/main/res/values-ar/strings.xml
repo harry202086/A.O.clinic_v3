@@ -466,6 +466,7 @@
     <string name="finding_cancel_batch_confirm">تعليم %1$d نتيجة على إنها أُدخلت بالخطأ؟</string>
     <string name="plan_default_title">خطة العلاج</string>
     <string name="plan_add">إضافة إلى الخطة</string>
+    <string name="plan_open">فتح</string>
     <string name="plan_clinician_only">الخطة من اختصاص الأطباء فقط.</string>
     <string name="plan_pick_procedure">اختر الإجراء</string>
     <string name="plan_search_hint">ابحث عن إجراء</string>

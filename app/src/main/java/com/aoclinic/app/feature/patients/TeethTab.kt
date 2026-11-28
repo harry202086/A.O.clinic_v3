@@ -4,6 +4,8 @@ import java.util.Locale
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,7 +42,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 internal fun TeethTabContent(
     patient: Patient,
     member: ClinicMember,
@@ -149,27 +151,25 @@ internal fun TeethTabContent(
                         color = AoTheme.colors.ink
                     )
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         AoButton(
                             text = stringResource(R.string.add_finding),
-                            onClick = { showAddFindingSheet = true },
-                            modifier = Modifier.weight(1f)
+                            onClick = { showAddFindingSheet = true }
                         )
                         AoButton(
                             text = stringResource(R.string.plan_add),
                             onClick = { showAddToPlanSheet = true },
-                            style = AoButtonStyle.Secondary,
-                            modifier = Modifier.weight(1f)
+                            style = AoButtonStyle.Secondary
                         )
                         if (effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR) {
                             AoButton(
                                 text = stringResource(R.string.start_procedure),
                                 onClick = { showStartFromChartSheet = true },
-                                style = AoButtonStyle.Secondary,
-                                modifier = Modifier.weight(1f)
+                                style = AoButtonStyle.Secondary
                             )
                         }
                     }
@@ -179,7 +179,7 @@ internal fun TeethTabContent(
                     }
 
                     val matchingPlanItems = planItems.filter { item ->
-                        item.status != com.aoclinic.app.domain.model.PlanItemStatus.CANCELLED &&
+                        item.status in setOf(com.aoclinic.app.domain.model.PlanItemStatus.PROPOSED, com.aoclinic.app.domain.model.PlanItemStatus.ACCEPTED, com.aoclinic.app.domain.model.PlanItemStatus.DEFERRED) &&
                             (item.teeth.any { it in selectionState.selected } || item.scope == com.aoclinic.app.domain.model.FindingScope.FULL_MOUTH ||
                                 (detectedScope is com.aoclinic.app.domain.model.SelectionScope.Arch && item.arch == if (detectedScope.isUpper) "UPPER" else "LOWER") ||
                                 (detectedScope is com.aoclinic.app.domain.model.SelectionScope.Quadrant && item.quadrant == detectedScope.q))
@@ -245,7 +245,7 @@ internal fun TeethTabContent(
                                     color = AoTheme.colors.ink
                                 )
                                 AoButton(
-                                    text = stringResource(R.string.plan_add),
+                                    text = stringResource(R.string.plan_open),
                                     onClick = onNavigateToPlanTab,
                                     style = AoButtonStyle.Secondary
                                 )

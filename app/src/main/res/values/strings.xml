@@ -466,6 +466,7 @@
     <string name="finding_cancel_batch_confirm">Mark %1$d findings as entered by mistake?</string>
     <string name="plan_default_title">Treatment plan</string>
     <string name="plan_add">Add to plan</string>
+    <string name="plan_open">Open</string>
     <string name="plan_clinician_only">Only doctors can edit the plan.</string>
     <string name="plan_pick_procedure">Choose a procedure</string>
     <string name="plan_search_hint">Search procedures</string>
