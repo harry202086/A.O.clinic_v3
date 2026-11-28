@@ -4,8 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,14 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +37,6 @@ import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicRole
-import com.aoclinic.app.domain.model.ComplaintCatalog
 import com.aoclinic.app.domain.model.MoneyFormatter
 import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.ProcedureLabelFormatter
@@ -51,12 +45,10 @@ import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.SessionStatus
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.Visit
-import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TodayTab(
     todayVisit: Visit?,
@@ -69,7 +61,6 @@ fun TodayTab(
     notation: ToothNotation,
     isArabic: Boolean,
     onReceivePaymentClick: () -> Unit,
-    onSaveComplaint: (text: String?) -> Unit,
     onReviewSession: (Session) -> Unit,
     onOpenProcedureScreen: (Procedure) -> Unit,
     onContinueProcedure: (Procedure) -> Unit,
@@ -83,42 +74,6 @@ fun TodayTab(
     val dateStr = remember { SimpleDateFormat("EEEE, d MMMM yyyy", if (isArabic) Locale.forLanguageTag("ar") else Locale.US).format(Date()) }
 
     var openExpanded by remember { mutableStateOf(false) }
-
-    // Complaint state
-    var selectedChipIds by remember(todayVisit?.chiefComplaint) {
-        mutableStateOf(
-            todayVisit?.chiefComplaint?.let { text ->
-                ComplaintCatalog.ITEMS.filter { item ->
-                    text.contains(item.labelEn, ignoreCase = true) || text.contains(item.labelAr, ignoreCase = true)
-                }.map { it.id }.toSet()
-            } ?: emptySet()
-        )
-    }
-    var freeText by remember(todayVisit?.chiefComplaint) {
-        mutableStateOf(
-            todayVisit?.chiefComplaint?.let { text ->
-                val chipsPart = ComplaintCatalog.ITEMS.filter { item ->
-                    text.contains(item.labelEn, ignoreCase = true) || text.contains(item.labelAr, ignoreCase = true)
-                }.joinToString(" - ") { it.label(isArabic) }
-
-                if (chipsPart.isNotBlank() && text.startsWith(chipsPart)) {
-                    text.removePrefix(chipsPart).removePrefix(" - ").trim()
-                } else {
-                    text
-                }
-            } ?: ""
-        )
-    }
-
-    // Debounced autosave for complaint
-    LaunchedEffect(selectedChipIds, freeText) {
-        delay(800)
-        val formatted = ComplaintCatalog.formatChiefComplaint(selectedChipIds, freeText, isArabic)
-        if (formatted != (todayVisit?.chiefComplaint ?: "")) {
-            onSaveComplaint(formatted.takeIf { it.isNotBlank() })
-        }
-    }
-
 
     val todayProcIds = remember(todaySessions) { todaySessions.map { it.procedureId }.toSet() }
     val todayProcedures = remember(procedures, todayProcIds) { procedures.filter { it.id in todayProcIds } }
@@ -182,52 +137,13 @@ fun TodayTab(
             }
         }
 
-        // (2) Complaint Card
-        AoCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.today_complaint),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AoTheme.colors.ink
-                )
-
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ComplaintCatalog.ITEMS.forEach { item ->
-                        val isSelected = item.id in selectedChipIds
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                selectedChipIds = if (isSelected) selectedChipIds - item.id else selectedChipIds + item.id
-                            },
-                            label = { Text(item.label(isArabic), fontSize = 12.sp) }
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = freeText,
-                    onValueChange = { if (it.length <= 300) freeText = it },
-                    placeholder = { Text(stringResource(R.string.today_complaint_other)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Text(
-                    text = "${freeText.length}/300",
-                    fontSize = 11.sp,
-                    color = AoTheme.colors.muted,
-                    modifier = Modifier.align(Alignment.End)
-                )
-            }
+        if (!todayVisit?.chiefComplaint.isNullOrBlank()) {
+            Text(
+                text = stringResource(R.string.today_complaint) + ": " + todayVisit.chiefComplaint,
+                fontSize = 13.sp,
+                color = AoTheme.colors.muted,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         // (3) Alert Card: Unfinished sessions from earlier days

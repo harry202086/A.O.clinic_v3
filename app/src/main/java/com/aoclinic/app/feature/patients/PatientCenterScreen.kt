@@ -317,9 +317,6 @@ fun PatientCenterScreen(
                                     notation = notation,
                                     isArabic = isArabic,
                                     onReceivePaymentClick = { showPaymentSheet = true },
-                                    onSaveComplaint = { text ->
-                                        executionViewModel.saveComplaint(member.clinicId, currentPatient.id, text, member.uid, effectiveRole)
-                                    },
                                     onReviewSession = { sess ->
                                         val proc = procedures.firstOrNull { it.id == sess.procedureId }
                                         if (proc != null) selectedProcedure = proc

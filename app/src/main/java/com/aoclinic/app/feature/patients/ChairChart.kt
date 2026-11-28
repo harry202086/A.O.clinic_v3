@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,13 +59,26 @@ internal fun ChairChart(
         }
     }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        com.aoclinic.app.feature.chart.ToothChart(visuals = visuals, selection = selectionState, onSelectionChange = chartViewModel::onSelectionChange, notation = notation, ageYears = currentAge, view = viewMode, onViewChange = chartViewModel::onViewChange, keepPrimary = keepPrimary, onKeepPrimaryChange = chartViewModel::onKeepPrimaryChange, overrides = overrides, onOverridesChange = chartViewModel::onOverridesChange, modifier = Modifier.fillMaxWidth())
-        if (selectionState.selected.isNotEmpty()) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(text = stringResource(R.string.chair_selected, selectionState.selected.size), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                AoButton(text = stringResource(R.string.chair_diagnose), onClick = onDiagnose)
-            }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (selectionState.selected.isEmpty()) stringResource(R.string.chair_tap_tooth) else stringResource(R.string.chair_selected, selectionState.selected.size),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = AoTheme.colors.ink
+            )
+            AoButton(
+                text = stringResource(R.string.chair_diagnose),
+                onClick = onDiagnose,
+                enabled = selectionState.selected.isNotEmpty()
+            )
         }
+        com.aoclinic.app.feature.chart.ToothChart(visuals = visuals, selection = selectionState, onSelectionChange = chartViewModel::onSelectionChange, notation = notation, ageYears = currentAge, view = viewMode, onViewChange = chartViewModel::onViewChange, keepPrimary = keepPrimary, onKeepPrimaryChange = chartViewModel::onKeepPrimaryChange, overrides = overrides, onOverridesChange = chartViewModel::onOverridesChange, modifier = Modifier.fillMaxWidth())
         if (selectionState.selected.size == 1) {
             ToothHistoryStrip(
                 tooth = selectionState.selected.first(),

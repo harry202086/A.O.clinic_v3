@@ -693,6 +693,7 @@
     <string name="today_complaint">Today\'s complaint</string>
     <string name="chair_selected">%1$d selected</string>
     <string name="chair_diagnose">Diagnose</string>
+    <string name="chair_tap_tooth">Tap a tooth</string>
     <string name="chair_history_title">Tooth history</string>
     <string name="chair_history_empty">Nothing recorded yet</string>
     <string name="chair_skip">Skip</string>
