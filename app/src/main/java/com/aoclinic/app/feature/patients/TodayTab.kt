@@ -74,7 +74,6 @@ fun TodayTab(
     onOpenProcedureScreen: (Procedure) -> Unit,
     onContinueProcedure: (Procedure) -> Unit,
     onResumeProcedure: (Procedure) -> Unit,
-    onChooseToothClick: () -> Unit,
     onStartFromPlanClick: () -> Unit,
     onHandoverClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -428,23 +427,12 @@ fun TodayTab(
 
         // (6) Quick Actions Row
         if (canManage) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                AoButton(
-                    text = stringResource(R.string.today_choose_tooth),
-                    onClick = onChooseToothClick,
-                    style = AoButtonStyle.Secondary,
-                    modifier = Modifier.weight(1f)
-                )
-                AoButton(
-                    text = stringResource(R.string.today_start_from_plan),
-                    onClick = onStartFromPlanClick,
-                    style = AoButtonStyle.Secondary,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            AoButton(
+                text = stringResource(R.string.today_start_from_plan),
+                onClick = onStartFromPlanClick,
+                style = AoButtonStyle.Secondary,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             // (7) Hand over the patient Button
             AoButton(

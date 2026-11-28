@@ -360,7 +360,6 @@ fun PatientCenterScreen(
                                             onShowSnackbar = onShowSnackbarMessage
                                         )
                                     },
-                                    onChooseToothClick = { viewModel.selectTab(1) },
                                     onStartFromPlanClick = { viewModel.selectTab(2) },
                                     onHandoverClick = { showHandoverSheet = true }
                                 )
@@ -394,29 +393,6 @@ fun PatientCenterScreen(
                                     )
                                 }
                             }
-                            1 -> {
-                                TeethTabContent(
-                                    patient = currentPatient,
-                                    member = member,
-                                    effectiveRole = effectiveRole,
-                                    onShowSnackbarMessage = onShowSnackbarMessage,
-                                    onShowStaleDialog = { stale, p ->
-                                        pendingStaleSession = stale
-                                        pendingStaleProcedure = p
-                                    },
-                                    onShowAlreadyOpenDialog = { existingId ->
-                                        pendingAlreadyOpenProcId = existingId
-                                        showAlreadyOpenDialog = true
-                                    },
-                                    onStartedProcedure = { procId ->
-                                        pendingProcedureId = procId
-                                    },
-                                    onOpenProcedure = { proc ->
-                                        selectedProcedure = proc
-                                    },
-                                    onNavigateToPlanTab = { viewModel.selectTab(2) }
-                                )
-                            }
                             2 -> {
                                 TreatmentPlanTabContent(
                                     patient = currentPatient,
@@ -439,7 +415,7 @@ fun PatientCenterScreen(
                                     },
                                     onNavigateToTeethTabWithHighlight = { teeth ->
                                         chartViewModel.setHighlightedTeeth(teeth)
-                                        viewModel.selectTab(1)
+                                        viewModel.selectTab(0)
                                     },
                                     onNavigateToVisitTab = { viewModel.selectTab(0) }
                                 )

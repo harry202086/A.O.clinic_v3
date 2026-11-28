@@ -126,7 +126,8 @@ class PatientCenterViewModel(
     }
 
     fun selectTab(index: Int) {
-        _internalState.update { it.copy(selectedTab = index) }
+        val target = if (index == 1) 0 else index
+        _internalState.update { it.copy(selectedTab = target) }
     }
 
     fun openEditMode() {

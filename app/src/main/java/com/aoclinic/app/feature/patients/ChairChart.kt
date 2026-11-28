@@ -47,9 +47,16 @@ internal fun ChairChart(
     val rawFindings by chartViewModel.rawFindings.collectAsState()
     val procedures by executionViewModel.procedures.collectAsState()
     val planItems by chartViewModel.planItems.collectAsState()
+    val highlightedTeeth by chartViewModel.highlightedTeeth.collectAsState()
     val isArabicChart = remember { Locale.getDefault().language == "ar" }
 
     LaunchedEffect(patient.id, currentAge, member.clinicId) { chartViewModel.initForPatient(member.clinicId, patient.id, currentAge) }
+    LaunchedEffect(highlightedTeeth) {
+        if (highlightedTeeth.isNotEmpty()) {
+            chartViewModel.onSelectionChange(selectionState.copy(selected = highlightedTeeth))
+            chartViewModel.clearHighlight()
+        }
+    }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         com.aoclinic.app.feature.chart.ToothChart(visuals = visuals, selection = selectionState, onSelectionChange = chartViewModel::onSelectionChange, notation = notation, ageYears = currentAge, view = viewMode, onViewChange = chartViewModel::onViewChange, keepPrimary = keepPrimary, onKeepPrimaryChange = chartViewModel::onKeepPrimaryChange, overrides = overrides, onOverridesChange = chartViewModel::onOverridesChange, modifier = Modifier.fillMaxWidth())
         if (selectionState.selected.isNotEmpty()) {

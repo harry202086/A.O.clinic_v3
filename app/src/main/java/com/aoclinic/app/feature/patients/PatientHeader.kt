@@ -111,15 +111,11 @@ internal fun PatientTabRow(
     effectiveRole: ClinicRole,
     onTabSelected: (Int) -> Unit
 ) {
-    val tabs = mutableListOf(
-        "Today",
-        "Teeth",
-        "Plan"
-    )
+    val tabs = mutableListOf("Today" to 0, "Plan" to 2)
     if (effectiveRole != ClinicRole.DOCTOR) {
-        tabs.add("Finance")
+        tabs.add("Finance" to 3)
     }
-    tabs.add("File")
+    tabs.add("File" to 4)
 
     Row(
         modifier = Modifier
@@ -127,8 +123,7 @@ internal fun PatientTabRow(
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        tabs.forEachIndexed { idx, title ->
-            val realIdx = if (effectiveRole == ClinicRole.DOCTOR && idx >= 3) idx + 1 else idx
+        tabs.forEach { (title, realIdx) ->
             val isSelected = selectedIndex == realIdx
 
             Box(
