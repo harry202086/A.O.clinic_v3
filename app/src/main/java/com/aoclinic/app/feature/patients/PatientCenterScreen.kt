@@ -363,6 +363,7 @@ fun PatientCenterScreen(
                                     onStartFromPlanClick = { viewModel.selectTab(2) },
                                     onHandoverClick = { showHandoverSheet = true }
                                 )
+                                    var lastComplaintChips by remember(currentPatient.id) { mutableStateOf<Set<String>>(emptySet()) }
                                     ChairFlow(
                                         patient = currentPatient,
                                         member = member,
@@ -384,7 +385,11 @@ fun PatientCenterScreen(
                                         },
                                         onOpenProcedure = { proc ->
                                             selectedProcedure = proc
-                                        }
+                                        },
+                                        currentComplaint = todayState.todayVisit?.chiefComplaint,
+                                        onSaveComplaint = { text -> executionViewModel.saveComplaint(member.clinicId, currentPatient.id, text, member.uid, effectiveRole) },
+                                        lastComplaintChips = lastComplaintChips,
+                                        onComplaintChipsUsed = { lastComplaintChips = it }
                                     )
                                 }
                             }
