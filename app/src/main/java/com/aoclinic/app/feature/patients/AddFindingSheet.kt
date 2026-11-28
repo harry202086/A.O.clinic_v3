@@ -17,7 +17,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,6 +68,29 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FindingTypeChipGroup(
+    title: String,
+    types: List<FindingType>,
+    selectedIds: Set<String>,
+    isDisabled: (FindingType) -> Boolean,
+    isArabic: Boolean,
+    onToggle: (FindingType) -> Unit
+) {
+    Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        types.forEach { t ->
+            FilterChip(
+                selected = t.id in selectedIds,
+                enabled = !isDisabled(t),
+                onClick = { onToggle(t) },
+                label = { Text(t.name.forLocale(isArabic), fontSize = 13.sp) }
+            )
+        }
+    }
+}
+
 data class FindingTypeDetailState(
     val severityId: String? = null,
     val surfaces: Set<String> = emptySet(),
@@ -106,6 +132,7 @@ fun AddFindingSheet(
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedTypeIds by remember { mutableStateOf(setOf<String>()) }
+    var existingExpanded by remember { mutableStateOf(false) }
     var detailsMap by remember { mutableStateOf(mapOf<String, FindingTypeDetailState>()) }
     var examDate by remember { mutableStateOf(System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -230,109 +257,44 @@ fun AddFindingSheet(
             }
 
             // Group 1: Findings
-            if (observations.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.finding_group_observations),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AoTheme.colors.ink
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    observations.forEach { type ->
-                        val isSel = type.id in selectedTypeIds
-                        val isDisabled = (isMissingSelected && type.id !in missingTypes) || (isOtherTypeSelected && type.id in missingTypes)
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clickable(enabled = !isDisabled) { onToggleType(type) }
-                        ) {
-                            Checkbox(
-                                checked = isSel,
-                                onCheckedChange = { onToggleType(type) },
-                                enabled = !isDisabled
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = type.name.forLocale(isArabic),
-                                fontSize = 14.sp,
-                                color = if (isDisabled) AoTheme.colors.muted.copy(alpha = 0.5f) else AoTheme.colors.ink
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Group 2: Diagnoses
             if (diagnoses.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.finding_group_diagnoses),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AoTheme.colors.ink
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    diagnoses.forEach { type ->
-                        val isSel = type.id in selectedTypeIds
-                        val isDisabled = isMissingSelected
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clickable(enabled = !isDisabled) { onToggleType(type) }
-                        ) {
-                            Checkbox(
-                                checked = isSel,
-                                onCheckedChange = { onToggleType(type) },
-                                enabled = !isDisabled
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = type.name.forLocale(isArabic),
-                                fontSize = 14.sp,
-                                color = if (isDisabled) AoTheme.colors.muted.copy(alpha = 0.5f) else AoTheme.colors.ink
-                            )
-                        }
-                    }
-                }
+                FindingTypeChipGroup(stringResource(R.string.finding_group_diagnoses), diagnoses, selectedTypeIds, { isMissingSelected }, isArabic) { onToggleType(it) }
             }
-
-            // Group 3: Existing
+            if (observations.isNotEmpty()) {
+                FindingTypeChipGroup(stringResource(R.string.finding_group_observations), observations, selectedTypeIds, { t -> (isMissingSelected && t.id !in missingTypes) || (isOtherTypeSelected && t.id in missingTypes) }, isArabic) { onToggleType(it) }
+            }
             if (existing.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.finding_group_existing),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AoTheme.colors.ink
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    existing.forEach { type ->
-                        val isSel = type.id in selectedTypeIds
-                        val isDisabled = isMissingSelected
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clickable(enabled = !isDisabled) { onToggleType(type) }
-                        ) {
-                            Checkbox(
-                                checked = isSel,
-                                onCheckedChange = { onToggleType(type) },
-                                enabled = !isDisabled
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = type.name.forLocale(isArabic),
-                                fontSize = 14.sp,
-                                color = if (isDisabled) AoTheme.colors.muted.copy(alpha = 0.5f) else AoTheme.colors.ink
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { existingExpanded = !existingExpanded }
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.finding_group_existing),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
+                    )
+                    Icon(
+                        imageVector = if (existingExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = AoTheme.colors.muted
+                    )
+                }
+                if (existingExpanded || searchQuery.isNotBlank() || existing.any { it.id in selectedTypeIds }) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        existing.forEach { t ->
+                            FilterChip(
+                                selected = t.id in selectedTypeIds,
+                                enabled = !isMissingSelected,
+                                onClick = { onToggleType(t) },
+                                label = { Text(t.name.forLocale(isArabic), fontSize = 13.sp) }
                             )
                         }
                     }
