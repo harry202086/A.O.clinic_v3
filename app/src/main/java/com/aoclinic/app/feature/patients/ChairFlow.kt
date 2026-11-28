@@ -137,17 +137,8 @@ internal fun ChairFlow(
                 val withComplaint = requests.map { r -> if (pendingComplaint.isBlank()) r else r.copy(note = listOfNotNull(pendingComplaint, r.note?.takeIf { it.isNotBlank() }).joinToString(" · ").take(500)) }
                 chartViewModel.addFindings(member.clinicId, patient.id, withComplaint, member.uid)
                 onShowSnackbarMessage(context.getString(R.string.finding_saved))
-                val firstReq = requests.firstOrNull()
-                val fdi = firstReq?.teeth?.firstOrNull()
-                val suggestion = if (firstReq != null && fdi != null) {
-                    com.aoclinic.app.domain.model.TreatmentDefaults.suggest(
-                        firstReq.typeId,
-                        firstReq.severityId,
-                        firstReq.surfaces,
-                        fdi,
-                        rawFindings.any { it.typeId == "existing_rct" && fdi in it.teeth && it.status == com.aoclinic.app.domain.model.FindingStatus.ACTIVE }
-                    ).firstOrNull { !it.optional }
-                } else null
+                val existingRct = rawFindings.filter { it.typeId == "existing_rct" && it.status == com.aoclinic.app.domain.model.FindingStatus.ACTIVE }.flatMap { it.teeth }.toSet()
+                val suggestion = com.aoclinic.app.domain.model.TreatmentDefaults.suggestMain(requests, existingRct)
                 suggestedFamilyId = suggestion?.familyId
                 suggestedSelections = suggestion?.selections ?: emptyMap()
                 stage = 1

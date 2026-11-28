@@ -48,4 +48,14 @@ object TreatmentDefaults {
             else -> emptyList()
         }
     }
+
+    fun suggestMain(findings: List<NewFinding>, existingRctTeeth: Set<Int>): TreatmentSuggestion? {
+        val order = listOf("endo_retreat", "endo_rct", "pedo_pulpectomy", "impacted_extraction", "extraction", "pedo_pulpotomy", "vpt_direct_cap", "filling_direct", "deep_scaling", "scaling_polish")
+        val all = findings.flatMap { f ->
+            val fdi = f.teeth.firstOrNull()
+            if (fdi == null) emptyList()
+            else suggest(f.typeId, f.severityId, f.surfaces, fdi, fdi in existingRctTeeth).filter { !it.optional }
+        }
+        return all.minByOrNull { s -> order.indexOf(s.familyId).let { if (it < 0) order.size else it } }
+    }
 }
