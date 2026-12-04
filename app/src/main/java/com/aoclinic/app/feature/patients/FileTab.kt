@@ -109,7 +109,7 @@ fun FileTab(
                     onClick = { openedSection = 1 }
                 )
 
-                FileSectionRow(
+                if (effectiveRole == ClinicRole.OWNER) FileSectionRow(
                     icon = Icons.Default.History,
                     title = stringResource(R.string.file_section_history),
                     enabled = true,

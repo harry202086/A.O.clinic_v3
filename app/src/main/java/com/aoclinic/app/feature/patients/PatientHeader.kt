@@ -112,13 +112,14 @@ internal fun PatientTabRow(
     onTabSelected: (Int) -> Unit
 ) {
     val ar = java.util.Locale.getDefault().language == "ar"
-    val tabs = listOf(
+    val allTabs = listOf(
         (if (ar) "العلاج الجاري" else "Active treatment") to 0,
         stringResource(R.string.tab_plan) to 2,
         (if (ar) "السجل العلاجي" else "Treatment history") to 1,
         stringResource(R.string.tab_finance) to 3,
         stringResource(R.string.tab_file) to 4
     )
+    val tabs = visibleTabs(effectiveRole, allTabs)
 
     Row(
         modifier = Modifier
@@ -146,3 +147,8 @@ internal fun PatientTabRow(
         }
     }
 }
+
+internal fun defaultTabFor(role: ClinicRole): Int = if (role == ClinicRole.OWNER) 0 else 3
+
+internal fun visibleTabs(role: ClinicRole, all: List<Pair<String, Int>>): List<Pair<String, Int>> =
+    if (role == ClinicRole.OWNER) all else all.filter { it.second == 3 || it.second == 4 }

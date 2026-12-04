@@ -121,6 +121,10 @@ fun PatientCenterScreen(
         viewModel.initPatientId(patientId)
     }
 
+    LaunchedEffect(effectiveRole) {
+        viewModel.selectTab(defaultTabFor(effectiveRole))
+    }
+
     val patient = state.patient
     val ledgerEntries by viewModel.ledgerEntries.collectAsState()
     val txEntries by viewModel.txEntries.collectAsState()

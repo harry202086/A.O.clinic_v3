@@ -60,6 +60,7 @@ fun FinanceTab(
     val effectiveCharges = LedgerMath.effectiveCharges(ledgerEntries)
     val totalCharged = effectiveCharges.sumOf { it.amount }
     val totalPaid = ledgerEntries.filter { it.type == LedgerType.PAYMENT }.sumOf { it.amount }
+    val visibleEntries = if (isOwner) ledgerEntries else ledgerEntries.filter { it.type == LedgerType.PAYMENT }
 
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -124,7 +125,9 @@ fun FinanceTab(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
+                    if (!isOwner) {
+                        Spacer(Modifier.height(1.dp))
+                    } else Column {
                         Text(text = stringResource(R.string.finance_charged), fontSize = 12.sp, color = AoTheme.colors.muted)
                         Text(text = MoneyFormatter.format(totalCharged, isArabic), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
                     }
@@ -144,13 +147,13 @@ fun FinanceTab(
 
         // Ledger list grouped by day
         Text(
-            text = stringResource(R.string.finance_entries_count, ledgerEntries.size),
+            text = stringResource(R.string.finance_entries_count, visibleEntries.size),
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             color = AoTheme.colors.ink
         )
 
-        if (ledgerEntries.isEmpty()) {
+        if (visibleEntries.isEmpty()) {
             Text(
                 text = stringResource(R.string.ledger_empty),
                 fontSize = 13.sp,
@@ -158,7 +161,7 @@ fun FinanceTab(
             )
         } else {
             val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            val grouped = ledgerEntries.sortedByDescending { it.createdAt }.groupBy { dateFormat.format(Date(it.createdAt)) }
+            val grouped = visibleEntries.sortedByDescending { it.createdAt }.groupBy { dateFormat.format(Date(it.createdAt)) }
 
             grouped.forEach { (dateStr, entries) ->
                 Text(text = dateStr, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.muted, modifier = Modifier.padding(top = 4.dp))
