@@ -1044,6 +1044,53 @@ service cloud.firestore {
         && getAfter(tx).data.get('listAmount', null) == d.listAmount;
     }
 
+    match /clinics_v3/{clinicId}/patients/{patientId}/treatments/{treatmentId} {
+      allow read: if isV3Clinician(clinicId);
+      allow create: if isV3Clinician(clinicId)
+        && v3TreatmentShapeOk(v3TN())
+        && v3TN().id == treatmentId
+        && v3TN().patientId == patientId
+        && v3TN().createdBy == request.auth.uid
+        && (v3TN().status == 'PLANNED'
+            || (v3TN().status == 'IN_PROGRESS'
+                && v3TreatmentStartTx(clinicId, patientId, treatmentId, v3TN())));
+      allow update: if isV3Clinician(clinicId)
+        && v3TreatmentShapeOk(v3TN())
+        && v3TN().patientId == v3TO().patientId
+        && v3TN().familyId == v3TO().familyId
+        && v3TN().scope == v3TO().scope
+        && v3TN().get('selections', {}) == v3TO().get('selections', {})
+        && v3TN().get('teeth', []) == v3TO().get('teeth', [])
+        && v3TN().listAmount == v3TO().listAmount
+        && v3TN().createdAt == v3TO().createdAt
+        && v3TN().createdBy == v3TO().createdBy
+        && (
+          (v3TO().status == 'PLANNED' && v3TN().status == 'IN_PROGRESS'
+            && v3TreatmentStartTx(clinicId, patientId, treatmentId, v3TN()))
+          || (v3TO().status == 'PLANNED' && v3TN().status == 'PLANNED'
+            && v3TreatOnly(['finalAmount','overrideReason','overriddenBy','overriddenAt','updatedAt']))
+          || (v3TO().status == 'IN_PROGRESS' && v3TN().status == 'IN_PROGRESS'
+            && v3TreatOnly(['finalAmount','overrideReason','overriddenBy','overriddenAt','lastAdjTxId','updatedAt'])
+            && v3TN().finalAmount != v3TO().finalAmount
+            && v3TN().get('lastAdjTxId', null) is string
+            && v3TN().lastAdjTxId != v3TO().get('lastAdjTxId', null)
+            && existsAfter(v3TxPath(clinicId, v3TN().lastAdjTxId)))
+          || (v3TO().status == 'IN_PROGRESS' && v3TN().status == 'DONE'
+            && v3TreatOnly(['status','doneAt','doneBy','updatedAt'])
+            && v3TN().get('doneBy', null) == request.auth.uid)
+          || (v3TO().status == 'PLANNED' && v3TN().status == 'CANCELLED'
+            && v3TreatOnly(['status','cancelledAt','cancelledBy','cancelReason','updatedAt'])
+            && v3TN().get('cancelReason', '').size() >= 1
+            && v3TN().get('cancelledBy', null) == request.auth.uid)
+          || (v3TO().status == 'IN_PROGRESS' && v3TN().status == 'CANCELLED'
+            && v3TreatOnly(['status','cancelledAt','cancelledBy','cancelReason','updatedAt'])
+            && v3TN().get('cancelReason', '').size() >= 1
+            && v3TN().get('cancelledBy', null) == request.auth.uid
+            && existsAfter(v3TxPath(clinicId, 'rev_chg_' + treatmentId)))
+        );
+      allow delete: if false;
+    }
+
     match /clinics_v3/{clinicId}/patients/{patientId}/ledger/{entryId} {
       allow read: if isV3Active(clinicId) && v3MemberRoleOf(clinicId) in ['OWNER','ASSISTANT'];
       allow create: if isV3Active(clinicId)
