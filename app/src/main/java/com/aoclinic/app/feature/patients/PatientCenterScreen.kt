@@ -261,63 +261,7 @@ fun PatientCenterScreen(
                         )
                     }
 
-                    if (selectedVisit != null) {
-                        VisitDetailScreen(
-                            visit = selectedVisit!!,
-                            procedures = procedures,
-                            sessions = sessions,
-                            notation = notation,
-                            isArabic = isArabic,
-                            onBack = { selectedVisit = null },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else if (selectedProcedure != null) {
-                        val proc = selectedProcedure!!
-                        val procSessions = sessions.filter { it.procedureId == proc.id }
-                        val planItems by chartViewModel.planItems.collectAsState()
-                        val rawFindings by chartViewModel.rawFindings.collectAsState()
-                        val procPlanItem = planItems.firstOrNull { it.id == proc.planItemId }
-
-                        ProcedureScreen(
-                            procedure = proc,
-                            sessions = procSessions,
-                            planItem = procPlanItem,
-                            findings = rawFindings,
-                            effectiveRole = effectiveRole,
-                            notation = notation,
-                            isArabic = isArabic,
-                            sessionDraftController = executionViewModel.sessionDraftController,
-                            onBack = { selectedProcedure = null },
-                            onAddSession = {
-                                executionViewModel.addSession(member.clinicId, currentPatient.id, proc, member.uid, effectiveRole)
-                            },
-                            onFlushSessionDraft = { sess ->
-                                executionViewModel.flushSessionDraft(sess)
-                            },
-                            onFinishSession = { sess ->
-                                executionViewModel.finishSession(member.clinicId, currentPatient.id, sess, member.uid)
-                            },
-                            onEditDoneSession = { sess, note ->
-                                executionViewModel.editDoneSession(member.clinicId, currentPatient.id, sess, note, sess.complications, sess.data, member.uid)
-                            },
-                            onHoldProcedure = { reason ->
-                                executionViewModel.holdProcedure(member.clinicId, currentPatient.id, proc.id, reason, member.uid)
-                            },
-                            onResumeProcedure = {
-                                executionViewModel.resumeProcedure(member.clinicId, currentPatient.id, proc.id, member.uid)
-                            },
-                            onCompleteProcedure = { procedure, item, lastDraftSession ->
-                                executionViewModel.completeProcedure(member.clinicId, currentPatient.id, procedure, item, lastDraftSession, member.uid)
-                            },
-                            onCancelProcedure = { reason ->
-                                executionViewModel.cancelProcedure(member.clinicId, currentPatient.id, proc, reason, member.uid, effectiveRole, notation, isArabic)
-                            },
-                            onApplyDiagnosisUpdates = { resolveIds, newFindings ->
-                                chartViewModel.findingRepository.applyDiagnosisUpdates(member.clinicId, currentPatient.id, resolveIds, newFindings, member.uid)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else {
+                    run {
                         // Tab Content
                         when (state.selectedTab) {
                             0 -> {
