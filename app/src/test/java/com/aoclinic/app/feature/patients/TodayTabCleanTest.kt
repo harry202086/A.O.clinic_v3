@@ -30,6 +30,7 @@ class TodayTabCleanTest {
             }
         }
         rule.onNodeWithText(c.getString(R.string.balance_settled)).assertExists()
+        rule.onNodeWithText(c.getString(R.string.today_start_from_plan)).assertExists()
         rule.onNodeWithText(c.getString(R.string.today_work), substring = true).assertDoesNotExist()
         rule.onNodeWithText(c.getString(R.string.handover_button)).assertDoesNotExist()
     }
