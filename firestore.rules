@@ -1091,6 +1091,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function v3TxBalOk(c, d, id) {
+      return getAfter(/databases/$(database)/documents/clinics_v3/$(c)/patients/$(d.patientId)).data.get('lastTxId', null) == id;
+    }
+
+    match /clinics_v3/{clinicId}/patients/{patientId}/treatment_notes/{noteId} {
+      allow read: if isV3Clinician(clinicId);
+      allow create: if isV3Clinician(clinicId)
+        && v3TN().keys().hasOnly(['id','patientId','treatmentId','type','text','createdAt','createdBy','schemaVersion'])
+        && v3TN().keys().hasAll(['id','patientId','type','text','createdAt','createdBy'])
+        && v3TN().id == noteId
+        && v3TN().patientId == patientId
+        && v3TN().type in ['COMPLAINT','NOTE']
+        && v3TN().text is string
+        && v3TN().text.size() >= 1 && v3TN().text.size() <= 2000
+        && v3TN().createdAt is int
+        && v3TN().createdBy == request.auth.uid
+        && (!('treatmentId' in v3TN()) || v3TN().treatmentId is string);
+      allow update, delete: if false;
+    }
+
+    function v3LabelOk(c, p, t) {
+      let d = request.resource.data;
+      let tr = getAfter(v3TreatPath(c, p, t)).data;
+      return d.keys().hasOnly(['id','patientId','familyId','teeth','scope','status','updatedAt'])
+        && d.keys().hasAll(['id','patientId','familyId','scope','status'])
+        && d.id == t && d.patientId == p
+        && d.familyId == tr.familyId && d.scope == tr.scope && d.status == tr.status
+        && d.get('teeth', []) == tr.get('teeth', []);
+    }
+
+    match /clinics_v3/{clinicId}/patients/{patientId}/treatment_labels/{treatmentId} {
+      allow read: if isV3Active(clinicId);
+      allow create, update: if isV3Clinician(clinicId)
+        && existsAfter(v3TreatPath(clinicId, patientId, treatmentId))
+        && v3LabelOk(clinicId, patientId, treatmentId);
+      allow delete: if false;
+    }
+
     match /clinics_v3/{clinicId}/patients/{patientId}/ledger/{entryId} {
       allow read: if isV3Active(clinicId) && v3MemberRoleOf(clinicId) in ['OWNER','ASSISTANT'];
       allow create: if isV3Active(clinicId)
