@@ -63,6 +63,13 @@ val appModule = module {
         com.aoclinic.app.data.repository.TransactionRepositoryImpl(get())
     }
 
+    single<com.aoclinic.app.domain.repository.TreatmentRepository> {
+        com.aoclinic.app.data.repository.TreatmentRepositoryImpl(get())
+    }
+    single<com.aoclinic.app.domain.repository.CanalRepository> {
+        com.aoclinic.app.data.repository.CanalRepositoryImpl(get())
+    }
+
     single { PinStore(androidContext()) }
     single { AppLockManager(get(), get()) }
     single { com.aoclinic.app.core.util.NetworkMonitor(androidContext()) }
