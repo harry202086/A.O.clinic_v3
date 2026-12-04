@@ -1220,6 +1220,36 @@ service cloud.firestore {
           && v3TxPatient(c, d) && v3TxLinkless(d) && !('method' in d)
           && d.get('reason', null) is string && d.reason.size() >= 1
           && (d.balanceEffect == d.amount || d.balanceEffect == -d.amount) && d.cashEffect == 0)
+        || (d.kind == 'CHARGE' && isV3Owner(c) && v3TxPatient(c, d) && v3TxBalOk(c, d, id)
+          && d.get('treatmentId', null) is string && id == 'chg_' + d.treatmentId
+          && d.get('listAmount', null) is int && d.listAmount >= 1
+          && d.get('adjustmentAmount', 0) is int
+          && d.amount == d.listAmount + d.get('adjustmentAmount', 0)
+          && d.balanceEffect == d.amount && d.cashEffect == 0
+          && !d.keys().hasAny(['method','category','procedureId','planItemId','visitId','discountAmount','discountReason','reverses'])
+          && getAfter(v3TreatPath(c, d.patientId, d.treatmentId)).data.status == 'IN_PROGRESS'
+          && getAfter(v3TreatPath(c, d.patientId, d.treatmentId)).data.finalAmount == d.amount
+          && getAfter(v3TreatPath(c, d.patientId, d.treatmentId)).data.listAmount == d.listAmount)
+        || (d.kind == 'ADJUSTMENT' && isV3Owner(c) && id.matches('^adj_.+') && v3TxPatient(c, d) && v3TxBalOk(c, d, id)
+          && d.get('treatmentId', null) is string
+          && !d.keys().hasAny(['method','category','procedureId','planItemId','visitId','listAmount','adjustmentAmount','discountAmount','discountReason','reverses'])
+          && d.get('reason', null) is string && d.reason.size() >= 1
+          && (d.balanceEffect == d.amount || d.balanceEffect == -d.amount) && d.cashEffect == 0
+          && get(v3TreatPath(c, d.patientId, d.treatmentId)).data.status == 'IN_PROGRESS'
+          && getAfter(v3TreatPath(c, d.patientId, d.treatmentId)).data.status == 'IN_PROGRESS'
+          && getAfter(v3TreatPath(c, d.patientId, d.treatmentId)).data.get('lastAdjTxId', null) == id
+          && getAfter(v3TreatPath(c, d.patientId, d.treatmentId)).data.finalAmount
+             - get(v3TreatPath(c, d.patientId, d.treatmentId)).data.finalAmount == d.balanceEffect)
+        || (d.kind == 'REVERSAL' && isV3Owner(c) && v3TxPatient(c, d) && v3TxBalOk(c, d, id)
+          && d.get('treatmentId', null) is string && id == 'rev_chg_' + d.treatmentId
+          && d.get('reverses', null) == 'chg_' + d.treatmentId && exists(v3TxPath(c, d.reverses))
+          && get(v3TxPath(c, d.reverses)).data.get('patientId', null) == d.patientId
+          && d.get('reason', null) is string && d.reason.size() >= 1
+          && d.balanceEffect == -d.amount && d.cashEffect == 0
+          && !d.keys().hasAny(['method','category','procedureId','planItemId','visitId','listAmount','adjustmentAmount','discountAmount','discountReason'])
+          && get(v3TreatPath(c, d.patientId, d.treatmentId)).data.status == 'IN_PROGRESS'
+          && getAfter(v3TreatPath(c, d.patientId, d.treatmentId)).data.status == 'CANCELLED'
+          && d.amount == get(v3TreatPath(c, d.patientId, d.treatmentId)).data.finalAmount)
         || (d.kind == 'REVERSAL' && isV3Owner(c)
           && d.get('reverses', null) is string && exists(v3TxPath(c, d.reverses))
           && v3TxReversal(c, d, id));
