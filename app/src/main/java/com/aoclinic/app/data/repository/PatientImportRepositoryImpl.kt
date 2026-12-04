@@ -423,7 +423,7 @@ class PatientImportRepositoryImpl(
             "notes" to null,
             "fileCode" to fileCode,
             "status" to if (candidate.archived) "ARCHIVED" else "ACTIVE",
-            "balance" to 0.0,
+            "balance" to 0L,
             "walletBalance" to 0.0,
             "lastVisitAt" to null,
             "nextAppointmentAt" to null,

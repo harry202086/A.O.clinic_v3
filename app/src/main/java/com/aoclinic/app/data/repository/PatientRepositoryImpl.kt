@@ -330,7 +330,7 @@ class PatientRepositoryImpl(
             "notes" to patient.notes?.trim()?.takeIf { it.isNotBlank() },
             "fileCode" to fileCode,
             "status" to PatientStatus.ACTIVE.name,
-            "balance" to 0.0,
+            "balance" to 0L,
             "walletBalance" to 0.0,
             "lastVisitAt" to null,
             "nextAppointmentAt" to null,
