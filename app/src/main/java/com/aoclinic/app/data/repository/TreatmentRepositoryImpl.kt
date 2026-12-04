@@ -1,6 +1,7 @@
 package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.domain.model.NoteType
+import com.aoclinic.app.domain.model.TreatmentRules
 import com.aoclinic.app.domain.model.TreatmentStatus
 import com.google.firebase.firestore.WriteBatch
 import com.aoclinic.app.domain.model.Treatment
@@ -122,15 +123,48 @@ class TreatmentRepositoryImpl(
         }
     }
 
-    override fun add(clinicId: String, treatment: Treatment) { TODO("E3l") }
+    override fun add(clinicId: String, treatment: Treatment) {
+        require(treatment.status == TreatmentStatus.PLANNED) { "New treatment must be PLANNED" }
+        val now = System.currentTimeMillis()
+        val patient = patientRef(clinicId, treatment.patientId)
+        val batch = firestore.batch()
+        batch.set(patient.collection("treatments").document(treatment.id), TreatmentMapper.toMap(treatment))
+        batch.set(patient.collection("treatment_labels").document(treatment.id), labelMap(treatment, TreatmentStatus.PLANNED, now))
+        commit(batch)
+    }
 
     override fun start(clinicId: String, treatment: Treatment, byUid: String) { TODO("E3m") }
 
-    override fun finish(clinicId: String, treatment: Treatment, byUid: String) { TODO("E3n") }
+    override fun finish(clinicId: String, treatment: Treatment, byUid: String) {
+        require(TreatmentRules.canFinish(treatment.status)) { "Treatment is not in progress" }
+        val now = System.currentTimeMillis()
+        val patient = patientRef(clinicId, treatment.patientId)
+        val batch = firestore.batch()
+        batch.update(
+            patient.collection("treatments").document(treatment.id),
+            mapOf("status" to TreatmentStatus.DONE.name, "doneAt" to now, "doneBy" to byUid, "updatedAt" to now)
+        )
+        batch.set(patient.collection("treatment_labels").document(treatment.id), labelMap(treatment, TreatmentStatus.DONE, now))
+        commit(batch)
+    }
 
     override fun cancel(clinicId: String, treatment: Treatment, reason: String, byUid: String) { TODO("E3n") }
 
     override fun changePrice(clinicId: String, treatment: Treatment, newFinal: Long, reason: String, byUid: String) { TODO("E3o") }
 
-    override fun addNote(clinicId: String, note: TreatmentNote) { TODO("E3p") }
+    override fun addNote(clinicId: String, note: TreatmentNote) {
+        require(note.text.isNotBlank()) { "Note text required" }
+        val map = mutableMapOf<String, Any>(
+            "id" to note.id,
+            "patientId" to note.patientId,
+            "type" to note.type.name,
+            "text" to note.text.trim(),
+            "createdAt" to note.createdAt,
+            "createdBy" to note.createdBy,
+            "schemaVersion" to 1L
+        )
+        note.treatmentId?.let { map["treatmentId"] = it }
+        val ref = patientRef(clinicId, note.patientId).collection("treatment_notes").document(note.id)
+        commit(firestore.batch().also { it.set(ref, map) })
+    }
 }
