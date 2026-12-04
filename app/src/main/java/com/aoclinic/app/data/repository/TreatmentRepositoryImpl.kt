@@ -1,6 +1,10 @@
 package com.aoclinic.app.data.repository
 
+import com.aoclinic.app.domain.model.MoneyTx
 import com.aoclinic.app.domain.model.NoteType
+import com.aoclinic.app.domain.model.TransactionMapper
+import com.aoclinic.app.domain.model.TreatmentMoney
+import com.google.firebase.firestore.FieldValue
 import com.aoclinic.app.domain.model.TreatmentRules
 import com.aoclinic.app.domain.model.TreatmentStatus
 import com.google.firebase.firestore.WriteBatch
@@ -133,7 +137,31 @@ class TreatmentRepositoryImpl(
         commit(batch)
     }
 
-    override fun start(clinicId: String, treatment: Treatment, byUid: String) { TODO("E3m") }
+    private fun postTx(batch: WriteBatch, clinicId: String, patientId: String, tx: MoneyTx, now: Long) {
+        val clinic = firestore.collection("clinics_v3").document(clinicId)
+        batch.set(clinic.collection("transactions").document(tx.id), TransactionMapper.toMap(tx))
+        batch.update(
+            patientRef(clinicId, patientId),
+            mapOf("balance" to FieldValue.increment(tx.balanceEffect), "lastTxId" to tx.id, "updatedAt" to now)
+        )
+    }
+
+    override fun start(clinicId: String, treatment: Treatment, byUid: String) {
+        require(TreatmentRules.canStart(treatment.status))
+        val list = requireNotNull(treatment.listAmount)
+        val final = requireNotNull(treatment.finalAmount)
+        val now = System.currentTimeMillis()
+        val tx = TreatmentMoney.charge(treatment.patientId, treatment.id, list, final, byUid, now)
+        val patient = patientRef(clinicId, treatment.patientId)
+        val batch = firestore.batch()
+        postTx(batch, clinicId, treatment.patientId, tx, now)
+        batch.update(
+            patient.collection("treatments").document(treatment.id),
+            mapOf("status" to TreatmentStatus.IN_PROGRESS.name, "startedAt" to now, "startedBy" to byUid, "updatedAt" to now)
+        )
+        batch.set(patient.collection("treatment_labels").document(treatment.id), labelMap(treatment, TreatmentStatus.IN_PROGRESS, now))
+        commit(batch)
+    }
 
     override fun finish(clinicId: String, treatment: Treatment, byUid: String) {
         require(TreatmentRules.canFinish(treatment.status)) { "Treatment is not in progress" }
