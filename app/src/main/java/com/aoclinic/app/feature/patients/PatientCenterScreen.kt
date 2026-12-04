@@ -421,30 +421,10 @@ fun PatientCenterScreen(
                                 }
                             }
                             2 -> {
-                                TreatmentPlanTabContent(
-                                    patient = currentPatient,
-                                    member = member,
-                                    effectiveRole = effectiveRole,
-                                    onShowSnackbarMessage = onShowSnackbarMessage,
-                                    onShowStaleDialog = { stale, p ->
-                                        pendingStaleSession = stale
-                                        pendingStaleProcedure = p
-                                    },
-                                    onShowAlreadyOpenDialog = { existingId ->
-                                        pendingAlreadyOpenProcId = existingId
-                                        showAlreadyOpenDialog = true
-                                    },
-                                    onStartedProcedure = { procId ->
-                                        pendingProcedureId = procId
-                                    },
-                                    onOpenProcedure = { proc ->
-                                        selectedProcedure = proc
-                                    },
-                                    onNavigateToTeethTabWithHighlight = { teeth ->
-                                        chartViewModel.setHighlightedTeeth(teeth)
-                                        viewModel.selectTab(0)
-                                    },
-                                    onNavigateToVisitTab = { viewModel.selectTab(0) }
+                                TreatmentsPanel(
+                                    member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
+                                    onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
+                                    showEmpty = true
                                 )
                             }
                             3 -> {

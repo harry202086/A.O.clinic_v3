@@ -26,7 +26,8 @@ fun TreatmentsPanel(
     isArabic: Boolean,
     onRejected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    repo: TreatmentRepository = koinInject()
+    repo: TreatmentRepository = koinInject(),
+    showEmpty: Boolean = false
 ) {
     val model = remember(repo, clinicId, role, uid) {
         val c = TreatmentController(repo, clinicId, role, uid, { UUID.randomUUID().toString() }, { System.currentTimeMillis() })
@@ -42,7 +43,13 @@ fun TreatmentsPanel(
     val list by repo.treatments.collectAsState()
     var cancelId by remember { mutableStateOf<String?>(null) }
     var priceId by remember { mutableStateOf<String?>(null) }
-    if (list.isEmpty()) return
+    if (list.isEmpty()) {
+        if (showEmpty) androidx.compose.material3.Text(
+            com.aoclinic.app.domain.model.Bilingual("No treatments yet. Diagnose a tooth on the chart.", "مفيش علاجات لسه. شخّص سن من الرسم.").forLocale(isArabic),
+            color = com.aoclinic.app.core.ui.theme.AoTheme.colors.muted
+        )
+        return
+    }
     TreatmentsSection(
         model.state(), isArabic, { model.start(it) }, { model.finish(it) },
         { cancelId = it }, { priceId = it }, modifier
