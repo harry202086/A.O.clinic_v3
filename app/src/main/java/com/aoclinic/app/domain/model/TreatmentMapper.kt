@@ -36,4 +36,58 @@ object TreatmentMapper {
         map["schemaVersion"] = 1L
         return map
     }
+
+    fun fromMap(docId: String, m: Map<String, Any?>): Treatment? {
+        val scope = (m["scope"] as? String)?.let {
+            try { FindingScope.valueOf(it) } catch (_: Exception) { null }
+        } ?: return null
+        val status = (m["status"] as? String)?.let {
+            try { TreatmentStatus.valueOf(it) } catch (_: Exception) { null }
+        } ?: return null
+        val patientId = m["patientId"] as? String ?: return null
+        val familyId = m["familyId"] as? String ?: return null
+        val doctorId = m["doctorId"] as? String ?: return null
+        val createdBy = m["createdBy"] as? String ?: return null
+        val selections = (m["selections"] as? Map<*, *>)
+            ?.entries
+            ?.mapNotNull { e ->
+                val k = e.key as? String
+                val v = e.value as? String
+                if (k != null && v != null) k to v else null
+            }
+            ?.toMap()
+            ?: emptyMap()
+        val teeth = (m["teeth"] as? List<*>)
+            ?.mapNotNull { (it as? Number)?.toInt() }
+            ?: emptyList()
+        return Treatment(
+            id = (m["id"] as? String) ?: docId,
+            patientId = patientId,
+            familyId = familyId,
+            selections = selections,
+            scope = scope,
+            teeth = teeth,
+            arch = m["arch"] as? String,
+            quadrant = (m["quadrant"] as? Number)?.toInt(),
+            unitsCount = (m["unitsCount"] as? Number)?.toInt(),
+            status = status,
+            listAmount = (m["listAmount"] as? Number)?.toLong(),
+            finalAmount = (m["finalAmount"] as? Number)?.toLong(),
+            overrideReason = m["overrideReason"] as? String,
+            overriddenBy = m["overriddenBy"] as? String,
+            overriddenAt = (m["overriddenAt"] as? Number)?.toLong(),
+            findingId = m["findingId"] as? String,
+            doctorId = doctorId,
+            createdAt = (m["createdAt"] as? Number)?.toLong() ?: 0L,
+            createdBy = createdBy,
+            startedAt = (m["startedAt"] as? Number)?.toLong(),
+            startedBy = m["startedBy"] as? String,
+            doneAt = (m["doneAt"] as? Number)?.toLong(),
+            doneBy = m["doneBy"] as? String,
+            cancelledAt = (m["cancelledAt"] as? Number)?.toLong(),
+            cancelledBy = m["cancelledBy"] as? String,
+            cancelReason = m["cancelReason"] as? String,
+            updatedAt = (m["updatedAt"] as? Number)?.toLong()
+        )
+    }
 }
