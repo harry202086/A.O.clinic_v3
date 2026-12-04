@@ -163,7 +163,24 @@ object PlanBuilder {
                 drafts.add(draft)
             }
 
-            // 5. Default: ONE draft per tooth (includes TOOTH and TOOTH_ADDON families)
+            // 5. denture_repair: one joint treatment, no teeth
+            family.id == "denture_repair" -> {
+                val draft = createAndResolveDraft(
+                    family = family,
+                    selections = selections,
+                    teeth = emptyList(),
+                    scope = FindingScope.FULL_MOUTH,
+                    arch = null,
+                    quadrant = null,
+                    unitsCount = 1,
+                    rows = rows,
+                    isArabic = isArabic,
+                    findingIds = findingIds
+                )
+                drafts.add(draft)
+            }
+
+            // 6. Default: ONE draft per tooth (includes TOOTH and TOOTH_ADDON families)
             else -> {
                 effectiveTeeth.forEach { fdi ->
                     val draftSelections = selections.toMutableMap()
