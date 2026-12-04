@@ -1053,6 +1053,49 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/clinics_v3/$(c)/patients/$(d.patientId));
     }
 
+    function v3TxReversal(c, d, id) {
+      let o = get(v3TxPath(c, d.reverses)).data;
+      return id == 'rev_' + d.reverses && o.kind != 'REVERSAL'
+        && o.get('patientId', null) == d.get('patientId', null)
+        && d.amount == o.amount && d.balanceEffect == -o.balanceEffect && d.cashEffect == -o.cashEffect
+        && d.get('reason', null) is string && d.reason.size() >= 1;
+    }
+
+    function v3TxKind(c, d, id) {
+      return (d.kind == 'PAYMENT' && v3MemberRoleOf(c) in ['OWNER','ASSISTANT']
+          && id.matches('^pay_.+') && v3TxPatient(c, d) && v3TxLinkless(d)
+          && !d.keys().hasAny(['reason','category'])
+          && d.get('method', null) in ['CASH','VODAFONE_CASH','INSTAPAY']
+          && d.balanceEffect == -d.amount && d.cashEffect == d.amount)
+        || (d.kind == 'CHARGE' && isV3Owner(c) && v3TxPatient(c, d)
+          && d.get('procedureId', null) is string && id == 'chg_' + d.procedureId
+          && d.get('listAmount', null) is int && d.get('discountAmount', 0) is int
+          && d.get('discountAmount', 0) >= 0 && d.get('discountAmount', 0) < d.listAmount
+          && d.amount == d.listAmount - d.get('discountAmount', 0)
+          && d.balanceEffect == d.amount && d.cashEffect == 0
+          && !d.keys().hasAny(['method','category','reason','reverses']))
+        || (d.kind == 'EXPENSE' && isV3Owner(c) && id.matches('^exp_.+')
+          && !('patientId' in d) && v3TxLinkless(d) && !('reason' in d)
+          && d.get('method', null) in ['CASH','VODAFONE_CASH','INSTAPAY']
+          && d.balanceEffect == 0 && d.cashEffect == -d.amount)
+        || (d.kind == 'ADJUSTMENT' && isV3Owner(c) && id.matches('^adj_.+')
+          && v3TxPatient(c, d) && v3TxLinkless(d) && !('method' in d)
+          && d.get('reason', null) is string && d.reason.size() >= 1
+          && (d.balanceEffect == d.amount || d.balanceEffect == -d.amount) && d.cashEffect == 0)
+        || (d.kind == 'REVERSAL' && isV3Owner(c)
+          && d.get('reverses', null) is string && exists(v3TxPath(c, d.reverses))
+          && v3TxReversal(c, d, id));
+    }
+
+    match /clinics_v3/{clinicId}/transactions/{txId} {
+      allow read: if isV3Owner(clinicId)
+        || (isV3Active(clinicId) && v3MemberRoleOf(clinicId) == 'ASSISTANT' && resource.data.kind == 'PAYMENT');
+      allow create: if isV3Active(clinicId) && v3TxBase(request.resource.data)
+        && request.resource.data.id == txId
+        && v3TxKind(clinicId, request.resource.data, txId);
+      allow update, delete: if false;
+    }
+
     // ================= end AO Clinic v3 =================
     match /{path=**}/invitations/{invitationId} {
       allow read: if isAuthenticated()
