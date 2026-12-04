@@ -46,6 +46,7 @@ internal fun ChairFlow(
     effectiveRole: ClinicRole,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel,
     show: Boolean,
+    startAtPlan: Boolean = false,
     onDismiss: () -> Unit,
     onShowSnackbarMessage: (String) -> Unit,
     onShowStaleDialog: (Session, Procedure) -> Unit,
@@ -61,7 +62,7 @@ internal fun ChairFlow(
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
     treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
 ) {
-    var stage by remember(show) { mutableStateOf(-1) }
+    var stage by remember(show) { mutableStateOf(if (startAtPlan) 1 else -1) }
     var pendingChartStarts by remember { mutableStateOf<List<com.aoclinic.app.domain.model.PlanItemDraft>>(emptyList()) }
     var isStarting by remember { mutableStateOf(false) }
     var suggestedFamilyId by remember(show) { mutableStateOf<String?>(null) }

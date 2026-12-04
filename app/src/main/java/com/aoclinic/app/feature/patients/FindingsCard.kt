@@ -75,7 +75,8 @@ fun FindingsCard(
     onCancelFinding: (findingId: String) -> Unit,
     modifier: Modifier = Modifier,
     onCancelBatchFinding: (findingIds: List<String>) -> Unit = {},
-    onSetPlanDismissed: (findingId: String, dismissed: Boolean) -> Unit = { _, _ -> }
+    onSetPlanDismissed: (findingId: String, dismissed: Boolean) -> Unit = { _, _ -> },
+    onPlanFinding: (Finding) -> Unit = {}
 ) {
     var currentFilter by remember { mutableStateOf(FindingFilter.ACTIVE) }
 
@@ -204,7 +205,8 @@ fun FindingsCard(
                                 planItems = planItems,
                                 isArabic = isArabic,
                                 canManage = canManage,
-                                onSelect = { onSelectTooth(fdi) },
+                                onSelect = { if (finding.status == FindingStatus.ACTIVE) onPlanFinding(finding) else onSelectTooth(fdi) },
+                                onPlan = { onPlanFinding(finding) },
                                 onEditNote = { editingNoteFinding = finding },
                                 onResolve = { resolvingFinding = finding },
                                 onCancel = { cancellingFinding = finding },
@@ -377,7 +379,8 @@ private fun FindingRow(
     onEditNote: () -> Unit,
     onResolve: () -> Unit,
     onCancel: () -> Unit,
-    onSetPlanDismissed: (findingId: String, dismissed: Boolean) -> Unit
+    onSetPlanDismissed: (findingId: String, dismissed: Boolean) -> Unit,
+    onPlan: () -> Unit = {}
 ) {
     val type = remember(finding.typeId) { FindingCatalog.getType(finding.typeId) }
     val typeName = type?.name?.forLocale(isArabic) ?: finding.typeId

@@ -79,6 +79,7 @@ fun PatientCenterScreen(
     var pendingProcedureId by remember { mutableStateOf<String?>(null) }
     var isStarting by remember { mutableStateOf(false) }
     var showChairFlow by remember { mutableStateOf(false) }
+    var planStart by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         chartViewModel.findingSyncEvents.collect { event ->
@@ -327,7 +328,8 @@ fun PatientCenterScreen(
                                         member = member,
                                         effectiveRole = effectiveRole,
                                         chartViewModel = chartViewModel,
-                                        onDiagnose = { showChairFlow = true }
+                                        onDiagnose = { planStart = false; showChairFlow = true },
+                                        onPlanFinding = { planStart = true; showChairFlow = true }
                                     )
                                     TreatmentsPanel(
                                         member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
@@ -394,6 +396,7 @@ fun PatientCenterScreen(
                                         effectiveRole = effectiveRole,
                                         chartViewModel = chartViewModel,
                                         show = showChairFlow,
+                                        startAtPlan = planStart,
                                         onDismiss = { showChairFlow = false },
                                         onShowSnackbarMessage = onShowSnackbarMessage,
                                         onShowStaleDialog = { stale, p ->

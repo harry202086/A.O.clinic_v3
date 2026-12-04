@@ -34,6 +34,7 @@ internal fun ChairChart(
     effectiveRole: ClinicRole,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel,
     onDiagnose: () -> Unit,
+    onPlanFinding: () -> Unit = {},
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
     executionViewModel: ExecutionViewModel = koinViewModel(),
     modifier: Modifier = Modifier
@@ -94,7 +95,11 @@ internal fun ChairChart(
             effectiveRole = effectiveRole,
             notation = notation,
             isArabic = isArabicChart,
-            onSelectTooth = {},
+            onSelectTooth = { chartViewModel.onSelectionChange(selectionState.copy(selected = setOf(it))) },
+            onPlanFinding = { f ->
+                chartViewModel.onSelectionChange(selectionState.copy(selected = f.teeth.toSet()))
+                onPlanFinding()
+            },
             onUpdateNote = { id, note -> chartViewModel.updateNote(member.clinicId, patient.id, id, note, member.uid) },
             onResolveFinding = { id, reason -> chartViewModel.resolveFinding(member.clinicId, patient.id, id, reason, member.uid) },
             onCancelFinding = { id -> chartViewModel.cancelFinding(member.clinicId, patient.id, id, member.uid) },
