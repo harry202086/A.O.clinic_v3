@@ -65,15 +65,11 @@ import java.util.Locale
 fun FileTab(
     patient: Patient,
     patientsCache: List<Patient>,
-    visits: List<Visit>,
-    procedures: List<Procedure>,
-    sessions: List<Session>,
     member: ClinicMember,
     effectiveRole: ClinicRole,
     state: PatientCenterUiState,
     viewModel: PatientCenterViewModel,
     onNavigateToPatient: (String) -> Unit,
-    onSelectVisit: (Visit) -> Unit,
     onShowSnackbarMessage: (String) -> Unit,
     onShowComingSoon: () -> Unit,
     ledgerEntries: List<LedgerEntry> = emptyList(),
@@ -86,9 +82,7 @@ fun FileTab(
         openedSection = null
     }
 
-    val historyVisits = remember(visits) {
-        visits.sortedByDescending { it.startedAt }
-    }
+
 
     Column(
         modifier = modifier
@@ -187,68 +181,6 @@ fun FileTab(
                 }
                 2 -> {
                     AttendanceSection(member.clinicId, patient.id, ledgerEntries, Locale.getDefault().language == "ar", effectiveRole == ClinicRole.OWNER, notation = notation)
-                    if (false) if (historyVisits.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.history_empty),
-                            fontSize = 13.sp,
-                            color = AoTheme.colors.muted
-                        )
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            historyVisits.forEach { visit ->
-                                val dateStr = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(visit.startedAt))
-                                val visitProcs = procedures.filter { proc ->
-                                    proc.visitId == visit.id || sessions.any { s -> s.procedureId == proc.id && s.visitId == visit.id }
-                                }
-
-                                val isClosed = visit.status == VisitStatus.CLOSED
-                                val statusRes = if (isClosed) R.string.visit_status_closed else R.string.visit_status_open
-                                val tone = if (isClosed) AoPillTone.Neutral else AoPillTone.Warning
-
-                                AoCard(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onSelectVisit(visit) }
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(14.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.visit_started_title, dateStr),
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = AoTheme.colors.ink
-                                            )
-                                            AoPill(text = stringResource(statusRes), tone = tone)
-                                        }
-
-                                        if (!visit.chiefComplaint.isNullOrBlank()) {
-                                            Text(
-                                                text = visit.chiefComplaint,
-                                                fontSize = 12.sp,
-                                                color = AoTheme.colors.muted
-                                            )
-                                        }
-
-                                        Text(
-                                            text = "${visitProcs.size} procedure(s)",
-                                            fontSize = 12.sp,
-                                            color = AoTheme.colors.primary,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
