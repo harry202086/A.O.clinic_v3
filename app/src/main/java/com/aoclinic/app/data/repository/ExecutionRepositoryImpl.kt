@@ -632,7 +632,12 @@ class ExecutionRepositoryImpl(
         }
 
         val listPrices = validDrafts.map { it.manualPrice ?: it.priceAmount ?: 0.0 }
-        val discounts = distributeDiscounts(listPrices, discountAmount ?: 0.0, role)
+        val reqDiscount = discountAmount ?: 0.0
+        if (listPrices.any { it != Math.rint(it) || it > 10_000_000.0 } || reqDiscount != Math.rint(reqDiscount)) {
+            _syncEvents.tryEmit(ExecutionSyncEvent.Rejected("price_not_whole"))
+            return StartOutcome.Failed("price_not_whole")
+        }
+        val discounts = TransactionMath.splitDiscount(listPrices.map { it.toLong() }, maxOf(0L, reqDiscount.toLong()))
             ?: run {
                 _syncEvents.tryEmit(ExecutionSyncEvent.Rejected("discount_limit"))
                 return StartOutcome.Failed("discount_limit")
@@ -765,8 +770,6 @@ class ExecutionRepositoryImpl(
             batch.set(sessionRef, sessionMap)
 
             val disc = discounts[i]
-            val net = finalPrice - disc
-            val ledgerRef = patientRef.collection("ledger").document()
             val planItemObj = PlanItem(
                 id = itemId, patientId = patientId, planId = planId, familyId = draft.familyId,
                 selections = draft.selections, teeth = draft.teeth, scope = draft.scope,
@@ -774,32 +777,27 @@ class ExecutionRepositoryImpl(
                 priceAmount = finalPrice, priceSource = PriceSource.RESOLVER, status = PlanItemStatus.IN_PROGRESS,
                 createdAt = now, createdBy = doctorUid
             )
-            val ledgerMap = mutableMapOf<String, Any>(
-                "id" to ledgerRef.id,
-                "patientId" to patientId,
-                "type" to LedgerType.CHARGE.name,
-                "amount" to net,
-                "listAmount" to finalPrice,
-                "procedureId" to procId,
-                "planItemId" to itemId,
-                "visitId" to visitId,
-                "description" to ProcedureLabelFormatter.formatPlanItem(planItemObj, notation, isArabic),
-                "createdAt" to now,
-                "createdBy" to doctorUid,
-                "schemaVersion" to 1
+            val chargeTx = TransactionMath.charge(
+                patientId = patientId,
+                procedureId = procId,
+                planItemId = itemId,
+                visitId = visitId,
+                listAmount = finalPrice.toLong(),
+                discountAmount = disc,
+                discountReason = discountReason?.trim()?.take(300)?.takeIf { it.isNotBlank() },
+                note = ProcedureLabelFormatter.formatPlanItem(planItemObj, notation, isArabic).take(200),
+                byUid = doctorUid,
+                nowMs = now
             )
-            if (disc > 0.0) {
-                ledgerMap["discountAmount"] = disc
-            }
-            if (!discountReason.isNullOrBlank()) {
-                ledgerMap["discountReason"] = discountReason.trim().take(300)
-            }
-            batch.set(ledgerRef, ledgerMap)
-
+            batch.set(
+                firestore.collection("clinics_v3").document(clinicId).collection("transactions").document(chargeTx.id),
+                TransactionMapper.toMap(chargeTx)
+            )
             batch.update(
                 patientRef,
                 mapOf(
-                    "balance" to FieldValue.increment(net),
+                    "balance" to FieldValue.increment(chargeTx.balanceEffect),
+                    "lastTxId" to chargeTx.id,
                     "updatedAt" to now
                 )
             )
