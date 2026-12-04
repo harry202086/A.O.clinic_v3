@@ -35,17 +35,18 @@ fun TreatmentsSection(
     onStart: (String) -> Unit, onFinish: (String) -> Unit,
     onCancel: (String) -> Unit, onPrice: (String) -> Unit,
     modifier: Modifier = Modifier,
-    view: TreatmentView = TreatmentView.ALL
+    view: TreatmentView = TreatmentView.ALL,
+    notation: com.aoclinic.app.domain.model.ToothNotation = com.aoclinic.app.domain.model.ToothNotation.PALMER
 ) {
     @Composable
     fun group(en: String, ar: String, rows: List<TreatmentRow>, total: Long?) {
         if (rows.isEmpty()) return
         val head = Bilingual(en, ar).forLocale(isArabic) + " (" + rows.size + ")" +
-            (total?.let { " - $it" } ?: "")
+            (total?.let { " - $it " + Bilingual("EGP", "ج.م").forLocale(isArabic) } ?: "")
         Text(head, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
         rows.forEach {
             val id = it.treatment.id
-            TreatmentRowCard(it, isArabic, { onStart(id) }, { onFinish(id) }, { onCancel(id) }, { onPrice(id) })
+            TreatmentRowCard(it, isArabic, { onStart(id) }, { onFinish(id) }, { onCancel(id) }, { onPrice(id) }, notation = notation)
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

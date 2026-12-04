@@ -334,7 +334,8 @@ fun PatientCenterScreen(
                                     TreatmentsPanel(
                                         member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
                                         onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
-                                        view = TreatmentView.TODAY
+                                        view = TreatmentView.TODAY,
+                                        notation = notation
                                     )
                                     TodayTab(
                                     todayVisit = todayState.todayVisit,
@@ -426,7 +427,8 @@ fun PatientCenterScreen(
                                     member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
                                     onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
                                     showEmpty = true,
-                                    view = TreatmentView.HISTORY
+                                    view = TreatmentView.HISTORY,
+                                    notation = notation
                                 )
                             }
                             2 -> {
@@ -434,7 +436,8 @@ fun PatientCenterScreen(
                                     member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
                                     onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
                                     showEmpty = true,
-                                    view = TreatmentView.PLAN
+                                    view = TreatmentView.PLAN,
+                                    notation = notation
                                 )
                             }
                             3 -> {

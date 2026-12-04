@@ -28,7 +28,8 @@ fun TreatmentsPanel(
     modifier: Modifier = Modifier,
     repo: TreatmentRepository = koinInject(),
     showEmpty: Boolean = false,
-    view: TreatmentView = TreatmentView.ALL
+    view: TreatmentView = TreatmentView.ALL,
+    notation: com.aoclinic.app.domain.model.ToothNotation = com.aoclinic.app.domain.model.ToothNotation.PALMER
 ) {
     val model = remember(repo, clinicId, role, uid) {
         val c = TreatmentController(repo, clinicId, role, uid, { UUID.randomUUID().toString() }, { System.currentTimeMillis() })
@@ -54,7 +55,7 @@ fun TreatmentsPanel(
     }
     TreatmentsSection(
         st, isArabic, { model.start(it) }, { model.finish(it) },
-        { cancelId = it }, { priceId = it }, modifier, view
+        { cancelId = it }, { priceId = it }, modifier, view, notation
     )
     cancelId?.let { id ->
         CancelTreatmentDialog(isArabic, { cancelId = null }) { model.cancel(id, it); cancelId = null }
