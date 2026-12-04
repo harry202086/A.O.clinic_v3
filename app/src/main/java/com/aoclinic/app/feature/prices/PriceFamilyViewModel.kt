@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aoclinic.app.domain.model.PriceCatalog
 import com.aoclinic.app.domain.model.PriceCellUpdate
+import com.aoclinic.app.domain.model.PriceInput
 import com.aoclinic.app.domain.model.PriceFamily
 import com.aoclinic.app.domain.model.PriceResolution
 import com.aoclinic.app.domain.model.PriceResolver
@@ -110,21 +111,7 @@ class PriceFamilyViewModel(
         _draftPerTooths.value = emptyMap()
     }
 
-    fun sanitizeInput(text: String): String {
-        val filtered = text.filter { it.isDigit() || it == '.' }
-        val parts = filtered.split(".")
-        if (parts.size > 2) {
-            val integerPart = parts[0].take(7)
-            val decimalPart = parts.subList(1, parts.size).joinToString("").take(2)
-            return "$integerPart.$decimalPart"
-        }
-        if (parts.size == 2) {
-            val integerPart = parts[0].take(7)
-            val decimalPart = parts[1].take(2)
-            return "$integerPart.$decimalPart"
-        }
-        return filtered.take(7)
-    }
+    fun sanitizeInput(text: String): String = PriceInput.sanitizeWhole(text)
 
     fun onDraftPriceChange(docId: String, text: String) {
         val sanitized = sanitizeInput(text)
