@@ -31,4 +31,13 @@ class AttendanceListTest {
         rule.waitForIdle()
         rule.onNodeWithText("Paid", substring = true).assertDoesNotExist()
     }
+
+    @Test
+    fun showsComplaintUnderItsDay() {
+        val t = Treatment("t", "p", "veneer", scope = FindingScope.TOOTH, teeth = listOf(36), status = TreatmentStatus.DONE, doctorId = "u", createdBy = "u")
+        val days = listOf(AttendanceDay(LocalDate.of(2026, 1, 10), listOf(t), 500.0))
+        rule.setContent { AttendanceList(days, false, true, complaints = mapOf(LocalDate.of(2026, 1, 10) to "pain on the left")) }
+        rule.onNodeWithText("pain on the left", substring = true).assertExists()
+        rule.onNodeWithText("Complaint", substring = true).assertExists()
+    }
 }

@@ -15,5 +15,6 @@ fun AttendanceSection(
         onDispose { repo.stopObserving() }
     }
     val list by repo.treatments.collectAsState()
-    AttendanceList(AttendanceSummary.build(list, ledger), isArabic, showAmounts, notation)
+    val notes by repo.notes.collectAsState()
+    AttendanceList(AttendanceSummary.build(list, ledger), isArabic, showAmounts, notation, if (showAmounts) ComplaintNotes.byDay(notes) else emptyMap())
 }

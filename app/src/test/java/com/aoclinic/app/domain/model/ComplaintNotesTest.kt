@@ -11,6 +11,16 @@ class ComplaintNotesTest {
     private fun n(text: String, at: String, type: NoteType = NoteType.COMPLAINT) = TreatmentNote("i", "p", null, type, text, ms(at), "u")
 
     @Test
+    fun byDayKeepsLatestComplaintPerDay() {
+        val notes = listOf(n("old", "2026-01-09T10:00:00Z"), n("a", "2026-01-10T08:00:00Z"),
+            n("b", "2026-01-10T09:00:00Z"), n("x", "2026-01-10T10:00:00Z", NoteType.NOTE))
+        val m = ComplaintNotes.byDay(notes, ZoneOffset.UTC)
+        assertEquals("b", m[java.time.LocalDate.of(2026, 1, 10)])
+        assertEquals("old", m[java.time.LocalDate.of(2026, 1, 9)])
+        assertEquals(2, m.size)
+    }
+
+    @Test
     fun todayIsLatestComplaintOfThatDay() {
         val notes = listOf(n("old", "2026-01-09T10:00:00Z"), n("a", "2026-01-10T08:00:00Z"),
             n("b", "2026-01-10T09:00:00Z"), n("x", "2026-01-10T10:00:00Z", NoteType.NOTE))
