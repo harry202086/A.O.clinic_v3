@@ -92,6 +92,7 @@ fun AddToPlanSheet(
     onAddItems: (List<PlanItemDraft>) -> Unit,
     isStartNow: Boolean = false,
     onStartNow: (List<PlanItemDraft>) -> Unit = {},
+    onAddOnly: ((List<PlanItemDraft>) -> Unit)? = null,
     onContinueProcedure: (Procedure) -> Unit = {},
     initialFamilyId: String? = null,
     initialSelections: Map<String, String> = emptyMap(),
@@ -710,6 +711,19 @@ fun AddToPlanSheet(
                     enabled = isReadyToSave,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (isStartNow && onAddOnly != null) {
+                    AoButton(
+                        text = com.aoclinic.app.domain.model.Bilingual("Add to plan only", "إضافة للخطة فقط").forLocale(isArabic),
+                        onClick = {
+                            onAddOnly(includedIndices.map { i ->
+                                val m = manualPrices[i]?.toDoubleOrNull()
+                                drafts[i].copy(manualPrice = m, manualPriceReason = manualReasons[i] ?: m?.let { "Manual price" })
+                            })
+                        },
+                        enabled = selectedFamily != null && !hasUnresolved && includedIndices.isNotEmpty() && allPricesPresent,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }

@@ -173,6 +173,13 @@ internal fun ChairFlow(
                 onShowSnackbarMessage(com.aoclinic.app.domain.model.Bilingual("$n started", "تم بدء $n").forLocale(isArabic))
                 onDismiss()
             },
+            onAddOnly = { drafts ->
+                val c = com.aoclinic.app.domain.model.TreatmentController(treatmentRepo, member.clinicId,
+                    effectiveRole, member.uid, { java.util.UUID.randomUUID().toString() }, { System.currentTimeMillis() })
+                val n = com.aoclinic.app.domain.model.TreatmentBatch.addAll(drafts) { c.addToPlan(patient.id, it, false) }
+                onShowSnackbarMessage(com.aoclinic.app.domain.model.Bilingual("$n added", "تمت إضافة $n").forLocale(isArabic))
+                onDismiss()
+            },
             onContinueProcedure = { proc ->
                 onDismiss()
                 continueOrDecide(
