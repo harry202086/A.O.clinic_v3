@@ -61,7 +61,12 @@ jobs:
                     "package_name": "com.aoclinic.app"
                   }
                 },
-                "oauth_client": [],
+                "oauth_client": [
+                  {
+                    "client_id": "000000000000-ci0placeholder0web0client00000000.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
                 "api_key": [
                   {
                     "current_key": "AIzaSyCI_FAKE_API_KEY_FOR_CI_ONLY_000"
@@ -80,7 +85,12 @@ jobs:
                     "package_name": "com.aoclinic.app.dev"
                   }
                 },
-                "oauth_client": [],
+                "oauth_client": [
+                  {
+                    "client_id": "000000000000-ci0placeholder0web0client00000000.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
                 "api_key": [
                   {
                     "current_key": "AIzaSyCI_FAKE_API_KEY_FOR_CI_ONLY_001"
@@ -148,7 +158,12 @@ jobs:
                     "package_name": "com.aoclinic.app"
                   }
                 },
-                "oauth_client": [],
+                "oauth_client": [
+                  {
+                    "client_id": "000000000000-ci0placeholder0web0client00000000.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
                 "api_key": [
                   {
                     "current_key": "AIzaSyCI_FAKE_API_KEY_FOR_CI_ONLY_000"
@@ -167,7 +182,12 @@ jobs:
                     "package_name": "com.aoclinic.app.dev"
                   }
                 },
-                "oauth_client": [],
+                "oauth_client": [
+                  {
+                    "client_id": "000000000000-ci0placeholder0web0client00000000.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
                 "api_key": [
                   {
                     "current_key": "AIzaSyCI_FAKE_API_KEY_FOR_CI_ONLY_001"
