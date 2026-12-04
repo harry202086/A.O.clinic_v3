@@ -1,6 +1,8 @@
 package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.domain.model.NoteType
+import com.aoclinic.app.domain.model.TreatmentStatus
+import com.google.firebase.firestore.WriteBatch
 import com.aoclinic.app.domain.model.Treatment
 import com.aoclinic.app.domain.model.TreatmentMapper
 import com.aoclinic.app.domain.model.TreatmentNote
@@ -33,7 +35,44 @@ class TreatmentRepositoryImpl(
     private var currentClinicId: String? = null
     private var currentPatientId: String? = null
 
-    override fun observePatient(clinicId: String, patientId: String) { TODO("E3k") }
+    override fun observePatient(clinicId: String, patientId: String) {
+        if (currentClinicId == clinicId && currentPatientId == patientId && treatmentsListener != null) {
+            return
+        }
+        stopObserving()
+        currentClinicId = clinicId
+        currentPatientId = patientId
+
+        val patientRef = firestore
+            .collection("clinics_v3")
+            .document(clinicId)
+            .collection("patients")
+            .document(patientId)
+
+        treatmentsListener = patientRef.collection("treatments").addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                _syncEvents.tryEmit(TreatmentSyncEvent.Rejected(error.code.name))
+                return@addSnapshotListener
+            }
+            if (snapshot != null) {
+                _treatments.value = snapshot.documents
+                    .mapNotNull { doc -> doc.data?.let { TreatmentMapper.fromMap(doc.id, it) } }
+                    .sortedBy { it.createdAt }
+            }
+        }
+
+        notesListener = patientRef.collection("treatment_notes").addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                _syncEvents.tryEmit(TreatmentSyncEvent.Rejected(error.code.name))
+                return@addSnapshotListener
+            }
+            if (snapshot != null) {
+                _notes.value = snapshot.documents
+                    .mapNotNull { doc -> doc.data?.let { noteFromMap(doc.id, it) } }
+                    .sortedByDescending { it.createdAt }
+            }
+        }
+    }
 
     override fun stopObserving() {
         treatmentsListener?.remove()
@@ -59,6 +98,28 @@ class TreatmentRepositoryImpl(
             createdAt = (m["createdAt"] as? Number)?.toLong() ?: 0L,
             createdBy = m["createdBy"] as? String ?: return null
         )
+    }
+
+    private fun patientRef(clinicId: String, patientId: String) = firestore
+        .collection("clinics_v3")
+        .document(clinicId)
+        .collection("patients")
+        .document(patientId)
+
+    private fun labelMap(t: Treatment, status: TreatmentStatus, now: Long): Map<String, Any> = mapOf(
+        "id" to t.id,
+        "patientId" to t.patientId,
+        "familyId" to t.familyId,
+        "teeth" to t.teeth.map { it.toLong() },
+        "scope" to t.scope.name,
+        "status" to status.name,
+        "updatedAt" to now
+    )
+
+    private fun commit(batch: WriteBatch) {
+        batch.commit().addOnFailureListener { error ->
+            _syncEvents.tryEmit(TreatmentSyncEvent.Rejected(error.message))
+        }
     }
 
     override fun add(clinicId: String, treatment: Treatment) { TODO("E3l") }
