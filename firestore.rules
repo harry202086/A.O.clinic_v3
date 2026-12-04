@@ -622,7 +622,7 @@ service cloud.firestore {
     }
 
     function v3PatientShapeOk(d) {
-      return d.keys().hasOnly(['id','clinicId','fullName','nameSearch','gender','ageYears','ageMonths','ageAsOf','phone','phoneOwner','phone2','address','source','assignedDoctorId','familyId','familyRole','notes','fileCode','status','balance','walletBalance','lastVisitAt','nextAppointmentAt','activeCasesCount','createdBy','createdAt','updatedAt','legacyId','legacyMedical','schemaVersion'])
+      return d.keys().hasOnly(['id','clinicId','fullName','nameSearch','gender','ageYears','ageMonths','ageAsOf','phone','phoneOwner','phone2','address','source','assignedDoctorId','familyId','familyRole','notes','fileCode','status','balance','lastTxId','walletBalance','lastVisitAt','nextAppointmentAt','activeCasesCount','createdBy','createdAt','updatedAt','legacyId','legacyMedical','schemaVersion'])
         && d.fullName is string && d.fullName.size() >= 1 && d.fullName.size() <= 120
         && d.nameSearch is string
         && d.gender in ['MALE','FEMALE']
@@ -635,7 +635,7 @@ service cloud.firestore {
     }
 
     function v3LegacyPatientShapeOk(d) {
-      return d.keys().hasOnly(['id','clinicId','fullName','nameSearch','gender','ageYears','ageMonths','ageAsOf','phone','phoneOwner','phone2','address','source','assignedDoctorId','familyId','familyRole','notes','fileCode','status','balance','walletBalance','lastVisitAt','nextAppointmentAt','activeCasesCount','createdBy','createdAt','updatedAt','legacyId','legacyMedical','schemaVersion'])
+      return d.keys().hasOnly(['id','clinicId','fullName','nameSearch','gender','ageYears','ageMonths','ageAsOf','phone','phoneOwner','phone2','address','source','assignedDoctorId','familyId','familyRole','notes','fileCode','status','balance','lastTxId','walletBalance','lastVisitAt','nextAppointmentAt','activeCasesCount','createdBy','createdAt','updatedAt','legacyId','legacyMedical','schemaVersion'])
         && d.get('legacyId', null) is string
         && d.fullName is string && d.fullName.size() >= 1 && d.fullName.size() <= 120
         && d.nameSearch is string
@@ -677,7 +677,16 @@ service cloud.firestore {
         ||
         (isV3Active(clinicId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','updatedAt'])
-        && request.resource.data.balance <= resource.data.balance);
+        && request.resource.data.balance <= resource.data.balance)
+        ||
+        (isV3Active(clinicId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','lastTxId','updatedAt'])
+        && request.resource.data.lastTxId is string && request.resource.data.balance is int
+        && request.resource.data.lastTxId != resource.data.get('lastTxId', null)
+        && !exists(v3TxPath(clinicId, request.resource.data.lastTxId))
+        && existsAfter(v3TxPath(clinicId, request.resource.data.lastTxId))
+        && getAfter(v3TxPath(clinicId, request.resource.data.lastTxId)).data.get('patientId', null) == patientId
+        && request.resource.data.balance - resource.data.get('balance', 0) == getAfter(v3TxPath(clinicId, request.resource.data.lastTxId)).data.balanceEffect);
       allow delete: if false;
     }
 
