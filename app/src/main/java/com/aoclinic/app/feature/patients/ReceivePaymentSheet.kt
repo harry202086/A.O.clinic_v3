@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,9 +40,11 @@ fun ReceivePaymentSheet(
     sheetState: SheetState,
     isArabic: Boolean,
     onDismissRequest: () -> Unit,
-    onSavePayment: (amount: Double, method: PaymentMethod, note: String?) -> Unit,
+    onSavePayment: (nonce: String, amount: Long, method: PaymentMethod, note: String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val nonce = rememberSaveable { java.util.UUID.randomUUID().toString() }
+    var submitted by rememberSaveable { mutableStateOf(false) }
     var amountStr by remember { mutableStateOf("") }
     var selectedMethod by remember { mutableStateOf(PaymentMethod.CASH) }
     var noteStr by remember { mutableStateOf("") }
@@ -124,11 +127,13 @@ fun ReceivePaymentSheet(
             AoButton(
                 text = stringResource(R.string.payment_save),
                 onClick = {
-                    if (PaymentInputValidator.validate(amountStr, selectedMethod)) {
-                        val amount = amountStr.trim().toDouble()
-                        onSavePayment(amount, selectedMethod, noteStr.takeIf { it.isNotBlank() })
-                    } else {
-                        showError = true
+                    if (!submitted) {
+                        if (PaymentInputValidator.validate(amountStr, selectedMethod)) {
+                            submitted = true
+                            onSavePayment(nonce, PaymentInputValidator.parseAmount(amountStr)!!, selectedMethod, noteStr.takeIf { it.isNotBlank() })
+                        } else {
+                            showError = true
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

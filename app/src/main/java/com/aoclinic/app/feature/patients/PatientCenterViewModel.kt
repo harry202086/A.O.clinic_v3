@@ -98,18 +98,6 @@ class PatientCenterViewModel(
         ledgerRepository.stopObserving()
     }
 
-    fun addPayment(
-        clinicId: String,
-        patientId: String,
-        amount: Double,
-        method: PaymentMethod,
-        note: String?,
-        byUid: String,
-        role: ClinicRole
-    ) {
-        ledgerRepository.addPayment(clinicId, patientId, amount, method, note, byUid, role)
-    }
-
     fun recalculateBalance(clinicId: String, patientId: String, byUid: String, role: ClinicRole) {
         ledgerRepository.recalculateBalance(clinicId, patientId, byUid, role)
     }

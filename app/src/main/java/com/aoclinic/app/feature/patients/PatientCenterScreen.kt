@@ -46,6 +46,9 @@ import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.Session
 import com.aoclinic.app.domain.model.Visit
+import com.aoclinic.app.domain.model.toLedgerEntry
+import com.aoclinic.app.domain.repository.PostOutcome
+import com.aoclinic.app.domain.repository.TxSyncEvent
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import java.util.Locale
@@ -105,6 +108,13 @@ fun PatientCenterScreen(
             }
         }
     }
+    LaunchedEffect(Unit) {
+        viewModel.txSyncEvents.collect { event ->
+            if (event is TxSyncEvent.Rejected) {
+                onShowSnackbarMessage(context.getString(R.string.payment_not_saved))
+            }
+        }
+    }
 
     LaunchedEffect(patientId) {
         viewModel.initPatientId(patientId)
@@ -112,12 +122,24 @@ fun PatientCenterScreen(
 
     val patient = state.patient
     val ledgerEntries by viewModel.ledgerEntries.collectAsState()
+    val txEntries by viewModel.txEntries.collectAsState()
+    val mergedEntries = remember(ledgerEntries, txEntries) {
+        (ledgerEntries + txEntries.mapNotNull { it.toLedgerEntry() }).sortedByDescending { it.createdAt }
+    }
     LaunchedEffect(patient?.id, member.clinicId, effectiveRole) {
-        if (patient != null) viewModel.observeLedger(member.clinicId, effectiveRole, patient.id)
-        else viewModel.stopLedgerObservation()
+        if (patient != null) {
+            viewModel.observeLedger(member.clinicId, effectiveRole, patient.id)
+            viewModel.observeTransactions(member.clinicId, effectiveRole, patient.id)
+        } else {
+            viewModel.stopLedgerObservation()
+            viewModel.stopTransactionObservation()
+        }
     }
     DisposableEffect(viewModel) {
-        onDispose { viewModel.stopLedgerObservation() }
+        onDispose {
+            viewModel.stopLedgerObservation()
+            viewModel.stopTransactionObservation()
+        }
     }
 
     Box(
@@ -420,7 +442,7 @@ fun PatientCenterScreen(
                             }
                             3 -> {
                                 FinanceTab(
-                                    ledgerEntries = ledgerEntries,
+                                    ledgerEntries = mergedEntries,
                                     storedBalance = currentPatient.balance,
                                     effectiveRole = effectiveRole,
                                     isArabic = isArabic,
@@ -457,16 +479,20 @@ fun PatientCenterScreen(
                     sheetState = sheetState,
                     isArabic = isArabic,
                     onDismissRequest = { showPaymentSheet = false },
-                    onSavePayment = { amount, method, note ->
-                        viewModel.addPayment(
+                    onSavePayment = { nonce, amount, method, note ->
+                        val out = viewModel.postPayment(
                             clinicId = member.clinicId,
                             patientId = currentPatient.id,
+                            nonce = nonce,
                             amount = amount,
                             method = method,
                             note = note,
                             byUid = member.uid,
                             role = effectiveRole
                         )
+                        if (out is PostOutcome.Duplicate) {
+                            onShowSnackbarMessage(context.getString(R.string.payment_already_recorded))
+                        }
                         showPaymentSheet = false
                     }
                 )
