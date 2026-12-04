@@ -233,6 +233,9 @@ fun PatientCenterScreen(
                     val procedures by executionViewModel.procedures.collectAsState()
                     val sessions by executionViewModel.sessions.collectAsState()
                     val patientsCache by viewModel.patientsCache.collectAsState()
+val treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
+val allNotes by treatmentRepo.notes.collectAsState()
+val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
                     val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
                     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
 
@@ -281,7 +284,7 @@ fun PatientCenterScreen(
                                         notation = notation
                                     )
                                     TodayTab(
-                                        complaint = todayState.todayVisit?.chiefComplaint,
+                                        complaint = todayComplaint,
                                         storedBalance = currentPatient.balance,
                                         effectiveRole = effectiveRole,
                                         isArabic = isArabic,
@@ -298,8 +301,8 @@ fun PatientCenterScreen(
                                         startAtPlan = planStart,
                                         onDismiss = { showChairFlow = false },
                                         onShowSnackbarMessage = onShowSnackbarMessage,
-                                        currentComplaint = todayState.todayVisit?.chiefComplaint,
-                                        onSaveComplaint = { text -> executionViewModel.saveComplaint(member.clinicId, currentPatient.id, text, member.uid, effectiveRole) },
+                                        currentComplaint = todayComplaint,
+                                        onSaveComplaint = { text -> com.aoclinic.app.domain.model.ComplaintNotes.create(currentPatient.id, text, member.uid, effectiveRole, java.util.UUID.randomUUID().toString(), System.currentTimeMillis())?.let { treatmentRepo.addNote(member.clinicId, it) } },
                                         lastComplaintChips = lastComplaintChips,
                                         onComplaintChipsUsed = { lastComplaintChips = it }
                                     )

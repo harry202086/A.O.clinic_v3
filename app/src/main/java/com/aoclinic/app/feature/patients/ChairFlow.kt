@@ -57,7 +57,7 @@ internal fun ChairFlow(
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
     treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
 ) {
-    var stage by remember(show) { mutableStateOf(if (startAtPlan) 1 else -1) }
+    var stage by remember(show) { mutableStateOf(if (startAtPlan) 1 else if (effectiveRole == ClinicRole.OWNER) -1 else 0) }
 
     var suggestedFamilyId by remember(show) { mutableStateOf<String?>(null) }
     var suggestedSelections by remember(show) { mutableStateOf<Map<String, String>>(emptyMap()) }
