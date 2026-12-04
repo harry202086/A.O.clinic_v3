@@ -46,6 +46,21 @@ class TreatmentRepositoryImpl(
         _notes.value = emptyList()
     }
 
+    private fun noteFromMap(docId: String, m: Map<String, Any?>): TreatmentNote? {
+        val type = (m["type"] as? String)?.let {
+            try { NoteType.valueOf(it) } catch (_: Exception) { null }
+        } ?: return null
+        return TreatmentNote(
+            id = (m["id"] as? String) ?: docId,
+            patientId = m["patientId"] as? String ?: return null,
+            treatmentId = m["treatmentId"] as? String,
+            type = type,
+            text = m["text"] as? String ?: return null,
+            createdAt = (m["createdAt"] as? Number)?.toLong() ?: 0L,
+            createdBy = m["createdBy"] as? String ?: return null
+        )
+    }
+
     override fun add(clinicId: String, treatment: Treatment) { TODO("E3l") }
 
     override fun start(clinicId: String, treatment: Treatment, byUid: String) { TODO("E3m") }
