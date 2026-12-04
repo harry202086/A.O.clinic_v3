@@ -681,7 +681,7 @@ service cloud.firestore {
         ||
         (isV3Active(clinicId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','lastTxId','updatedAt'])
-        && request.resource.data.lastTxId is string && request.resource.data.balance is int
+        && request.resource.data.lastTxId is string && request.resource.data.balance is number
         && request.resource.data.lastTxId != resource.data.get('lastTxId', null)
         && !exists(v3TxPath(clinicId, request.resource.data.lastTxId))
         && existsAfter(v3TxPath(clinicId, request.resource.data.lastTxId))
