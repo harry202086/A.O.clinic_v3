@@ -1111,6 +1111,25 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    function v3CanalShapeOk(d, p, t) {
+      return d.keys().hasOnly(['treatmentId','patientId','roots','updatedAt','updatedBy','schemaVersion'])
+        && d.keys().hasAll(['treatmentId','patientId','roots'])
+        && d.treatmentId == t
+        && d.patientId == p
+        && d.roots is list
+        && d.roots.size() <= 8
+        && (!('updatedBy' in d) || d.updatedBy == request.auth.uid);
+    }
+
+    match /clinics_v3/{clinicId}/patients/{patientId}/treatment_canals/{treatmentId} {
+      allow read: if isV3Clinician(clinicId);
+      allow create, update: if isV3Clinician(clinicId)
+        && v3CanalShapeOk(request.resource.data, patientId, treatmentId)
+        && existsAfter(v3TreatPath(clinicId, patientId, treatmentId))
+        && getAfter(v3TreatPath(clinicId, patientId, treatmentId)).data.status in ['PLANNED','IN_PROGRESS'];
+      allow delete: if false;
+    }
+
     function v3LabelOk(c, p, t) {
       let d = request.resource.data;
       let tr = getAfter(v3TreatPath(c, p, t)).data;
