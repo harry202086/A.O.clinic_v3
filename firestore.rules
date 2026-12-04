@@ -1001,6 +1001,49 @@ service cloud.firestore {
         && (d.get('discountReason', null) == null || (d.discountReason is string && d.discountReason.size() <= 300));
     }
 
+    function v3TreatPath(c, p, t) {
+      return /databases/$(database)/documents/clinics_v3/$(c)/patients/$(p)/treatments/$(t);
+    }
+
+    function v3TN() {
+      return request.resource.data;
+    }
+
+    function v3TO() {
+      return resource.data;
+    }
+
+    function v3TreatOnly(keys) {
+      return v3TN().diff(v3TO()).affectedKeys().hasOnly(keys);
+    }
+
+    function v3TreatmentShapeOk(d) {
+      return d.keys().hasOnly(['id','patientId','familyId','selections','scope','teeth','arch','quadrant','unitsCount','status','listAmount','finalAmount','overrideReason','overriddenBy','overriddenAt','lastAdjTxId','findingId','doctorId','createdAt','createdBy','startedAt','startedBy','doneAt','doneBy','cancelledAt','cancelledBy','cancelReason','updatedAt','schemaVersion'])
+        && d.keys().hasAll(['id','patientId','familyId','scope','status','listAmount','finalAmount','doctorId','createdAt','createdBy'])
+        && d.id is string && d.patientId is string && d.familyId is string
+        && d.get('selections', {}) is map
+        && d.get('teeth', []) is list && d.get('teeth', []).size() <= 32
+        && d.scope in ['TOOTH','ARCH','QUADRANT','FULL_MOUTH']
+        && d.status in ['PLANNED','IN_PROGRESS','DONE','CANCELLED']
+        && d.listAmount is int && d.listAmount >= 1 && d.listAmount <= 10000000
+        && d.finalAmount is int && d.finalAmount >= 1 && d.finalAmount <= 10000000
+        && d.createdAt is int
+        && (d.finalAmount == d.listAmount
+            || (d.get('overrideReason', null) is string && d.overrideReason.size() >= 1
+                && d.overrideReason.size() <= 300 && d.get('overriddenBy', null) is string))
+        && (d.get('cancelReason', null) == null || (d.cancelReason is string && d.cancelReason.size() <= 300));
+    }
+
+    function v3TreatmentStartTx(c, p, t, d) {
+      let tx = v3TxPath(c, 'chg_' + t);
+      return d.get('startedBy', null) == request.auth.uid && d.get('startedAt', null) is int
+        && existsAfter(tx)
+        && getAfter(tx).data.kind == 'CHARGE'
+        && getAfter(tx).data.get('patientId', null) == p
+        && getAfter(tx).data.amount == d.finalAmount
+        && getAfter(tx).data.get('listAmount', null) == d.listAmount;
+    }
+
     match /clinics_v3/{clinicId}/patients/{patientId}/ledger/{entryId} {
       allow read: if isV3Active(clinicId) && v3MemberRoleOf(clinicId) in ['OWNER','ASSISTANT'];
       allow create: if isV3Active(clinicId)
