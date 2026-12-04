@@ -12,7 +12,7 @@ object TreatmentRules {
 
     fun checkOverride(listAmount: Long?, newFinal: Long, reason: String?): OverrideCheck = when {
         reason.isNullOrBlank() -> OverrideCheck.REASON_REQUIRED
-        newFinal < 0 -> OverrideCheck.NEGATIVE
+        newFinal < 1 -> OverrideCheck.TOO_LOW
         newFinal > overrideCap(listAmount) -> OverrideCheck.TOO_HIGH
         else -> OverrideCheck.OK
     }

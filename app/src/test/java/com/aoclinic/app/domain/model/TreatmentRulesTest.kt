@@ -47,8 +47,8 @@ class TreatmentRulesTest {
 
     @Test
     fun overrideLimits() {
-        assertEquals(OverrideCheck.NEGATIVE, TreatmentRules.checkOverride(500, -1, "x"))
-        assertEquals(OverrideCheck.OK, TreatmentRules.checkOverride(500, 0, "free"))
+        assertEquals(OverrideCheck.TOO_LOW, TreatmentRules.checkOverride(500, -1, "x"))
+        assertEquals(OverrideCheck.TOO_LOW, TreatmentRules.checkOverride(500, 0, "free"))
         assertEquals(OverrideCheck.OK, TreatmentRules.checkOverride(500, 5000, "x"))
         assertEquals(OverrideCheck.TOO_HIGH, TreatmentRules.checkOverride(500, 5001, "x"))
         assertEquals(OverrideCheck.OK, TreatmentRules.checkOverride(null, 1_000_000, "x"))

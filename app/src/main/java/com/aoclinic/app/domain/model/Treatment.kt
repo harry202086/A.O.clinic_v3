@@ -4,7 +4,7 @@ enum class TreatmentStatus { PLANNED, IN_PROGRESS, DONE, CANCELLED }
 
 enum class NoteType { COMPLAINT, NOTE }
 
-enum class OverrideCheck { OK, REASON_REQUIRED, NEGATIVE, TOO_HIGH }
+enum class OverrideCheck { OK, REASON_REQUIRED, TOO_LOW, TOO_HIGH }
 
 data class Treatment(
     val id: String,
