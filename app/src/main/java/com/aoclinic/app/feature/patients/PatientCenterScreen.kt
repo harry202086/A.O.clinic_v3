@@ -463,6 +463,8 @@ fun PatientCenterScreen(
                                     viewModel = viewModel,
                                     onNavigateToPatient = onNavigateToPatient,
                                     onSelectVisit = { selectedVisit = it },
+                                    ledgerEntries = mergedEntries,
+                                    notation = notation,
                                     onShowSnackbarMessage = onShowSnackbarMessage,
                                     onShowComingSoon = onShowComingSoon
                                 )

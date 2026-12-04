@@ -76,6 +76,8 @@ fun FileTab(
     onSelectVisit: (Visit) -> Unit,
     onShowSnackbarMessage: (String) -> Unit,
     onShowComingSoon: () -> Unit,
+    ledgerEntries: List<LedgerEntry> = emptyList(),
+    notation: com.aoclinic.app.domain.model.ToothNotation = com.aoclinic.app.domain.model.ToothNotation.PALMER,
     modifier: Modifier = Modifier
 ) {
     var openedSection by remember { mutableStateOf<Int?>(null) }
@@ -184,7 +186,8 @@ fun FileTab(
                     )
                 }
                 2 -> {
-                    if (historyVisits.isEmpty()) {
+                    AttendanceSection(member.clinicId, patient.id, ledgerEntries, Locale.getDefault().language == "ar", effectiveRole == ClinicRole.OWNER, notation = notation)
+                    if (false) if (historyVisits.isEmpty()) {
                         Text(
                             text = stringResource(R.string.history_empty),
                             fontSize = 13.sp,

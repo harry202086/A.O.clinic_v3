@@ -19,12 +19,13 @@ class AttendanceListTest {
 
     @Test
     fun showsDayAndHidesAmountsWhenNotAllowed() {
-        val t = Treatment("t", "p", "veneer", scope = FindingScope.TOOTH, status = TreatmentStatus.DONE, doctorId = "u", createdBy = "u")
+        val t = Treatment("t", "p", "veneer", scope = FindingScope.TOOTH, teeth = listOf(36), status = TreatmentStatus.DONE, doctorId = "u", createdBy = "u")
         val days = listOf(AttendanceDay(LocalDate.of(2026, 1, 10), listOf(t), 500.0))
         var amounts by mutableStateOf(true)
         rule.setContent { AttendanceList(days, false, amounts) }
         rule.onNodeWithText("Saturday 10 Jan 2026").assertExists()
         rule.onNodeWithText("Veneer", substring = true).assertExists()
+        rule.onNodeWithText(": 6", substring = true).assertExists()
         rule.onNodeWithText("Paid: 500 EGP").assertExists()
         amounts = false
         rule.waitForIdle()
