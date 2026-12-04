@@ -1,0 +1,19 @@
+{
+  "indexes": [
+    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "dayKey", "order": "ASCENDING" },
+      { "fieldPath": "createdAtMs", "order": "DESCENDING" } ] },
+    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "patientId", "order": "ASCENDING" },
+      { "fieldPath": "createdAtMs", "order": "DESCENDING" } ] },
+    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "kind", "order": "ASCENDING" },
+      { "fieldPath": "dayKey", "order": "ASCENDING" },
+      { "fieldPath": "createdAtMs", "order": "DESCENDING" } ] },
+    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "patientId", "order": "ASCENDING" },
+      { "fieldPath": "kind", "order": "ASCENDING" },
+      { "fieldPath": "createdAtMs", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}
