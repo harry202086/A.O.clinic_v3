@@ -49,22 +49,16 @@ internal fun ChairFlow(
     startAtPlan: Boolean = false,
     onDismiss: () -> Unit,
     onShowSnackbarMessage: (String) -> Unit,
-    onShowStaleDialog: (Session, Procedure) -> Unit,
-    onShowAlreadyOpenDialog: (String?) -> Unit,
-    onStartedProcedure: (String?) -> Unit,
-    onOpenProcedure: (Procedure) -> Unit,
     currentComplaint: String?,
     onSaveComplaint: (String?) -> Unit,
     lastComplaintChips: Set<String>,
     onComplaintChipsUsed: (Set<String>) -> Unit,
-    executionViewModel: ExecutionViewModel = koinViewModel(),
     priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
     treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
 ) {
     var stage by remember(show) { mutableStateOf(if (startAtPlan) 1 else -1) }
-    var pendingChartStarts by remember { mutableStateOf<List<com.aoclinic.app.domain.model.PlanItemDraft>>(emptyList()) }
-    var isStarting by remember { mutableStateOf(false) }
+
     var suggestedFamilyId by remember(show) { mutableStateOf<String?>(null) }
     var suggestedSelections by remember(show) { mutableStateOf<Map<String, String>>(emptyMap()) }
     var complaintChips by remember(show) { mutableStateOf(lastComplaintChips) }
@@ -94,7 +88,7 @@ internal fun ChairFlow(
         com.aoclinic.app.domain.model.SelectableTeeth.compute(currentAge, overrides, visuals, showPermanent, showPrimary)
     }
 
-    val chartProcedures by executionViewModel.procedures.collectAsState()
+
 
     if (stage == -1) {
         ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
@@ -156,7 +150,7 @@ internal fun ChairFlow(
             selectableTeeth = selectableTeeth,
             existingPlanItems = planItems,
             findings = rawFindings,
-            procedures = chartProcedures,
+            procedures = emptyList(),
             patientAgeYears = currentAge,
             notation = notation,
             isArabic = isArabic,
@@ -180,70 +174,9 @@ internal fun ChairFlow(
                 onShowSnackbarMessage(com.aoclinic.app.domain.model.Bilingual("$n added", "تمت إضافة $n").forLocale(isArabic))
                 onDismiss()
             },
-            onContinueProcedure = { proc ->
-                onDismiss()
-                continueOrDecide(
-                    procedure = proc,
-                    executionViewModel = executionViewModel,
-                    member = member,
-                    patient = patient,
-                    effectiveRole = effectiveRole,
-                    context = context,
-                    onOpenProcedure = onOpenProcedure,
-                    onShowStaleDialog = onShowStaleDialog,
-                    onShowSnackbar = onShowSnackbarMessage
-                )
-            }
+            onContinueProcedure = {},
         )
     }
 
-    if (stage == 2 && pendingChartStarts.isNotEmpty()) {
-        val totalPrice = pendingChartStarts.sumOf { it.priceAmount ?: it.manualPrice ?: 0.0 }
-        val label = pendingChartStarts.joinToString("; ") { draft ->
-            val family = com.aoclinic.app.domain.model.PriceCatalog.familyById(draft.familyId)
-            val famName = family?.name?.forLocale(isArabic) ?: draft.familyId
-            "$famName · ${draft.teeth.joinToString(", ")}"
-        }
-        ProcedureStartSheet(
-            sheetState = rememberModalBottomSheetState(),
-            procedureLabel = label,
-            listPrice = totalPrice,
-            effectiveRole = effectiveRole,
-            isArabic = isArabic,
-            onDismissRequest = { pendingChartStarts = emptyList(); onDismiss() },
-            onConfirm = { discount, reason ->
-                if (!isStarting) {
-                    isStarting = true
-                    val activePlanId = chartViewModel.plans.value.firstOrNull { it.status == com.aoclinic.app.domain.model.PlanStatus.ACTIVE }?.id
-                    val requestedCount = pendingChartStarts.size
-                    val outcome = executionViewModel.startAdHoc(
-                        clinicId = member.clinicId,
-                        patientId = patient.id,
-                        drafts = pendingChartStarts,
-                        activePlanId = activePlanId,
-                        doctorUid = member.uid,
-                        role = effectiveRole,
-                        notation = notation,
-                        isArabic = isArabic,
-                        discountAmount = discount,
-                        discountReason = reason
-                    )
-                    isStarting = false
-                    pendingChartStarts = emptyList()
-                    onDismiss()
-                    handleStartOutcome(
-                        outcome = outcome,
-                        context = context,
-                        onShowSnackbar = onShowSnackbarMessage,
-                        onStarted = { ids ->
-                            onStartedProcedure(ids.firstOrNull())
-                            val skipped = requestedCount - ids.size
-                            if (skipped > 0) onShowSnackbarMessage(context.getString(R.string.skipped_count, skipped))
-                        },
-                        onAlreadyOpen = onShowAlreadyOpenDialog
-                    )
-                }
-            }
-        )
-    }
+
 }

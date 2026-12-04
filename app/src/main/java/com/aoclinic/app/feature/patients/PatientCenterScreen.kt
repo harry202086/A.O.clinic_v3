@@ -298,20 +298,6 @@ fun PatientCenterScreen(
                                         startAtPlan = planStart,
                                         onDismiss = { showChairFlow = false },
                                         onShowSnackbarMessage = onShowSnackbarMessage,
-                                        onShowStaleDialog = { stale, p ->
-                                            pendingStaleSession = stale
-                                            pendingStaleProcedure = p
-                                        },
-                                        onShowAlreadyOpenDialog = { existingId ->
-                                            pendingAlreadyOpenProcId = existingId
-                                            showAlreadyOpenDialog = true
-                                        },
-                                        onStartedProcedure = { procId ->
-                                            pendingProcedureId = procId
-                                        },
-                                        onOpenProcedure = { proc ->
-                                            selectedProcedure = proc
-                                        },
                                         currentComplaint = todayState.todayVisit?.chiefComplaint,
                                         onSaveComplaint = { text -> executionViewModel.saveComplaint(member.clinicId, currentPatient.id, text, member.uid, effectiveRole) },
                                         lastComplaintChips = lastComplaintChips,
