@@ -14,13 +14,16 @@ import com.aoclinic.app.domain.model.Bilingual
 import com.aoclinic.app.domain.model.TreatmentRow
 import com.aoclinic.app.domain.model.TreatmentScreenState
 
+enum class TreatmentView { ALL, TODAY, PLAN }
+
 @Composable
 fun TreatmentsSection(
     state: TreatmentScreenState,
     isArabic: Boolean,
     onStart: (String) -> Unit, onFinish: (String) -> Unit,
     onCancel: (String) -> Unit, onPrice: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    view: TreatmentView = TreatmentView.ALL
 ) {
     @Composable
     fun group(en: String, ar: String, rows: List<TreatmentRow>, total: Long?) {
@@ -34,9 +37,9 @@ fun TreatmentsSection(
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        group("In progress", "جاري", state.inProgress, null)
-        group("Planned", "مخطط", state.planned, state.plannedTotal)
-        group("Done", "تم", state.done, state.doneTotal)
-        group("Cancelled", "ملغي", state.cancelled, null)
+        if (view != TreatmentView.PLAN) group("In progress", "جاري", state.inProgress, null)
+        if (view != TreatmentView.TODAY) group("Planned", "مخطط", state.planned, state.plannedTotal)
+        if (view != TreatmentView.TODAY) group("Done", "تم", state.done, state.doneTotal)
+        if (view != TreatmentView.TODAY) group("Cancelled", "ملغي", state.cancelled, null)
     }
 }

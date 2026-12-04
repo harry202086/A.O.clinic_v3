@@ -27,7 +27,8 @@ fun TreatmentsPanel(
     onRejected: (String) -> Unit,
     modifier: Modifier = Modifier,
     repo: TreatmentRepository = koinInject(),
-    showEmpty: Boolean = false
+    showEmpty: Boolean = false,
+    view: TreatmentView = TreatmentView.ALL
 ) {
     val model = remember(repo, clinicId, role, uid) {
         val c = TreatmentController(repo, clinicId, role, uid, { UUID.randomUUID().toString() }, { System.currentTimeMillis() })
@@ -52,7 +53,7 @@ fun TreatmentsPanel(
     }
     TreatmentsSection(
         model.state(), isArabic, { model.start(it) }, { model.finish(it) },
-        { cancelId = it }, { priceId = it }, modifier
+        { cancelId = it }, { priceId = it }, modifier, view
     )
     cancelId?.let { id ->
         CancelTreatmentDialog(isArabic, { cancelId = null }) { model.cancel(id, it); cancelId = null }
