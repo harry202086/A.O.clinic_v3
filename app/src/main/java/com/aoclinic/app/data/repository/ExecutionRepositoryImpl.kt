@@ -4,6 +4,7 @@ import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.FindingScope
 import com.aoclinic.app.domain.model.LedgerType
 import com.aoclinic.app.domain.model.TransactionMapper
+import com.aoclinic.app.domain.model.TxKind
 import com.aoclinic.app.domain.model.TransactionMath
 import com.aoclinic.app.domain.model.NextStep
 import com.aoclinic.app.domain.model.PlanItem
@@ -1135,6 +1136,38 @@ class ExecutionRepositoryImpl(
     }
 
     override fun cancelProcedure(
+        clinicId: String, patientId: String, procedure: Procedure, reason: String,
+        byUid: String, role: ClinicRole, notation: ToothNotation, isArabic: Boolean
+    ) {
+        if (role != ClinicRole.OWNER) return
+        val clinicRef = firestore.collection("clinics_v3").document(clinicId)
+        val patientRef = clinicRef.collection("patients").document(patientId)
+        clinicRef.collection("transactions").document(TransactionMath.chargeId(procedure.id)).get()
+            .addOnSuccessListener { chargeDoc ->
+                val original = if (chargeDoc.exists()) TransactionMapper.fromMap(chargeDoc.id, chargeDoc.data ?: emptyMap()) else null
+                if (original == null || original.kind != TxKind.CHARGE) {
+                    cancelProcedureLegacy(clinicId, patientId, procedure, reason, byUid, role, notation, isArabic)
+                    return@addOnSuccessListener
+                }
+                val now = System.currentTimeMillis()
+                val rev = TransactionMath.reversal(original, reason.trim().ifBlank { "cancelled" }.take(300), byUid, now)
+                val r500 = reason.trim().take(500)
+                val batch = firestore.batch()
+                batch.update(patientRef.collection("procedures").document(procedure.id), mapOf(
+                    "status" to ProcedureStatus.CANCELLED.name, "cancelledAt" to now, "cancelledBy" to byUid,
+                    "cancelReason" to r500, "updatedAt" to now, "updatedBy" to byUid))
+                batch.update(patientRef.collection("plan_items").document(procedure.planItemId), mapOf(
+                    "status" to PlanItemStatus.ACCEPTED.name, "statusReason" to r500, "statusAt" to now,
+                    "statusBy" to byUid, "updatedAt" to now, "updatedBy" to byUid))
+                batch.set(clinicRef.collection("transactions").document(rev.id), TransactionMapper.toMap(rev))
+                batch.update(patientRef, mapOf(
+                    "balance" to FieldValue.increment(rev.balanceEffect), "lastTxId" to rev.id, "updatedAt" to now))
+                batch.commit().addOnFailureListener { _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(it.message)) }
+            }
+            .addOnFailureListener { _syncEvents.tryEmit(ExecutionSyncEvent.Rejected(it.message)) }
+    }
+
+    private fun cancelProcedureLegacy(
         clinicId: String,
         patientId: String,
         procedure: Procedure,
