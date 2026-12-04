@@ -55,11 +55,12 @@ fun ProcedureStartSheet(
     var discountValueStr by remember { mutableStateOf("") }
     var discountReason by remember { mutableStateOf("") }
 
-    val rawDiscountInput = discountValueStr.toDoubleOrNull() ?: 0.0
+    val inputIsWhole = discountValueStr.isBlank() || discountValueStr.trim().matches(Regex("[0-9]{1,8}"))
+    val rawDiscountInput = if (inputIsWhole) (discountValueStr.trim().toDoubleOrNull() ?: 0.0) else 0.0
     val maxAllowedDiscount = DiscountRules.maxDiscount(effectiveRole, listPrice)
 
     val calculatedDiscount = if (discountTypePercent) {
-        (rawDiscountInput.coerceIn(0.0, 100.0) / 100.0) * listPrice
+        Math.floor((rawDiscountInput.coerceIn(0.0, 100.0) / 100.0) * listPrice + 0.5)
     } else {
         rawDiscountInput.coerceIn(0.0, listPrice)
     }
@@ -68,9 +69,9 @@ fun ProcedureStartSheet(
     val netAmount = (listPrice - finalDiscount).coerceAtLeast(0.0)
 
     val isDiscountValid = if (discountTypePercent) {
-        rawDiscountInput in 0.0..100.0 && calculatedDiscount <= maxAllowedDiscount + 0.001
+        rawDiscountInput in 0.0..100.0 && calculatedDiscount <= maxAllowedDiscount + 0.001 && inputIsWhole
     } else {
-        rawDiscountInput in 0.0..listPrice && calculatedDiscount <= maxAllowedDiscount + 0.001
+        rawDiscountInput in 0.0..listPrice && calculatedDiscount <= maxAllowedDiscount + 0.001 && inputIsWhole
     }
 
     val isReasonRequired = finalDiscount > 0.0

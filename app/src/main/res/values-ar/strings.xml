@@ -784,4 +784,5 @@
     <string name="start_invalid_item">لا يمكن بدء هذا البند.</string>
     <string name="payment_already_recorded">الدفعة دي متسجلة قبل كده.</string>
     <string name="payment_not_saved">في مشكلة في مزامنة الدفعات. لو ضغطت مرتين ممكن تكون اتسجلت، راجع القائمة.</string>
+    <string name="price_not_whole">الأسعار والخصومات لازم تكون بالجنيه الصحيح من غير كسور.</string>
 </resources>

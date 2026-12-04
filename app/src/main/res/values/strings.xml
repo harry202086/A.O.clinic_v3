@@ -784,4 +784,5 @@
     <string name="start_invalid_item">This item cannot be started.</string>
     <string name="payment_already_recorded">This payment is already recorded.</string>
     <string name="payment_not_saved">Could not sync payments. If you tapped twice it may already be recorded, check the list.</string>
+    <string name="price_not_whole">Prices and discounts must be whole pounds.</string>
 </resources>

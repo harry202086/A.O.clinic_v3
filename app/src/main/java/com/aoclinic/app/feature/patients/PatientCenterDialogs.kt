@@ -132,8 +132,11 @@ fun handleStartOutcome(
         is StartOutcome.Unauthorized -> {}
         is StartOutcome.Failed -> {
             onShowSnackbar(
-                if (outcome.reason == "discount_limit") context.getString(R.string.discount_doctor_limit, 10)
-                else context.getString(R.string.sync_issue_generic)
+                when (outcome.reason) {
+                    "discount_limit" -> context.getString(R.string.discount_doctor_limit, 10)
+                    "price_not_whole" -> context.getString(R.string.price_not_whole)
+                    else -> context.getString(R.string.sync_issue_generic)
+                }
             )
         }
     }
