@@ -60,6 +60,32 @@ object TreatmentMoney {
         )
     }
 
+    fun reversal(
+        patientId: String,
+        treatmentId: String,
+        finalAmount: Long,
+        reason: String,
+        byUid: String,
+        nowMs: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.of("Africa/Cairo")
+    ): MoneyTx {
+        checkAmount(finalAmount, "final")
+        return MoneyTx(
+            id = "rev_chg_$treatmentId",
+            kind = TxKind.REVERSAL,
+            amount = finalAmount,
+            balanceEffect = -finalAmount,
+            cashEffect = 0L,
+            patientId = patientId,
+            reason = checkReason(reason, "Reversal"),
+            reverses = "chg_$treatmentId",
+            dayKey = TransactionMath.dayKey(nowMs, zone),
+            createdAtMs = nowMs,
+            createdBy = byUid,
+            treatmentId = treatmentId
+        )
+    }
+
     private fun checkAmount(value: Long, label: String) {
         if (value < 1L || value > 10_000_000L) {
             throw IllegalArgumentException("Invalid $label amount: $value")
