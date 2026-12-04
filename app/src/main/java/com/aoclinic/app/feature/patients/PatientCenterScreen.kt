@@ -329,6 +329,10 @@ fun PatientCenterScreen(
                                         chartViewModel = chartViewModel,
                                         onDiagnose = { showChairFlow = true }
                                     )
+                                    TreatmentsPanel(
+                                        member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
+                                        onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) }
+                                    )
                                     TodayTab(
                                     todayVisit = todayState.todayVisit,
                                     unfinishedSessions = todayState.unfinishedSessions,
