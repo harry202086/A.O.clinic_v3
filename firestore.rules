@@ -1165,7 +1165,7 @@ service cloud.firestore {
     }
 
     function v3TxBase(d) {
-      return d.keys().hasOnly(['id','kind','amount','balanceEffect','cashEffect','patientId','method','procedureId','planItemId','visitId','listAmount','discountAmount','discountReason','category','note','reason','reverses','dayKey','createdAtMs','createdBy','schemaVersion'])
+      return d.keys().hasOnly(['id','kind','amount','balanceEffect','cashEffect','patientId','method','procedureId','planItemId','visitId','listAmount','discountAmount','discountReason','category','note','reason','reverses','treatmentId','adjustmentAmount','dayKey','createdAtMs','createdBy','schemaVersion'])
         && d.keys().hasAll(['id','kind','amount','balanceEffect','cashEffect','dayKey','createdAtMs','createdBy','schemaVersion'])
         && d.kind in ['CHARGE','PAYMENT','EXPENSE','ADJUSTMENT','REVERSAL']
         && d.amount is int && d.amount >= 1 && d.amount <= 10000000
@@ -1182,7 +1182,7 @@ service cloud.firestore {
     }
 
     function v3TxLinkless(d) {
-      return !d.keys().hasAny(['procedureId','planItemId','visitId','listAmount','discountAmount','discountReason','reverses']);
+      return !d.keys().hasAny(['procedureId','planItemId','visitId','listAmount','discountAmount','discountReason','reverses','treatmentId','adjustmentAmount']);
     }
 
     function v3TxPatient(c, d) {
@@ -1193,6 +1193,7 @@ service cloud.firestore {
     function v3TxReversal(c, d, id) {
       let o = get(v3TxPath(c, d.reverses)).data;
       return id == 'rev_' + d.reverses && o.kind != 'REVERSAL'
+        && !('treatmentId' in d) && !('treatmentId' in o)
         && o.get('patientId', null) == d.get('patientId', null)
         && d.amount == o.amount && d.balanceEffect == -o.balanceEffect && d.cashEffect == -o.cashEffect
         && d.get('reason', null) is string && d.reason.size() >= 1;
