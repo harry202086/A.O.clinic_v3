@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircleOutline
-import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -86,7 +85,6 @@ fun HomeDashboard(
         ) {
             when (effectiveRole) {
                 ClinicRole.OWNER -> OwnerDashboard(onShowComingSoon = onShowComingSoon)
-                ClinicRole.DOCTOR -> DoctorDashboard(onShowComingSoon = onShowComingSoon)
                 ClinicRole.ASSISTANT -> AssistantDashboard(
                     onShowComingSoon = onShowComingSoon,
                     onNavigateToAddPatient = onNavigateToAddPatient
@@ -110,7 +108,6 @@ private fun DashboardHeader(
 
     val roleText = when (effectiveRole) {
         ClinicRole.OWNER -> stringResource(id = R.string.role_owner)
-        ClinicRole.DOCTOR -> stringResource(id = R.string.role_doctor)
         ClinicRole.ASSISTANT -> stringResource(id = R.string.role_assistant)
     }
 
@@ -303,98 +300,7 @@ fun OwnerDashboard(
     }
 }
 
-@Composable
-fun DoctorDashboard(
-    onShowComingSoon: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // 1. Primary-color hero card
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(AoTheme.shapes.card)
-                .background(AoTheme.colors.primary)
-                .padding(20.dp)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.next_patient),
-                    fontSize = 13.sp,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.no_next_patient),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onShowComingSoon,
-                    shape = AoTheme.shapes.button,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = AoTheme.colors.primary
-                    ),
-                    modifier = Modifier.height(44.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.start_visit),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
 
-        // 2. Section open_procedures
-        Text(
-            text = stringResource(R.string.open_procedures),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = AoTheme.colors.ink
-        )
-
-        AoCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                EmptyStateContent(
-                    icon = Icons.Default.MedicalServices,
-                    message = stringResource(R.string.no_open_procedures)
-                )
-            }
-        }
-
-        // 3. Section todays_list
-        Text(
-            text = stringResource(R.string.todays_list),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = AoTheme.colors.ink
-        )
-
-        AoCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                EmptyStateContent(
-                    icon = Icons.Default.CalendarMonth,
-                    message = stringResource(R.string.no_appointments)
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun AssistantDashboard(

@@ -92,7 +92,7 @@ fun FindingsCard(
         }
     }
 
-    val canManage = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
+    val canManage = effectiveRole == ClinicRole.OWNER
 
     // Identify batch creation groups (2 or more active findings sharing recordedBy, typeId, recordedAt)
     val batchGroups = remember(findings, canManage) {

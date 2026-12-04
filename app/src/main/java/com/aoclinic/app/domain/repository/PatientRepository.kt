@@ -1,5 +1,6 @@
 package com.aoclinic.app.domain.repository
 
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.FamilyLink
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
@@ -56,7 +57,7 @@ interface PatientRepository {
         familyLink: FamilyLink? = null
     ): PatientAddResult
 
-    fun updatePatient(clinicId: String, patientId: String, edit: PatientEdit)
+    fun updatePatient(clinicId: String, patientId: String, edit: PatientEdit, role: ClinicRole)
     fun setArchived(clinicId: String, patientId: String, archived: Boolean)
     fun observePatient(patientId: String): Flow<Patient?>
     fun checkDuplicate(

@@ -179,10 +179,11 @@ class ExecutionViewModel(
         procedure: Procedure,
         reason: String,
         byUid: String,
+        role: ClinicRole,
         notation: ToothNotation,
         isArabic: Boolean
     ) {
-        executionRepository.cancelProcedure(clinicId, patientId, procedure, reason, byUid, notation, isArabic)
+        executionRepository.cancelProcedure(clinicId, patientId, procedure, reason, byUid, role, notation, isArabic)
     }
 
     fun closeStaleVisits(

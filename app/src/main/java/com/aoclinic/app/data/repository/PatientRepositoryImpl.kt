@@ -2,6 +2,7 @@ package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.core.util.ArabicNormalizer
 import com.aoclinic.app.core.util.NetworkMonitor
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.FamilyLink
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
@@ -165,8 +166,11 @@ class PatientRepositoryImpl(
     override fun updatePatient(
         clinicId: String,
         patientId: String,
-        edit: PatientEdit
+        edit: PatientEdit,
+        role: ClinicRole
     ) {
+        if (role != ClinicRole.OWNER) return
+
         val clinicRef = firestore.collection("clinics_v3").document(clinicId)
         val patientDocRef = clinicRef.collection("patients").document(patientId)
 

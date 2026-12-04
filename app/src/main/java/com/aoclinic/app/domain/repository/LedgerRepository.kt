@@ -1,5 +1,6 @@
 package com.aoclinic.app.domain.repository
 
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.LedgerEntry
 import com.aoclinic.app.domain.model.PaymentMethod
 import kotlinx.coroutines.flow.SharedFlow
@@ -22,20 +23,14 @@ interface LedgerRepository {
         amount: Double,
         method: PaymentMethod,
         note: String?,
-        byUid: String
-    )
-
-    fun reverseCharge(
-        clinicId: String,
-        patientId: String,
-        chargeId: String,
-        reason: String,
-        byUid: String
+        byUid: String,
+        role: ClinicRole
     )
 
     fun recalculateBalance(
         clinicId: String,
         patientId: String,
-        byUid: String
+        byUid: String,
+        role: ClinicRole
     )
 }

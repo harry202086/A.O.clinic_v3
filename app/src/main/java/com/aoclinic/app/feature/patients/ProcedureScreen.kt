@@ -90,7 +90,7 @@ fun ProcedureScreen(
     onApplyDiagnosisUpdates: (resolveIds: List<String>, newFindings: List<NewFinding>) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val canManage = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
+    val canManage = effectiveRole == ClinicRole.OWNER
     val isOwner = effectiveRole == ClinicRole.OWNER
 
     val procLabel = ProcedureLabelFormatter.formatProcedure(procedure, notation, isArabic)
@@ -170,7 +170,7 @@ fun ProcedureScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AoPill(text = stringResource(statusRes), tone = tone)
-                    if (effectiveRole != ClinicRole.DOCTOR && procedure.priceAmount != null) {
+                    if (procedure.priceAmount != null) {
                         Text(
                             text = MoneyFormatter.format(procedure.priceAmount, isArabic),
                             fontSize = 13.sp,

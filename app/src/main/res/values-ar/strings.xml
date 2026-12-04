@@ -78,7 +78,6 @@
     <string name="check_again">إعادة التحقق</string>
     <string name="role_label">الدور: %1$s</string>
     <string name="role_owner">مالك</string>
-    <string name="role_doctor">دكتور</string>
     <string name="role_assistant">مساعد / استقبال</string>
     <string name="error_loading_clinic">تعذّر تحميل بيانات العيادة. تحقق من الاتصال وحاول مرة أخرى.</string>
 
@@ -686,6 +685,7 @@
     <string name="finance_save_failed">تعذّر حفظ تغيير الحساب</string>
     <string name="finance_entries_count">قيود الحساب (%1$d)</string>
     <string name="tab_today">اليوم</string>
+    <string name="tab_plan">الخطة</string>
     <string name="tab_treatment">العلاج</string>
     <string name="tab_account">الحساب</string>
     <string name="tab_file">الملف</string>

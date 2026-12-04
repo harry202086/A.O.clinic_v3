@@ -18,10 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoButtonStyle
 import com.aoclinic.app.core.ui.components.AoCard
@@ -37,11 +38,10 @@ internal fun PatientHeaderCard(
     onCallClick: () -> Unit,
     onWhatsAppClick: () -> Unit
 ) {
-    val context = LocalContext.current
     val ageStr = "${patient.currentAgeYears()} yrs"
     val genderStr = when (patient.gender) {
-        PatientGender.MALE -> "Male"
-        PatientGender.FEMALE -> "Female"
+        PatientGender.MALE -> stringResource(R.string.patient_gender_male)
+        PatientGender.FEMALE -> stringResource(R.string.patient_gender_female)
     }
 
     AoCard(modifier = Modifier.fillMaxWidth()) {
@@ -84,12 +84,12 @@ internal fun PatientHeaderCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AoButton(
-                        text = "Call",
+                        text = stringResource(R.string.action_call),
                         onClick = onCallClick,
                         style = AoButtonStyle.Secondary
                     )
                     AoButton(
-                        text = "WhatsApp",
+                        text = stringResource(R.string.action_whatsapp),
                         onClick = onWhatsAppClick,
                         style = AoButtonStyle.Secondary
                     )
@@ -111,11 +111,12 @@ internal fun PatientTabRow(
     effectiveRole: ClinicRole,
     onTabSelected: (Int) -> Unit
 ) {
-    val tabs = mutableListOf("Today" to 0, "Plan" to 2)
-    if (effectiveRole != ClinicRole.DOCTOR) {
-        tabs.add("Finance" to 3)
-    }
-    tabs.add("File" to 4)
+    val tabs = listOf(
+        stringResource(R.string.tab_today) to 0,
+        stringResource(R.string.tab_plan) to 2,
+        stringResource(R.string.tab_finance) to 3,
+        stringResource(R.string.tab_file) to 4
+    )
 
     Row(
         modifier = Modifier

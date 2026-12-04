@@ -6,6 +6,5 @@ data class ClinicMember(
     val email: String?,
     val name: String?,
     val role: ClinicRole,
-    val status: MemberStatus,
-    val canTreat: Boolean = false
+    val status: MemberStatus
 )

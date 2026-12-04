@@ -78,7 +78,6 @@
     <string name="check_again">Check again</string>
     <string name="role_label">Role: %1$s</string>
     <string name="role_owner">Owner</string>
-    <string name="role_doctor">Doctor</string>
     <string name="role_assistant">Assistant / Reception</string>
     <string name="error_loading_clinic">Could not load your clinic. Check your connection and try again.</string>
 
@@ -686,6 +685,7 @@
     <string name="finance_save_failed">Could not save the account change</string>
     <string name="finance_entries_count">Account entries (%1$d)</string>
     <string name="tab_today">Today</string>
+    <string name="tab_plan">Plan</string>
     <string name="tab_treatment">Treatment</string>
     <string name="tab_account">Account</string>
     <string name="tab_file">File</string>

@@ -193,7 +193,7 @@ fun PatientCenterScreen(
                         selectedIndex = state.selectedTab,
                         effectiveRole = effectiveRole,
                         onTabSelected = { index ->
-                            if (index in 0..4 && (index != 3 || effectiveRole != ClinicRole.DOCTOR)) {
+                            if (index in 0..4) {
                                 viewModel.selectTab(index)
                             } else {
                                 onShowComingSoon()
@@ -223,7 +223,7 @@ fun PatientCenterScreen(
 
                     LaunchedEffect(currentPatient.id, member.clinicId) {
                         executionViewModel.initForPatient(member.clinicId, currentPatient.id)
-                        if (effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR) {
+                        if (effectiveRole == ClinicRole.OWNER) {
                             executionViewModel.closeStaleVisits(member.clinicId, currentPatient.id, member.uid, effectiveRole)
                         }
                     }
@@ -287,7 +287,7 @@ fun PatientCenterScreen(
                                 executionViewModel.completeProcedure(member.clinicId, currentPatient.id, procedure, item, lastDraftSession, member.uid)
                             },
                             onCancelProcedure = { reason ->
-                                executionViewModel.cancelProcedure(member.clinicId, currentPatient.id, proc, reason, member.uid, notation, isArabic)
+                                executionViewModel.cancelProcedure(member.clinicId, currentPatient.id, proc, reason, member.uid, effectiveRole, notation, isArabic)
                             },
                             onApplyDiagnosisUpdates = { resolveIds, newFindings ->
                                 chartViewModel.findingRepository.applyDiagnosisUpdates(member.clinicId, currentPatient.id, resolveIds, newFindings, member.uid)
@@ -418,17 +418,15 @@ fun PatientCenterScreen(
                                 )
                             }
                             3 -> {
-                                if (effectiveRole != ClinicRole.DOCTOR) {
-                                    FinanceTab(
-                                        ledgerEntries = ledgerEntries,
-                                        storedBalance = currentPatient.balance,
-                                        effectiveRole = effectiveRole,
-                                        isArabic = isArabic,
-                                        onReceivePaymentClick = { showPaymentSheet = true },
-                                        onPaymentClick = { receiptEntry = it },
-                                        onRecalculateBalance = { viewModel.recalculateBalance(member.clinicId, currentPatient.id, member.uid) }
-                                    )
-                                }
+                                FinanceTab(
+                                    ledgerEntries = ledgerEntries,
+                                    storedBalance = currentPatient.balance,
+                                    effectiveRole = effectiveRole,
+                                    isArabic = isArabic,
+                                    onReceivePaymentClick = { showPaymentSheet = true },
+                                    onPaymentClick = { receiptEntry = it },
+                                    onRecalculateBalance = { viewModel.recalculateBalance(member.clinicId, currentPatient.id, member.uid, effectiveRole) }
+                                )
                             }
                             4 -> {
                                 FileTab(

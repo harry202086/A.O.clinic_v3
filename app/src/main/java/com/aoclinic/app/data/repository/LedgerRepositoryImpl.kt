@@ -1,6 +1,7 @@
 package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.BuildConfig
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.LedgerEntry
 import com.aoclinic.app.domain.model.LedgerMath
 import com.aoclinic.app.domain.model.LedgerType
@@ -89,8 +90,11 @@ class LedgerRepositoryImpl(
         amount: Double,
         method: PaymentMethod,
         note: String?,
-        byUid: String
+        byUid: String,
+        role: ClinicRole
     ) {
+        if (role != ClinicRole.OWNER && role != ClinicRole.ASSISTANT) return
+
         val patientRef = firestore.collection("clinics_v3")
             .document(clinicId)
             .collection("patients")
@@ -130,17 +134,9 @@ class LedgerRepositoryImpl(
         }
     }
 
-    override fun reverseCharge(
-        clinicId: String,
-        patientId: String,
-        chargeId: String,
-        reason: String,
-        byUid: String
-    ) {
-        // Handled inside cancelProcedure batch or separately if needed
-    }
+    override fun recalculateBalance(clinicId: String, patientId: String, byUid: String, role: ClinicRole) {
+        if (role != ClinicRole.OWNER) return
 
-    override fun recalculateBalance(clinicId: String, patientId: String, byUid: String) {
         val patientRef = firestore.collection("clinics_v3")
             .document(clinicId)
             .collection("patients")

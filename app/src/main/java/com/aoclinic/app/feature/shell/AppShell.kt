@@ -149,12 +149,6 @@ fun AppShell(
             BottomBarItem("accounts", Icons.Default.AccountBalanceWallet, stringResource(R.string.nav_accounts)),
             BottomBarItem("more", Icons.Default.MoreHoriz, stringResource(R.string.nav_more))
         )
-        ClinicRole.DOCTOR -> listOf(
-            BottomBarItem("home", Icons.Default.Home, stringResource(R.string.nav_home)),
-            BottomBarItem("schedule", Icons.Default.CalendarMonth, stringResource(R.string.nav_schedule)),
-            BottomBarItem("my_patients", Icons.Default.People, stringResource(R.string.nav_my_patients)),
-            BottomBarItem("more", Icons.Default.MoreHoriz, stringResource(R.string.nav_more))
-        )
         ClinicRole.ASSISTANT -> listOf(
             BottomBarItem("home", Icons.Default.Home, stringResource(R.string.nav_home)),
             BottomBarItem("appointments", Icons.Default.CalendarMonth, stringResource(R.string.nav_appointments)),
@@ -272,22 +266,7 @@ fun AppShell(
                     composable("appointments") {
                         ComingSoonScreen(icon = Icons.Default.CalendarMonth)
                     }
-                    composable("schedule") {
-                        ComingSoonScreen(icon = Icons.Default.CalendarMonth)
-                    }
                     composable("patients") {
-                        com.aoclinic.app.feature.patients.PatientListScreen(
-                            member = member,
-                            onNavigateToAddPatient = { query ->
-                                val route = if (!query.isNullOrBlank()) "add_patient?query=$query" else "add_patient"
-                                navController.navigate(route)
-                            },
-                            onPatientClick = { patient ->
-                                navController.navigate("patient/${patient.id}")
-                            }
-                        )
-                    }
-                    composable("my_patients") {
                         com.aoclinic.app.feature.patients.PatientListScreen(
                             member = member,
                             onNavigateToAddPatient = { query ->

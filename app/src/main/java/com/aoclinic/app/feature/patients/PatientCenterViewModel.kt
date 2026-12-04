@@ -70,11 +70,7 @@ class PatientCenterViewModel(
     val ledgerSyncEvents: SharedFlow<LedgerSyncEvent> = ledgerRepository.syncEvents
 
     fun observeLedger(clinicId: String, role: ClinicRole, patientId: String) {
-        if (role == ClinicRole.OWNER || role == ClinicRole.ASSISTANT) {
-            ledgerRepository.observePatient(clinicId, patientId)
-        } else {
-            ledgerRepository.stopObserving()
-        }
+        ledgerRepository.observePatient(clinicId, patientId)
     }
 
     fun stopLedgerObservation() {
@@ -87,13 +83,14 @@ class PatientCenterViewModel(
         amount: Double,
         method: PaymentMethod,
         note: String?,
-        byUid: String
+        byUid: String,
+        role: ClinicRole
     ) {
-        ledgerRepository.addPayment(clinicId, patientId, amount, method, note, byUid)
+        ledgerRepository.addPayment(clinicId, patientId, amount, method, note, byUid, role)
     }
 
-    fun recalculateBalance(clinicId: String, patientId: String, byUid: String) {
-        ledgerRepository.recalculateBalance(clinicId, patientId, byUid)
+    fun recalculateBalance(clinicId: String, patientId: String, byUid: String, role: ClinicRole) {
+        ledgerRepository.recalculateBalance(clinicId, patientId, byUid, role)
     }
 
     val patientsCache: StateFlow<List<Patient>> = patientRepository.patientsCache
@@ -130,7 +127,8 @@ class PatientCenterViewModel(
         _internalState.update { it.copy(selectedTab = target) }
     }
 
-    fun openEditMode() {
+    fun openEditMode(role: ClinicRole) {
+        if (role != ClinicRole.OWNER) return
         val currentPatient = uiState.value.patient ?: return
         val currentAge = currentPatient.currentAgeYears()
         _internalState.update {
@@ -252,7 +250,8 @@ class PatientCenterViewModel(
         _internalState.update { it.copy(editNotes = notes) }
     }
 
-    fun saveEdits(clinicId: String, onSaved: () -> Unit) {
+    fun saveEdits(clinicId: String, role: ClinicRole, onSaved: () -> Unit) {
+        if (role != ClinicRole.OWNER) return
         val state = _internalState.value
         val p = uiState.value.patient ?: return
         val ageYears = state.editAgeYearsText.toIntOrNull() ?: return
@@ -272,12 +271,13 @@ class PatientCenterViewModel(
             notes = state.editNotes.takeIf { it.isNotBlank() }
         )
 
-        patientRepository.updatePatient(clinicId, p.id, edit)
+        patientRepository.updatePatient(clinicId, p.id, edit, role)
         _internalState.update { it.copy(isEditing = false) }
         onSaved()
     }
 
-    fun openArchiveDialog() {
+    fun openArchiveDialog(role: ClinicRole) {
+        if (role != ClinicRole.OWNER) return
         _internalState.update { it.copy(isConfirmArchiveOpen = true) }
     }
 
@@ -285,7 +285,8 @@ class PatientCenterViewModel(
         _internalState.update { it.copy(isConfirmArchiveOpen = false) }
     }
 
-    fun confirmArchiveToggle(clinicId: String, onArchivedToggle: (Boolean) -> Unit) {
+    fun confirmArchiveToggle(clinicId: String, role: ClinicRole, onArchivedToggle: (Boolean) -> Unit) {
+        if (role != ClinicRole.OWNER) return
         val p = uiState.value.patient ?: return
         val newArchivedState = p.status == PatientStatus.ACTIVE
         patientRepository.setArchived(clinicId, p.id, newArchivedState)

@@ -73,7 +73,6 @@ fun MoreScreen(
 
     val roleText = when (effectiveRole) {
         ClinicRole.OWNER -> stringResource(id = R.string.role_owner)
-        ClinicRole.DOCTOR -> stringResource(id = R.string.role_doctor)
         ClinicRole.ASSISTANT -> stringResource(id = R.string.role_assistant)
     }
 
@@ -265,7 +264,6 @@ fun MoreScreen(
                 AoSegmentedControl(
                     options = listOf(
                         SegmentedOption(ClinicRole.OWNER, stringResource(R.string.role_owner)),
-                        SegmentedOption(ClinicRole.DOCTOR, stringResource(R.string.role_doctor)),
                         SegmentedOption(ClinicRole.ASSISTANT, stringResource(R.string.role_assistant))
                     ),
                     selectedOption = effectiveRole,

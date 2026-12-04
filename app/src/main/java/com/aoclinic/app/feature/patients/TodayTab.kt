@@ -69,8 +69,7 @@ fun TodayTab(
     onHandoverClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val canManage = effectiveRole == ClinicRole.OWNER || effectiveRole == ClinicRole.DOCTOR
-    val isDoctor = effectiveRole == ClinicRole.DOCTOR
+    val canManage = effectiveRole == ClinicRole.OWNER
     val dateStr = remember { SimpleDateFormat("EEEE, d MMMM yyyy", if (isArabic) Locale.forLanguageTag("ar") else Locale.US).format(Date()) }
 
     var openExpanded by remember { mutableStateOf(false) }
@@ -104,8 +103,7 @@ fun TodayTab(
             )
         }
 
-        if (!isDoctor) {
-            AoCard(modifier = Modifier.fillMaxWidth()) {
+        AoCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -135,7 +133,6 @@ fun TodayTab(
                     )
                 }
             }
-        }
 
         if (!todayVisit?.chiefComplaint.isNullOrBlank()) {
             Text(

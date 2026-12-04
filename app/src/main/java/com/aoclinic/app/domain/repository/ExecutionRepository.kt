@@ -129,6 +129,7 @@ interface ExecutionRepository {
         procedure: Procedure,
         reason: String,
         byUid: String,
+        role: ClinicRole,
         notation: ToothNotation,
         isArabic: Boolean
     )

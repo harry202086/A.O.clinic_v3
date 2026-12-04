@@ -134,7 +134,6 @@ class MembershipRepositoryImpl(
         val roleStr = getString("role") ?: "ASSISTANT"
         val role = when (roleStr) {
             "OWNER" -> ClinicRole.OWNER
-            "DOCTOR" -> ClinicRole.DOCTOR
             else -> ClinicRole.ASSISTANT
         }
         val statusStr = getString("status") ?: "ACTIVE"
@@ -142,15 +141,13 @@ class MembershipRepositoryImpl(
             "SUSPENDED" -> MemberStatus.SUSPENDED
             else -> MemberStatus.ACTIVE
         }
-        val canTreat = getBoolean("canTreat") ?: false
         return ClinicMember(
             uid = memberUid,
             clinicId = memberClinicId,
             email = email,
             name = name,
             role = role,
-            status = status,
-            canTreat = canTreat
+            status = status
         )
     }
 

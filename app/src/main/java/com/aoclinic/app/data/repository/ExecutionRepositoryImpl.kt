@@ -50,7 +50,6 @@ internal fun distributeDiscounts(
     val total = listPrices.sum()
     if (requestedDiscount <= 0.0) return List(listPrices.size) { 0.0 }
     if (requestedDiscount >= total) return null
-    if (role == ClinicRole.DOCTOR && requestedDiscount > total * 0.10) return null
 
     val discounts = MutableList(listPrices.size) { 0.0 }
     var roundedTotal = java.math.BigDecimal.ZERO
@@ -68,7 +67,7 @@ internal fun distributeDiscounts(
     if (listPrices.indices.any { index ->
             val discount = discounts[index]
             val price = listPrices[index]
-            price - discount <= 0.0 || (role == ClinicRole.DOCTOR && discount > price * 0.10)
+            price - discount <= 0.0
         }) return null
     return discounts
 }
@@ -344,7 +343,7 @@ class ExecutionRepositoryImpl(
             now = now,
             zone = ZoneId.systemDefault()
         )
-        val canClose = role == ClinicRole.OWNER || role == ClinicRole.DOCTOR
+        val canClose = role == ClinicRole.OWNER
         val staleIds = if (canClose) state.staleVisits.map { it.id } else emptyList()
 
         val todayVisit = state.todayVisit
@@ -438,7 +437,7 @@ class ExecutionRepositoryImpl(
         discountAmount: Double?,
         discountReason: String?
     ): StartOutcome {
-        if (role != ClinicRole.OWNER && role != ClinicRole.DOCTOR) {
+        if (role != ClinicRole.OWNER) {
             return StartOutcome.Unauthorized
         }
         val price = item.priceAmount
@@ -468,7 +467,7 @@ class ExecutionRepositoryImpl(
         val netAmt = listAmt - (discAmt ?: 0.0)
 
         if (discAmt != null) {
-            if (discAmt <= 0.0 || discAmt >= listAmt || (role == ClinicRole.DOCTOR && discAmt > listAmt * 0.10)) {
+            if (discAmt <= 0.0 || discAmt >= listAmt) {
                 synchronized(inFlightKeys) { inFlightKeys.remove(key) }
                 return StartOutcome.Failed("discount_limit")
             }
@@ -601,7 +600,7 @@ class ExecutionRepositoryImpl(
         discountAmount: Double?,
         discountReason: String?
     ): StartOutcome {
-        if (role != ClinicRole.OWNER && role != ClinicRole.DOCTOR) {
+        if (role != ClinicRole.OWNER) {
             return StartOutcome.Unauthorized
         }
         if (drafts.isEmpty()) {
@@ -828,7 +827,7 @@ class ExecutionRepositoryImpl(
         doctorUid: String,
         role: ClinicRole
     ): String? {
-        if (role != ClinicRole.OWNER && role != ClinicRole.DOCTOR) return null
+        if (role != ClinicRole.OWNER) return null
 
         val procSessions = _sessions.value.filter { it.procedureId == procedure.id }
         val lastSession = procSessions.maxByOrNull { it.sessionNo }
@@ -884,7 +883,7 @@ class ExecutionRepositoryImpl(
         doctorUid: String,
         role: ClinicRole
     ): ContinueResult {
-        if (role != ClinicRole.OWNER && role != ClinicRole.DOCTOR) {
+        if (role != ClinicRole.OWNER) {
             return ContinueResult.Failed("unauthorized_role")
         }
 
@@ -1143,9 +1142,11 @@ class ExecutionRepositoryImpl(
         procedure: Procedure,
         reason: String,
         byUid: String,
+        role: ClinicRole,
         notation: ToothNotation,
         isArabic: Boolean
     ) {
+        if (role != ClinicRole.OWNER) return
         val patientRef = firestore
             .collection("clinics_v3")
             .document(clinicId)

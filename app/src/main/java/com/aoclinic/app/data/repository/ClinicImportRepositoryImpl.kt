@@ -39,7 +39,6 @@ class ClinicImportRepositoryImpl(
             return ImportResult.Failure(ImportFailureReason.PreviewFailed(mapExceptionToKind(e)))
         }
 
-        var doctors = 0
         var assistants = 0
         var suspended = 0
 
@@ -56,9 +55,7 @@ class ClinicImportRepositoryImpl(
             }
 
             when (role) {
-                "OWNER" -> assistants++
-                "SPECIALIST", "DOCTOR" -> doctors++
-                "ASSISTANT", "RECEPTION" -> assistants++
+                "OWNER", "SPECIALIST", "DOCTOR", "ASSISTANT", "RECEPTION" -> assistants++
                 else -> { /* skip NONE or unknown */ }
             }
         }
@@ -94,7 +91,7 @@ class ClinicImportRepositoryImpl(
             ImportPreview(
                 clinicId = clinicId,
                 clinicName = clinicName,
-                doctors = doctors,
+                doctors = 0,
                 assistants = assistants,
                 suspended = suspended,
                 alreadyImported = alreadyImported
@@ -187,7 +184,6 @@ class ClinicImportRepositoryImpl(
                         "name" to (legacyOwnerDoc.getString("name") ?: ""),
                         "role" to "OWNER",
                         "status" to "ACTIVE",
-                        "canTreat" to true,
                         "perms" to emptyMap<String, Any>(),
                         "source" to "LEGACY_IMPORT",
                         "createdBy" to currentUid,
@@ -211,7 +207,7 @@ class ClinicImportRepositoryImpl(
                 }
             }
 
-            // Step 4: Import other legacy members
+            // Step 4: Import other legacy members (EVERY other member becomes ASSISTANT)
             val legacyMembersSnapshot = try {
                 firestore.collection("clinics")
                     .document(clinicId)
@@ -230,18 +226,8 @@ class ClinicImportRepositoryImpl(
                 val memberUid = doc.id
                 if (memberUid == currentUid) continue
 
-                val legacyRole = doc.getString("role") ?: ""
                 val legacyStatus = doc.getString("status") ?: ""
-
-                val role = when (legacyRole) {
-                    "SPECIALIST", "DOCTOR" -> "DOCTOR"
-                    "ASSISTANT", "RECEPTION" -> "ASSISTANT"
-                    "OWNER" -> "OWNER"
-                    else -> continue
-                }
-
                 val status = if (legacyStatus == "ACTIVE") "ACTIVE" else "SUSPENDED"
-                val canTreat = (role == "DOCTOR" || role == "OWNER")
 
                 val memberRef = newClinicDocRef.collection("members").document(memberUid)
                 val existingMemberDoc = try {
@@ -259,9 +245,8 @@ class ClinicImportRepositoryImpl(
                             "clinicId" to clinicId,
                             "email" to (doc.getString("email") ?: ""),
                             "name" to (doc.getString("name") ?: ""),
-                            "role" to role,
+                            "role" to "ASSISTANT",
                             "status" to status,
-                            "canTreat" to canTreat,
                             "perms" to emptyMap<String, Any>(),
                             "source" to "LEGACY_IMPORT",
                             "createdBy" to currentUid,

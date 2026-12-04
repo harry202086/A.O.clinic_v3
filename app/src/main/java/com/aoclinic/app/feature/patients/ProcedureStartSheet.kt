@@ -166,12 +166,7 @@ fun ProcedureStartSheet(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    if (effectiveRole == ClinicRole.DOCTOR) {
-                        AoPill(
-                            text = stringResource(R.string.discount_doctor_limit, 10),
-                            tone = AoPillTone.Info
-                        )
-                    }
+
 
                     if (finalDiscount > 0.0) {
                         OutlinedTextField(
