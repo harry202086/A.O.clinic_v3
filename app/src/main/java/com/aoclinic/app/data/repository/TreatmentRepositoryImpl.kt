@@ -1,7 +1,9 @@
 package com.aoclinic.app.data.repository
 
 import com.aoclinic.app.domain.model.MoneyTx
+import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.NoteType
+import com.aoclinic.app.domain.model.OverrideCheck
 import com.aoclinic.app.domain.model.TransactionMapper
 import com.aoclinic.app.domain.model.TreatmentMoney
 import com.google.firebase.firestore.FieldValue
@@ -176,9 +178,48 @@ class TreatmentRepositoryImpl(
         commit(batch)
     }
 
-    override fun cancel(clinicId: String, treatment: Treatment, reason: String, byUid: String) { TODO("E3n") }
+    override fun cancel(clinicId: String, treatment: Treatment, reason: String, byUid: String) {
+        require(TreatmentRules.canCancel(treatment.status))
+        val why = reason.trim()
+        require(why.isNotEmpty())
+        val now = System.currentTimeMillis()
+        val patient = patientRef(clinicId, treatment.patientId)
+        val batch = firestore.batch()
+        if (treatment.status == TreatmentStatus.IN_PROGRESS) {
+            val final = requireNotNull(treatment.finalAmount)
+            postTx(batch, clinicId, treatment.patientId, TreatmentMoney.reversal(treatment.patientId, treatment.id, final, why, byUid, now), now)
+        }
+        batch.update(
+            patient.collection("treatments").document(treatment.id),
+            mapOf("status" to TreatmentStatus.CANCELLED.name, "cancelledAt" to now, "cancelledBy" to byUid, "cancelReason" to why, "updatedAt" to now)
+        )
+        batch.set(patient.collection("treatment_labels").document(treatment.id), labelMap(treatment, TreatmentStatus.CANCELLED, now))
+        commit(batch)
+    }
 
-    override fun changePrice(clinicId: String, treatment: Treatment, newFinal: Long, reason: String, byUid: String) { TODO("E3o") }
+    override fun changePrice(clinicId: String, treatment: Treatment, newFinal: Long, reason: String, byUid: String) {
+        require(TreatmentRules.canOverride(ClinicRole.OWNER, treatment.status))
+        val oldFinal = requireNotNull(treatment.finalAmount)
+        require(newFinal != oldFinal)
+        require(TreatmentRules.checkOverride(treatment.listAmount, newFinal, reason) == OverrideCheck.OK)
+        val why = reason.trim()
+        val now = System.currentTimeMillis()
+        val update = mutableMapOf<String, Any>(
+            "finalAmount" to newFinal,
+            "overrideReason" to why,
+            "overriddenBy" to byUid,
+            "overriddenAt" to now,
+            "updatedAt" to now
+        )
+        val batch = firestore.batch()
+        if (treatment.status == TreatmentStatus.IN_PROGRESS) {
+            val tx = TreatmentMoney.adjustment(treatment.patientId, treatment.id, TreatmentRules.adjustmentDelta(oldFinal, newFinal), why, byUid, now)
+            postTx(batch, clinicId, treatment.patientId, tx, now)
+            update["lastAdjTxId"] = tx.id
+        }
+        batch.update(patientRef(clinicId, treatment.patientId).collection("treatments").document(treatment.id), update)
+        commit(batch)
+    }
 
     override fun addNote(clinicId: String, note: TreatmentNote) {
         require(note.text.isNotBlank()) { "Note text required" }
