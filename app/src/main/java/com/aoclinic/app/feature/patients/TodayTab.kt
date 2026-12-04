@@ -51,22 +51,12 @@ import java.util.Locale
 
 @Composable
 fun TodayTab(
-    todayVisit: Visit?,
-    unfinishedSessions: List<Session>,
-    todaySessions: List<Session>,
-    procedures: List<Procedure>,
-    allSessions: List<Session>,
+    complaint: String?,
     storedBalance: Double,
     effectiveRole: ClinicRole,
-    notation: ToothNotation,
     isArabic: Boolean,
     onReceivePaymentClick: () -> Unit,
-    onReviewSession: (Session) -> Unit,
-    onOpenProcedureScreen: (Procedure) -> Unit,
-    onContinueProcedure: (Procedure) -> Unit,
-    onResumeProcedure: (Procedure) -> Unit,
     onStartFromPlanClick: () -> Unit,
-    onHandoverClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val canManage = effectiveRole == ClinicRole.OWNER
@@ -125,9 +115,9 @@ fun TodayTab(
                 }
             }
 
-        if (!todayVisit?.chiefComplaint.isNullOrBlank()) {
+        if (!complaint.isNullOrBlank()) {
             Text(
-                text = stringResource(R.string.today_complaint) + ": " + todayVisit.chiefComplaint,
+                text = stringResource(R.string.today_complaint) + ": " + complaint,
                 fontSize = 13.sp,
                 color = AoTheme.colors.muted,
                 modifier = Modifier.fillMaxWidth()

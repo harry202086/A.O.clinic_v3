@@ -7,7 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.theme.AOClinicTheme
 import com.aoclinic.app.domain.model.ClinicRole
-import com.aoclinic.app.domain.model.ToothNotation
+
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,8 +25,7 @@ class TodayTabCleanTest {
         val c = ApplicationProvider.getApplicationContext<Context>()
         rule.setContent {
             AOClinicTheme(darkTheme = false) {
-                TodayTab(null, emptyList(), emptyList(), emptyList(), emptyList(), 0.0, ClinicRole.OWNER, ToothNotation.PALMER,
-                    false, {}, {}, {}, {}, {}, {}, {})
+                TodayTab(null, 0.0, ClinicRole.OWNER, false, {}, {})
             }
         }
         rule.onNodeWithText(c.getString(R.string.balance_settled)).assertExists()

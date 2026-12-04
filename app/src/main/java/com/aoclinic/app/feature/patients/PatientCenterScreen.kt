@@ -281,59 +281,13 @@ fun PatientCenterScreen(
                                         notation = notation
                                     )
                                     TodayTab(
-                                    todayVisit = todayState.todayVisit,
-                                    unfinishedSessions = emptyList(),
-                                    todaySessions = emptyList(),
-                                    procedures = emptyList(),
-                                    allSessions = emptyList(),
-                                    storedBalance = currentPatient.balance,
-                                    effectiveRole = effectiveRole,
-                                    notation = notation,
-                                    isArabic = isArabic,
-                                    onReceivePaymentClick = { showPaymentSheet = true },
-                                    onReviewSession = { sess ->
-                                        val proc = procedures.firstOrNull { it.id == sess.procedureId }
-                                        if (proc != null) selectedProcedure = proc
-                                    },
-                                    onOpenProcedureScreen = { proc ->
-                                        selectedProcedure = proc
-                                    },
-                                    onContinueProcedure = { proc ->
-                                        continueOrDecide(
-                                            procedure = proc,
-                                            executionViewModel = executionViewModel,
-                                            member = member,
-                                            patient = currentPatient,
-                                            effectiveRole = effectiveRole,
-                                            context = context,
-                                            onOpenProcedure = { selectedProcedure = it },
-                                            onShowStaleDialog = { stale, p ->
-                                                pendingStaleSession = stale
-                                                pendingStaleProcedure = p
-                                            },
-                                            onShowSnackbar = onShowSnackbarMessage
-                                        )
-                                    },
-                                    onResumeProcedure = { proc ->
-                                        executionViewModel.resumeProcedure(member.clinicId, currentPatient.id, proc.id, member.uid)
-                                        continueOrDecide(
-                                            procedure = proc,
-                                            executionViewModel = executionViewModel,
-                                            member = member,
-                                            patient = currentPatient,
-                                            effectiveRole = effectiveRole,
-                                            context = context,
-                                            onOpenProcedure = { selectedProcedure = it },
-                                            onShowStaleDialog = { stale, p ->
-                                                pendingStaleSession = stale
-                                                pendingStaleProcedure = p
-                                            },
-                                            onShowSnackbar = onShowSnackbarMessage
-                                        )
-                                    },
-                                    onStartFromPlanClick = { viewModel.selectTab(2) },
-                                    onHandoverClick = {}
-                                )
+                                        complaint = todayState.todayVisit?.chiefComplaint,
+                                        storedBalance = currentPatient.balance,
+                                        effectiveRole = effectiveRole,
+                                        isArabic = isArabic,
+                                        onReceivePaymentClick = { showPaymentSheet = true },
+                                        onStartFromPlanClick = { viewModel.selectTab(2) }
+                                    )
                                     var lastComplaintChips by remember(currentPatient.id) { mutableStateOf<Set<String>>(emptySet()) }
                                     ChairFlow(
                                         patient = currentPatient,
