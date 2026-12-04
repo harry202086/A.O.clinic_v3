@@ -23,6 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -133,6 +134,10 @@ fun PatientCenterScreen(
             }
         } else {
             val currentPatient = patient!!
+            val isArabic = remember { Locale.getDefault().language == "ar" }
+            var showHandoverSheet by remember { mutableStateOf(false) }
+            var showPaymentSheet by remember { mutableStateOf(false) }
+            var receiptEntry by remember { mutableStateOf<com.aoclinic.app.domain.model.LedgerEntry?>(null) }
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -208,7 +213,6 @@ fun PatientCenterScreen(
                     val patientsCache by viewModel.patientsCache.collectAsState()
                     val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
                     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
-                    val isArabic = remember { Locale.getDefault().language == "ar" }
 
                     var selectedProcedure by remember { mutableStateOf<Procedure?>(null) }
                     LaunchedEffect(procedures, pendingProcedureId) {
@@ -217,9 +221,6 @@ fun PatientCenterScreen(
                         }
                     }
                     var selectedVisit by remember { mutableStateOf<Visit?>(null) }
-                    var showHandoverSheet by remember { mutableStateOf(false) }
-                    var showPaymentSheet by remember { mutableStateOf(false) }
-                    var receiptEntry by remember { mutableStateOf<com.aoclinic.app.domain.model.LedgerEntry?>(null) }
 
                     LaunchedEffect(currentPatient.id, member.clinicId) {
                         executionViewModel.initForPatient(member.clinicId, currentPatient.id)
@@ -448,6 +449,27 @@ fun PatientCenterScreen(
                         }
                     }
                 }
+            }
+
+            if (showPaymentSheet && currentPatient != null) {
+                val sheetState = rememberModalBottomSheetState()
+                ReceivePaymentSheet(
+                    sheetState = sheetState,
+                    isArabic = isArabic,
+                    onDismissRequest = { showPaymentSheet = false },
+                    onSavePayment = { amount, method, note ->
+                        viewModel.addPayment(
+                            clinicId = member.clinicId,
+                            patientId = currentPatient.id,
+                            amount = amount,
+                            method = method,
+                            note = note,
+                            byUid = member.uid,
+                            role = effectiveRole
+                        )
+                        showPaymentSheet = false
+                    }
+                )
             }
 
             if (showAlreadyOpenDialog) {

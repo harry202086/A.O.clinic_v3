@@ -663,6 +663,7 @@
     <string name="finance_paid">المدفوع</string>
     <string name="finance_receive_payment">استلام دفعة</string>
     <string name="payment_amount">المبلغ (ج.م)</string>
+    <string name="payment_error_invalid_amount">يرجى إدخال مبلغ صالح</string>
     <string name="payment_method">طريقة الدفع</string>
     <string name="payment_method_cash">كاش</string>
     <string name="payment_method_vodafone">فودافون كاش</string>

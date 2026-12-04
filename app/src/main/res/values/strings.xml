@@ -663,6 +663,7 @@
     <string name="finance_paid">Paid</string>
     <string name="finance_receive_payment">Receive payment</string>
     <string name="payment_amount">Amount (EGP)</string>
+    <string name="payment_error_invalid_amount">Please enter a valid amount</string>
     <string name="payment_method">Payment method</string>
     <string name="payment_method_cash">Cash</string>
     <string name="payment_method_vodafone">Vodafone Cash</string>
