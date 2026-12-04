@@ -782,4 +782,6 @@
     <string name="sync_issue_generic">Some changes were not saved. Check the connection and try again.</string>
     <string name="start_needs_price">Add a price before starting.</string>
     <string name="start_invalid_item">This item cannot be started.</string>
+    <string name="payment_already_recorded">This payment is already recorded.</string>
+    <string name="payment_not_saved">Could not sync payments. If you tapped twice it may already be recorded, check the list.</string>
 </resources>

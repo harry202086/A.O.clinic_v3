@@ -52,6 +52,7 @@ fun FinanceTab(
     onReceivePaymentClick: () -> Unit,
     onPaymentClick: (LedgerEntry) -> Unit,
     onRecalculateBalance: () -> Unit,
+    showRecalculate: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val isOwner = effectiveRole == ClinicRole.OWNER
@@ -101,7 +102,7 @@ fun FinanceTab(
                         )
                     }
 
-                    if (isOwner) {
+                    if (isOwner && showRecalculate) {
                         Box {
                             IconButton(onClick = { menuExpanded = true }) {
                                 Icon(imageVector = Icons.Default.MoreVert, contentDescription = null, tint = AoTheme.colors.ink)

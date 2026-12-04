@@ -14,6 +14,10 @@ import com.aoclinic.app.domain.repository.LedgerRepository
 import com.aoclinic.app.domain.repository.LedgerSyncEvent
 import com.aoclinic.app.domain.repository.PatientEdit
 import com.aoclinic.app.domain.repository.PatientRepository
+import com.aoclinic.app.domain.repository.PostOutcome
+import com.aoclinic.app.domain.repository.TransactionRepository
+import com.aoclinic.app.domain.repository.TxSyncEvent
+import com.aoclinic.app.domain.model.TransactionMath
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,8 +67,25 @@ data class PatientCenterUiState(
 
 class PatientCenterViewModel(
     private val patientRepository: PatientRepository,
-    private val ledgerRepository: LedgerRepository
+    private val ledgerRepository: LedgerRepository,
+    private val transactionRepository: TransactionRepository
 ) : ViewModel() {
+
+    val txEntries = transactionRepository.entries
+    val txSyncEvents = transactionRepository.syncEvents
+    fun observeTransactions(clinicId: String, role: ClinicRole, patientId: String) = transactionRepository.observePatient(clinicId, patientId, role != ClinicRole.OWNER)
+    fun stopTransactionObservation() = transactionRepository.stopObserving()
+    fun postPayment(clinicId: String, patientId: String, nonce: String, amount: Long, method: PaymentMethod, note: String?, byUid: String, role: ClinicRole): PostOutcome {
+        val tx = TransactionMath.payment(
+            patientId = patientId,
+            amount = amount,
+            method = method,
+            note = note,
+            byUid = byUid,
+            id = TransactionMath.paymentId(nonce)
+        )
+        return transactionRepository.post(clinicId, tx, role)
+    }
 
     val ledgerEntries: StateFlow<List<LedgerEntry>> = ledgerRepository.entries
     val ledgerSyncEvents: SharedFlow<LedgerSyncEvent> = ledgerRepository.syncEvents

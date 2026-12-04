@@ -79,7 +79,7 @@ val appModule = module {
     viewModel { ClinicImportViewModel(get()) }
     viewModel { AddPatientViewModel(get()) }
     viewModel { PatientListViewModel(get()) }
-    viewModel { com.aoclinic.app.feature.patients.PatientCenterViewModel(get(), get()) }
+    viewModel { com.aoclinic.app.feature.patients.PatientCenterViewModel(get(), get(), get()) }
     viewModel { com.aoclinic.app.feature.patients.PatientImportViewModel(get()) }
     viewModel { com.aoclinic.app.feature.prices.PriceListViewModel(get()) }
     viewModel { com.aoclinic.app.feature.prices.PriceFamilyViewModel(get()) }

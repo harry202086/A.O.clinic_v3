@@ -782,4 +782,6 @@
     <string name="sync_issue_generic">لم تُحفظ بعض التغييرات. تأكد من الاتصال وحاول مرة أخرى.</string>
     <string name="start_needs_price">أضف سعرًا قبل البدء.</string>
     <string name="start_invalid_item">لا يمكن بدء هذا البند.</string>
+    <string name="payment_already_recorded">الدفعة دي متسجلة قبل كده.</string>
+    <string name="payment_not_saved">في مشكلة في مزامنة الدفعات. لو ضغطت مرتين ممكن تكون اتسجلت، راجع القائمة.</string>
 </resources>
