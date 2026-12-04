@@ -58,7 +58,8 @@ internal fun ChairFlow(
     onComplaintChipsUsed: (Set<String>) -> Unit,
     executionViewModel: ExecutionViewModel = koinViewModel(),
     priceRepository: com.aoclinic.app.domain.repository.PriceRepository = koinInject(),
-    themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
+    themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
+    treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
 ) {
     var stage by remember(show) { mutableStateOf(-1) }
     var pendingChartStarts by remember { mutableStateOf<List<com.aoclinic.app.domain.model.PlanItemDraft>>(emptyList()) }
@@ -165,8 +166,11 @@ internal fun ChairFlow(
             initialSelections = suggestedSelections,
             isStartNow = true,
             onStartNow = { drafts ->
-                pendingChartStarts = drafts
-                stage = 2
+                val c = com.aoclinic.app.domain.model.TreatmentController(treatmentRepo, member.clinicId,
+                    effectiveRole, member.uid, { java.util.UUID.randomUUID().toString() }, { System.currentTimeMillis() })
+                val n = com.aoclinic.app.domain.model.TreatmentBatch.addAll(drafts) { c.addToPlan(patient.id, it, true) }
+                onShowSnackbarMessage(com.aoclinic.app.domain.model.Bilingual("$n started", "تم بدء $n").forLocale(isArabic))
+                onDismiss()
             },
             onContinueProcedure = { proc ->
                 onDismiss()
