@@ -59,6 +59,9 @@ val appModule = module {
     single<com.aoclinic.app.domain.repository.LedgerRepository> {
         com.aoclinic.app.data.repository.LedgerRepositoryImpl(get())
     }
+    single<com.aoclinic.app.domain.repository.TransactionRepository> {
+        com.aoclinic.app.data.repository.TransactionRepositoryImpl(get())
+    }
 
     single { PinStore(androidContext()) }
     single { AppLockManager(get(), get()) }
