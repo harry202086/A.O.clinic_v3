@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ================= AO Clinic v2 =================
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    match /clinics/{clinicId} {
+      allow read, write: if request.auth != null;
+      match /members/{memberId} {
+        allow read, write: if request.auth != null;
+      }
+    }
+    // ================= end AO Clinic v2 =================
+
+    // ================= AO Clinic v3 =================
+    function v3Member(clinicId) {
+      return exists(/databases/$(database)/documents/clinics_v3/$(clinicId)/members/$(request.auth.uid)) ?
+        get(/databases/$(database)/documents/clinics_v3/$(clinicId)/members/$(request.auth.uid)).data : null;
+    }
+
+    function isV3Active(clinicId) {
+      let m = v3Member(clinicId);
+      return m != null && m.status == 'ACTIVE' && m.role in ['OWNER', 'ASSISTANT'];
+    }
+
+    function isV3Owner(clinicId) {
+      let m = v3Member(clinicId);
+      return m != null && m.status == 'ACTIVE' && m.role == 'OWNER';
+    }
+
+    function isV3Clinician(clinicId) {
+      return isV3Owner(clinicId);
+    }
+
+    function v3PlanDiscountOk(clinicId) {
+      return request.resource.data.discountAmount == null || request.resource.data.discountAmount <= 0.0 || isV3Owner(clinicId);
+    }
+
+    match /user_index_v3/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /clinics_v3/{clinicId} {
+      allow read: if isV3Active(clinicId);
+      allow create, update: if isV3Owner(clinicId);
+
+      match /members/{memberId} {
+        allow read: if isV3Active(clinicId);
+        allow create: if isV3Owner(clinicId) && request.resource.data.role in ['OWNER', 'ASSISTANT'];
+        allow update: if isV3Owner(clinicId) && request.resource.data.role in ['OWNER', 'ASSISTANT'];
+        allow delete: if false;
+      }
+
+      match /invitations/{invitationId} {
+        allow read: if isV3Active(clinicId);
+        allow create: if isV3Owner(clinicId) && request.resource.data.role in ['OWNER', 'ASSISTANT'];
+        allow update, delete: if isV3Owner(clinicId);
+      }
+
+      match /team_events/{eventId} {
+        allow read: if isV3Owner(clinicId);
+        allow create: if isV3Active(clinicId) &&
+          request.resource.data.keys().hasOnly(['actorUid', 'type', 'at', 'details']) &&
+          request.resource.data.actorUid == request.auth.uid &&
+          request.resource.data.type is string &&
+          request.resource.data.type.size() >= 1 &&
+          request.resource.data.type.size() <= 40 &&
+          request.resource.data.at is int &&
+          request.resource.data.details is map;
+        allow update, delete: if false;
+      }
+
+      match /patients/{patientId} {
+        allow read: if isV3Active(clinicId);
+        allow create: if (isV3Active(clinicId) && request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'ACTIVE') ||
+                         (isV3Owner(clinicId) && request.resource.data.createdBy == request.auth.uid);
+        allow update: if (isV3Owner(clinicId) && request.resource.data.createdBy == resource.data.createdBy && request.resource.data.createdAt == resource.data.createdAt) ||
+                         (isV3Active(clinicId) && request.resource.data.diff(resource.data).changedKeys().hasOnly(['familyId', 'familyRole', 'updatedAt'])) ||
+                         (isV3Active(clinicId) && request.resource.data.diff(resource.data).changedKeys().hasOnly(['balance', 'updatedAt']) && request.resource.data.balance <= resource.data.balance);
+        allow delete: if false;
+      }
+
+      match /visits/{visitId} {
+        allow read: if isV3Active(clinicId);
+        allow create, delete: if isV3Active(clinicId);
+        allow update: if isV3Clinician(clinicId) || isV3Active(clinicId);
+      }
+
+      match /plan_items/{itemId} {
+        allow read: if isV3Active(clinicId);
+        allow create, update: if isV3Clinician(clinicId) && v3PlanDiscountOk(clinicId);
+        allow delete: if isV3Clinician(clinicId);
+      }
+
+      match /counters/{counterId} {
+        allow read, write: if isV3Active(clinicId);
+      }
+
+      match /sessions/{sessionId} {
+        allow read: if isV3Active(clinicId);
+        allow create, update, delete: if isV3Clinician(clinicId);
+      }
+
+      match /procedures/{procedureId} {
+        allow read: if isV3Active(clinicId);
+        allow create, update: if isV3Clinician(clinicId) && v3PlanDiscountOk(clinicId);
+        allow delete: if isV3Clinician(clinicId);
+      }
+
+      match /findings/{findingId} {
+        allow read: if isV3Active(clinicId);
+        allow create, update, delete: if isV3Clinician(clinicId);
+      }
+
+      match /plans/{planId} {
+        allow read: if isV3Active(clinicId);
+        allow create, update, delete: if isV3Clinician(clinicId);
+      }
+
+      match /price_rows/{rowId} {
+        allow read: if isV3Active(clinicId);
+        allow write: if isV3Owner(clinicId);
+      }
+
+      match /price_events/{eventId} {
+        allow read: if isV3Active(clinicId);
+        allow create: if isV3Owner(clinicId);
+        allow update, delete: if false;
+      }
+
+      match /ledger/{entryId} {
+        allow read: if isV3Active(clinicId);
+        allow create: if isV3Active(clinicId) && (request.resource.data.type != 'CHARGE' || request.resource.data.role in ['OWNER', 'ASSISTANT'] || isV3Owner(clinicId));
+        allow update, delete: if false;
+      }
+    }
+    // ================= end AO Clinic v3 =================
+  }
+}
