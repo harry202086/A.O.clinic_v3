@@ -21,6 +21,8 @@ object TransactionMapper {
         tx.note?.let { map["note"] = it }
         tx.reason?.let { map["reason"] = it }
         tx.reverses?.let { map["reverses"] = it }
+        tx.treatmentId?.let { map["treatmentId"] = it }
+        tx.adjustmentAmount?.let { map["adjustmentAmount"] = it }
         map["dayKey"] = tx.dayKey
         map["createdAtMs"] = tx.createdAtMs
         map["createdBy"] = tx.createdBy
@@ -59,6 +61,8 @@ object TransactionMapper {
         val note = m["note"] as? String
         val reason = m["reason"] as? String
         val reverses = m["reverses"] as? String
+        val treatmentId = m["treatmentId"] as? String
+        val adjustmentAmount = (m["adjustmentAmount"] as? Number)?.toLong()
         val dayKey = (m["dayKey"] as? String) ?: ""
         val createdAtMs = (m["createdAtMs"] as? Number)?.toLong() ?: 0L
         val createdBy = (m["createdBy"] as? String) ?: ""
@@ -82,6 +86,8 @@ object TransactionMapper {
             note = note,
             reason = reason,
             reverses = reverses,
+            treatmentId = treatmentId,
+            adjustmentAmount = adjustmentAmount,
             dayKey = dayKey,
             createdAtMs = createdAtMs,
             createdBy = createdBy,
