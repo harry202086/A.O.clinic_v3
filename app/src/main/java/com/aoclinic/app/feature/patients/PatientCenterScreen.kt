@@ -43,9 +43,6 @@ import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
-import com.aoclinic.app.domain.model.Procedure
-import com.aoclinic.app.domain.model.Session
-import com.aoclinic.app.domain.model.Visit
 import com.aoclinic.app.domain.model.toLedgerEntry
 import com.aoclinic.app.domain.repository.PostOutcome
 import com.aoclinic.app.domain.repository.TxSyncEvent
@@ -69,15 +66,8 @@ fun PatientCenterScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel()
-    val executionViewModel: ExecutionViewModel = koinViewModel()
     val ledgerRepository: com.aoclinic.app.domain.repository.LedgerRepository = koinInject()
 
-    var showAlreadyOpenDialog by remember { mutableStateOf(false) }
-    var pendingAlreadyOpenProcId by remember { mutableStateOf<String?>(null) }
-    var pendingStaleSession by remember { mutableStateOf<Session?>(null) }
-    var pendingStaleProcedure by remember { mutableStateOf<Procedure?>(null) }
-    var pendingProcedureId by remember { mutableStateOf<String?>(null) }
-    var isStarting by remember { mutableStateOf(false) }
     var showChairFlow by remember { mutableStateOf(false) }
     var planStart by remember { mutableStateOf(false) }
 
@@ -91,13 +81,6 @@ fun PatientCenterScreen(
     LaunchedEffect(Unit) {
         chartViewModel.planSyncEvents.collect { event ->
             if (event is com.aoclinic.app.domain.repository.PlanSyncEvent.Rejected) {
-                onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
-            }
-        }
-    }
-    LaunchedEffect(Unit) {
-        executionViewModel.syncEvents.collect { event ->
-            if (event is com.aoclinic.app.domain.repository.ExecutionSyncEvent.Rejected) {
                 onShowSnackbarMessage(formatSyncRejectMessage(context, event.reason))
             }
         }
@@ -232,41 +215,12 @@ fun PatientCenterScreen(
                         }
                     )
 
-                    val executionViewModel: ExecutionViewModel = koinViewModel()
-                    val visits by executionViewModel.visits.collectAsState()
-                    val procedures by executionViewModel.procedures.collectAsState()
-                    val sessions by executionViewModel.sessions.collectAsState()
                     val patientsCache by viewModel.patientsCache.collectAsState()
-val treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
-val allNotes by treatmentRepo.notes.collectAsState()
-val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
+                    val treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
+                    val allNotes by treatmentRepo.notes.collectAsState()
+                    val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
                     val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
                     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
-
-                    var selectedProcedure by remember { mutableStateOf<Procedure?>(null) }
-                    LaunchedEffect(procedures, pendingProcedureId) {
-                        pendingProcedureId?.let { id ->
-                            procedures.firstOrNull { it.id == id }?.let { selectedProcedure = it; pendingProcedureId = null }
-                        }
-                    }
-                    var selectedVisit by remember { mutableStateOf<Visit?>(null) }
-
-                    LaunchedEffect(currentPatient.id, member.clinicId) {
-                        executionViewModel.initForPatient(member.clinicId, currentPatient.id)
-                        if (effectiveRole == ClinicRole.OWNER) {
-                            executionViewModel.closeStaleVisits(member.clinicId, currentPatient.id, member.uid, effectiveRole)
-                        }
-                    }
-
-                    val todayState = remember(visits, sessions, procedures) {
-                        com.aoclinic.app.domain.model.TodayResolver.resolve(
-                            visits = visits,
-                            sessions = sessions,
-                            procedures = procedures,
-                            now = System.currentTimeMillis(),
-                            zone = java.time.ZoneId.systemDefault()
-                        )
-                    }
 
                     run {
                         // Tab Content
@@ -382,71 +336,6 @@ val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == Cl
                             onShowSnackbarMessage(context.getString(R.string.payment_already_recorded))
                         }
                         showPaymentSheet = false
-                    }
-                )
-            }
-
-            if (showAlreadyOpenDialog) {
-                AlreadyOpenDialog(
-                    existingProcedureId = pendingAlreadyOpenProcId,
-                    isArabic = remember { Locale.getDefault().language == "ar" },
-                    onContinueExisting = {
-                        showAlreadyOpenDialog = false
-                        val proc = executionViewModel.procedures.value.firstOrNull { it.id == pendingAlreadyOpenProcId }
-                        if (proc != null && patient != null) {
-                            continueOrDecide(
-                                procedure = proc,
-                                executionViewModel = executionViewModel,
-                                member = member,
-                                patient = patient!!,
-                                effectiveRole = effectiveRole,
-                                context = context,
-                                onOpenProcedure = { },
-                                onShowStaleDialog = { stale, p ->
-                                    pendingStaleSession = stale
-                                    pendingStaleProcedure = p
-                                },
-                                onShowSnackbar = onShowSnackbarMessage
-                            )
-                        }
-                        pendingAlreadyOpenProcId = null
-                    },
-                    onDismiss = {
-                        showAlreadyOpenDialog = false
-                        pendingAlreadyOpenProcId = null
-                    }
-                )
-            }
-
-            if (pendingStaleSession != null && pendingStaleProcedure != null && patient != null) {
-                StaleSessionDecision(
-                    staleSession = pendingStaleSession!!,
-                    procedure = pendingStaleProcedure!!,
-                    isArabic = remember { Locale.getDefault().language == "ar" },
-                    onFinishAndContinue = {
-                        val stale = pendingStaleSession!!
-                        val proc = pendingStaleProcedure!!
-                        pendingStaleSession = null
-                        pendingStaleProcedure = null
-                        val newSessionId = executionViewModel.finishStaleDraftAndContinue(
-                            clinicId = member.clinicId,
-                            patientId = patient!!.id,
-                            staleDraftSession = stale,
-                            procedure = proc,
-                            byUid = member.uid,
-                            role = effectiveRole
-                        )
-                        if (newSessionId == null) {
-                            onShowSnackbarMessage(context.getString(R.string.sync_issue_generic))
-                        }
-                    },
-                    onOpenOld = {
-                        pendingStaleSession = null
-                        pendingStaleProcedure = null
-                    },
-                    onDismiss = {
-                        pendingStaleSession = null
-                        pendingStaleProcedure = null
                     }
                 )
             }
