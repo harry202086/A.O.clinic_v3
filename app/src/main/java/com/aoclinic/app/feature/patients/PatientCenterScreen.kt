@@ -158,7 +158,6 @@ fun PatientCenterScreen(
         } else {
             val currentPatient = patient!!
             val isArabic = remember { Locale.getDefault().language == "ar" }
-            var showHandoverSheet by remember { mutableStateOf(false) }
             var showPaymentSheet by remember { mutableStateOf(false) }
             var receiptEntry by remember { mutableStateOf<com.aoclinic.app.domain.model.LedgerEntry?>(null) }
             Column(
@@ -389,7 +388,7 @@ fun PatientCenterScreen(
                                         )
                                     },
                                     onStartFromPlanClick = { viewModel.selectTab(2) },
-                                    onHandoverClick = { showHandoverSheet = true }
+                                    onHandoverClick = {}
                                 )
                                     var lastComplaintChips by remember(currentPatient.id) { mutableStateOf<Set<String>>(emptySet()) }
                                     ChairFlow(
