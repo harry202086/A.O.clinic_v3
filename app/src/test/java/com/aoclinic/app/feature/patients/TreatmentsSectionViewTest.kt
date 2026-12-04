@@ -28,10 +28,17 @@ class TreatmentsSectionViewTest {
         rule.onNodeWithText("Done (", substring = true).assertDoesNotExist()
     }
     @Test
-    fun planShowsPlannedAndHistory() {
+    fun planShowsPlannedOnly() {
         show(TreatmentView.PLAN)
         rule.onNodeWithText("Planned (", substring = true).assertExists()
+        rule.onNodeWithText("Done (", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("In progress (", substring = true).assertDoesNotExist()
+    }
+    @Test
+    fun historyShowsClosedOnly() {
+        show(TreatmentView.HISTORY)
         rule.onNodeWithText("Done (", substring = true).assertExists()
+        rule.onNodeWithText("Planned (", substring = true).assertDoesNotExist()
         rule.onNodeWithText("In progress (", substring = true).assertDoesNotExist()
     }
 }

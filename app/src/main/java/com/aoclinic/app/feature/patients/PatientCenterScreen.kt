@@ -421,6 +421,14 @@ fun PatientCenterScreen(
                                     )
                                 }
                             }
+                            1 -> {
+                                TreatmentsPanel(
+                                    member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
+                                    onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
+                                    showEmpty = true,
+                                    view = TreatmentView.HISTORY
+                                )
+                            }
                             2 -> {
                                 TreatmentsPanel(
                                     member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,

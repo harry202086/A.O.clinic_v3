@@ -14,7 +14,19 @@ import com.aoclinic.app.domain.model.Bilingual
 import com.aoclinic.app.domain.model.TreatmentRow
 import com.aoclinic.app.domain.model.TreatmentScreenState
 
-enum class TreatmentView { ALL, TODAY, PLAN }
+enum class TreatmentView { ALL, TODAY, PLAN, HISTORY }
+
+fun TreatmentView.hasRows(s: TreatmentScreenState) = when (this) {
+    TreatmentView.ALL -> true
+    TreatmentView.TODAY -> s.inProgress.isNotEmpty()
+    TreatmentView.PLAN -> s.planned.isNotEmpty()
+    else -> s.done.isNotEmpty() || s.cancelled.isNotEmpty()
+}
+fun TreatmentView.hint(): Bilingual = when (this) {
+    TreatmentView.PLAN -> Bilingual("No planned treatments.", "مفيش علاجات مخططة.")
+    TreatmentView.HISTORY -> Bilingual("No treatment history yet.", "مفيش سجل علاجي لسه.")
+    else -> Bilingual("No treatments yet. Diagnose a tooth on the chart.", "مفيش علاجات لسه. شخّص سن من الرسم.")
+}
 
 @Composable
 fun TreatmentsSection(
@@ -37,9 +49,9 @@ fun TreatmentsSection(
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (view != TreatmentView.PLAN) group("In progress", "جاري", state.inProgress, null)
-        if (view != TreatmentView.TODAY) group("Planned", "مخطط", state.planned, state.plannedTotal)
-        if (view != TreatmentView.TODAY) group("Done", "تم", state.done, state.doneTotal)
-        if (view != TreatmentView.TODAY) group("Cancelled", "ملغي", state.cancelled, null)
+        if (view == TreatmentView.ALL || view == TreatmentView.TODAY) group("In progress", "جاري", state.inProgress, null)
+        if (view == TreatmentView.ALL || view == TreatmentView.PLAN) group("Planned", "مخطط", state.planned, state.plannedTotal)
+        if (view == TreatmentView.ALL || view == TreatmentView.HISTORY) group("Done", "تم", state.done, state.doneTotal)
+        if (view == TreatmentView.ALL || view == TreatmentView.HISTORY) group("Cancelled", "ملغي", state.cancelled, null)
     }
 }

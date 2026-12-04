@@ -44,15 +44,16 @@ fun TreatmentsPanel(
     val list by repo.treatments.collectAsState()
     var cancelId by remember { mutableStateOf<String?>(null) }
     var priceId by remember { mutableStateOf<String?>(null) }
-    if (list.isEmpty()) {
+    val st = model.state()
+    if (list.isEmpty() || !view.hasRows(st)) {
         if (showEmpty) androidx.compose.material3.Text(
-            com.aoclinic.app.domain.model.Bilingual("No treatments yet. Diagnose a tooth on the chart.", "مفيش علاجات لسه. شخّص سن من الرسم.").forLocale(isArabic),
+            view.hint().forLocale(isArabic),
             color = com.aoclinic.app.core.ui.theme.AoTheme.colors.muted
         )
         return
     }
     TreatmentsSection(
-        model.state(), isArabic, { model.start(it) }, { model.finish(it) },
+        st, isArabic, { model.start(it) }, { model.finish(it) },
         { cancelId = it }, { priceId = it }, modifier, view
     )
     cancelId?.let { id ->

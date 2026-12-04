@@ -132,7 +132,7 @@ class PatientCenterViewModel(
     }
 
     fun selectTab(index: Int) {
-        val target = if (index == 1) 0 else index
+        val target = index
         _internalState.update { it.copy(selectedTab = target) }
     }
 
