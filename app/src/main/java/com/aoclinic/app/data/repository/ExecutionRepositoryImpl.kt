@@ -3,6 +3,8 @@ package com.aoclinic.app.data.repository
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.FindingScope
 import com.aoclinic.app.domain.model.LedgerType
+import com.aoclinic.app.domain.model.TransactionMapper
+import com.aoclinic.app.domain.model.TransactionMath
 import com.aoclinic.app.domain.model.NextStep
 import com.aoclinic.app.domain.model.PlanItem
 import com.aoclinic.app.domain.model.PlanItemDraft
@@ -473,6 +475,11 @@ class ExecutionRepositoryImpl(
             }
         }
 
+        if (listAmt != Math.rint(listAmt) || listAmt > 10_000_000.0 || (discAmt != null && discAmt != Math.rint(discAmt))) {
+            synchronized(inFlightKeys) { inFlightKeys.remove(key) }
+            return StartOutcome.Failed("price_not_whole")
+        }
+
         val patientRef = firestore
             .collection("clinics_v3")
             .document(clinicId)
@@ -543,34 +550,27 @@ class ExecutionRepositoryImpl(
         )
         batch.update(itemRef, itemUpdateMap)
 
-        val ledgerRef = patientRef.collection("ledger").document()
-        val ledgerMap = mutableMapOf<String, Any>(
-            "id" to ledgerRef.id,
-            "patientId" to patientId,
-            "type" to LedgerType.CHARGE.name,
-            "amount" to netAmt,
-            "listAmount" to listAmt,
-            "procedureId" to procId,
-            "planItemId" to item.id,
-            "visitId" to visitId,
-            "description" to ProcedureLabelFormatter.formatPlanItem(item, notation, isArabic),
-            "createdAt" to now,
-            "createdBy" to doctorUid,
-            "schemaVersion" to 1
+        val chargeTx = TransactionMath.charge(
+            patientId = patientId,
+            procedureId = procId,
+            planItemId = item.id,
+            visitId = visitId,
+            listAmount = listAmt.toLong(),
+            discountAmount = (discAmt ?: 0.0).toLong(),
+            discountReason = discountReason?.trim()?.take(300)?.takeIf { it.isNotBlank() },
+            note = ProcedureLabelFormatter.formatPlanItem(item, notation, isArabic).take(200),
+            byUid = doctorUid,
+            nowMs = now
         )
-        if (discAmt != null) {
-            ledgerMap["discountAmount"] = discAmt
-        }
-        val trimmedDiscReason = discountReason?.trim()?.take(300)
-        if (!trimmedDiscReason.isNullOrBlank()) {
-            ledgerMap["discountReason"] = trimmedDiscReason
-        }
-        batch.set(ledgerRef, ledgerMap)
-
+        batch.set(
+            firestore.collection("clinics_v3").document(clinicId).collection("transactions").document(chargeTx.id),
+            TransactionMapper.toMap(chargeTx)
+        )
         batch.update(
             patientRef,
             mapOf(
-                "balance" to FieldValue.increment(netAmt),
+                "balance" to FieldValue.increment(chargeTx.balanceEffect),
+                "lastTxId" to chargeTx.id,
                 "updatedAt" to now
             )
         )
