@@ -346,14 +346,6 @@ fun TodayTab(
                 style = AoButtonStyle.Secondary,
                 modifier = Modifier.fillMaxWidth()
             )
-
-            // (7) Hand over the patient Button
-            AoButton(
-                text = stringResource(R.string.handover_button),
-                onClick = onHandoverClick,
-                enabled = todayVisit != null,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 

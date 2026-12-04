@@ -339,10 +339,10 @@ fun PatientCenterScreen(
                                     )
                                     TodayTab(
                                     todayVisit = todayState.todayVisit,
-                                    unfinishedSessions = todayState.unfinishedSessions,
-                                    todaySessions = todayState.todaySessions,
-                                    procedures = procedures,
-                                    allSessions = sessions,
+                                    unfinishedSessions = emptyList(),
+                                    todaySessions = emptyList(),
+                                    procedures = emptyList(),
+                                    allSessions = emptyList(),
                                     storedBalance = currentPatient.balance,
                                     effectiveRole = effectiveRole,
                                     notation = notation,
