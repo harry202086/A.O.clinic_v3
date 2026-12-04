@@ -170,7 +170,7 @@ fun AddToPlanSheet(
         drafts.mapIndexed { idx, draft ->
             val listPrice = draft.priceAmount
             val manPrice = manualPrices[idx]?.toDoubleOrNull()
-            val listPriceFmt = if (listPrice != null) "${listPrice.toInt()} EGP" else null
+            val listPriceFmt = if (listPrice != null) "${listPrice.toInt()} ${if (isArabic) "ج.م" else "EGP"}" else null
             val pInfo = Triple(manPrice, listPrice, listPriceFmt)
 
             PlanRules.flags(
@@ -470,7 +470,7 @@ fun AddToPlanSheet(
 
                 if (fam.id == "complete_denture") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(text = "Arch", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                        Text(text = if (isArabic) "القوس" else "Arch", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             val currentArch = selections["arch"] ?: "upper"
                             FilterChip(
@@ -518,7 +518,7 @@ fun AddToPlanSheet(
                 )
 
                 if (drafts.isEmpty()) {
-                    Text(text = "Please select teeth or configuration.", fontSize = 12.sp, color = AoTheme.colors.muted)
+                    Text(text = if (isArabic) "اختر الأسنان أو الإعدادات." else "Please select teeth or configuration.", fontSize = 12.sp, color = AoTheme.colors.muted)
                 } else {
                     var totalSum = 0.0
 
@@ -654,7 +654,7 @@ fun AddToPlanSheet(
                                     ) {
                                         Text(text = label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
                                         val priceText = if (effectivePrice != null) {
-                                            "${effectivePrice.toInt()} EGP"
+                                            "${effectivePrice.toInt()} ${if (isArabic) "ج.م" else "EGP"}"
                                         } else {
                                             stringResource(R.string.plan_no_price)
                                         }
@@ -683,8 +683,8 @@ fun AddToPlanSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(text = "Total Preview:", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                        Text(text = "${totalSum.toInt()} EGP", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
+                        Text(text = if (isArabic) "الإجمالي:" else "Total Preview:", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                        Text(text = "${totalSum.toInt()} ${if (isArabic) "ج.م" else "EGP"}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.primary)
                     }
                 }
 

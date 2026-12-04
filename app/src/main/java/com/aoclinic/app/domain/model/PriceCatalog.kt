@@ -104,10 +104,10 @@ object PriceCatalog {
             id = "indirect_coverage",
             label = Bilingual("Coverage", "التغطية"),
             values = listOf(
-                DimensionValue("inlay", Bilingual("Inlay", "Inlay")),
-                DimensionValue("onlay", Bilingual("Onlay", "Onlay")),
-                DimensionValue("overlay", Bilingual("Overlay", "Overlay")),
-                DimensionValue("endocrown", Bilingual("Endocrown", "Endocrown"))
+                DimensionValue("inlay", Bilingual("Inlay", "إنلاي")),
+                DimensionValue("onlay", Bilingual("Onlay", "أونلاي")),
+                DimensionValue("overlay", Bilingual("Overlay", "أوفرلاي")),
+                DimensionValue("endocrown", Bilingual("Endocrown", "إندوكراون"))
             )
         ),
         "indirect_material" to Dimension(
@@ -180,8 +180,8 @@ object PriceCatalog {
             id = "denture_repair_type",
             label = Bilingual("Type", "النوع"),
             values = listOf(
-                DimensionValue("reline", Bilingual("Reline", "Reline")),
-                DimensionValue("rebase", Bilingual("Rebase", "Rebase")),
+                DimensionValue("reline", Bilingual("Reline", "إعادة تبطين")),
+                DimensionValue("rebase", Bilingual("Rebase", "إعادة قاعدة")),
                 DimensionValue("repair_fracture", Bilingual("Fracture repair", "إصلاح كسر")),
                 DimensionValue("add_tooth", Bilingual("Add a tooth", "إضافة سن"))
             )
@@ -200,11 +200,11 @@ object PriceCatalog {
             id = "xray_type",
             label = Bilingual("Type", "النوع"),
             values = listOf(
-                DimensionValue("periapical", Bilingual("Periapical", "Periapical")),
-                DimensionValue("bitewing", Bilingual("Bitewing", "Bitewing")),
-                DimensionValue("occlusal", Bilingual("Occlusal", "Occlusal")),
-                DimensionValue("panoramic", Bilingual("Panoramic", "Panoramic")),
-                DimensionValue("cephalometric", Bilingual("Cephalometric", "Cephalometric")),
+                DimensionValue("periapical", Bilingual("Periapical", "أشعة حول الذروة")),
+                DimensionValue("bitewing", Bilingual("Bitewing", "أشعة عضّ")),
+                DimensionValue("occlusal", Bilingual("Occlusal", "أشعة إطباقية")),
+                DimensionValue("panoramic", Bilingual("Panoramic", "أشعة بانورامية")),
+                DimensionValue("cephalometric", Bilingual("Cephalometric", "أشعة سيفالومترية")),
                 DimensionValue("cbct_small", Bilingual("CBCT small", "CBCT صغير")),
                 DimensionValue("cbct_large", Bilingual("CBCT large", "CBCT كبير"))
             )
@@ -214,9 +214,9 @@ object PriceCatalog {
     val FAMILIES = listOf(
         PriceFamily("endo_rct", "endo", Bilingual("Root canal treatment", "علاج عصب كامل"), PricingMode.FIXED, listOf("tooth3")),
         PriceFamily("endo_retreat", "endo", Bilingual("Root canal retreatment", "إعادة علاج عصب"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("endo_apexification", "endo", Bilingual("Apexification", "Apexification"), PricingMode.STAGED, listOf("stage", "tooth3")),
-        PriceFamily("endo_apexogenesis", "endo", Bilingual("Apexogenesis", "Apexogenesis"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("endo_revasc", "endo", Bilingual("Revascularization", "Revascularization"), PricingMode.STAGED, listOf("stage", "tooth3")),
+        PriceFamily("endo_apexification", "endo", Bilingual("Apexification", "إغلاق الذروة"), PricingMode.STAGED, listOf("stage", "tooth3")),
+        PriceFamily("endo_apexogenesis", "endo", Bilingual("Apexogenesis", "استكمال نمو الذروة"), PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("endo_revasc", "endo", Bilingual("Revascularization", "إعادة تكوين الأوعية"), PricingMode.STAGED, listOf("stage", "tooth3")),
         PriceFamily("vpt_direct_cap", "endo", Bilingual("Direct pulp capping", "تغطية لب مباشرة"), PricingMode.FIXED, listOf("tooth3")),
         PriceFamily("vpt_partial_pulpotomy", "endo", Bilingual("Partial pulpotomy", "بتر لب جزئي"), PricingMode.FIXED, listOf("tooth3")),
         PriceFamily("vpt_adult_pulpotomy", "endo", Bilingual("Adult pulpotomy", "بتر لب كامل للبالغين"), PricingMode.FIXED, listOf("tooth3")),
