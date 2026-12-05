@@ -966,4 +966,6 @@
     <string name="pc_family_xray">أشعة</string>
     <string name="pc_family_scaling_polish">تنظيف وتلميع</string>
     <string name="pc_family_deep_scaling">تنظيف عميق (لكل ربع)</string>
+    <string name="tooth_file_title">ملف السن</string>
+    <string name="tooth_file_empty">مفيش حاجة متسجلة على السن ده لسه.</string>
 </resources>

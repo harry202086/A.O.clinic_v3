@@ -966,4 +966,6 @@
     <string name="pc_family_xray">X-ray</string>
     <string name="pc_family_scaling_polish">Scaling and polishing</string>
     <string name="pc_family_deep_scaling">Deep scaling (per quadrant)</string>
+    <string name="tooth_file_title">Tooth file</string>
+    <string name="tooth_file_empty">Nothing recorded on this tooth yet.</string>
 </resources>

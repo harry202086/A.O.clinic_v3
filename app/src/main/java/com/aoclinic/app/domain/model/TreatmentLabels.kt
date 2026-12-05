@@ -37,7 +37,7 @@ object TreatmentLabels {
         (dim?.let { stringResource(it.labelRes) } ?: k) + ": " + value
     }.joinToString(", ")
 
-    fun selections(t: Treatment, ar: Boolean): String = t.selections.entries.map { (k, v) ->
+    fun selections(t: Treatment, ar: Boolean): String = t.selections.entries.map { (_, _) ->
         val dimLabel = if (ar) "الخامة" else "Material"
         val value = if (ar) "بورسلين" else "Porcelain"
         "$dimLabel: $value"

@@ -146,7 +146,11 @@ fun PatientCenterScreen(
             val currentPatient = patient!!
             val isArabic = remember { Locale.getDefault().language == "ar" }
             var showPaymentSheet by remember { mutableStateOf(false) }
+            var toothFile by remember { mutableStateOf<Int?>(null) }
             var receiptEntry by remember { mutableStateOf<com.aoclinic.app.domain.model.LedgerEntry?>(null) }
+            val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
+            val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
+
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -219,8 +223,6 @@ fun PatientCenterScreen(
                     val treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
                     val allNotes by treatmentRepo.notes.collectAsState()
                     val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
-                    val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
-                    val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
 
                     run {
                         // Tab Content
@@ -233,7 +235,8 @@ fun PatientCenterScreen(
                                         effectiveRole = effectiveRole,
                                         chartViewModel = chartViewModel,
                                         onDiagnose = { planStart = false; showChairFlow = true },
-                                        onPlanFinding = { planStart = true; showChairFlow = true }
+                                        onPlanFinding = { planStart = true; showChairFlow = true },
+                                        onOpenTooth = { toothFile = it }
                                     )
                                     TreatmentsPanel(
                                         member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
@@ -315,7 +318,7 @@ fun PatientCenterScreen(
                 }
             }
 
-            if (showPaymentSheet && currentPatient != null) {
+            if (showPaymentSheet) {
                 val sheetState = rememberModalBottomSheetState()
                 ReceivePaymentSheet(
                     sheetState = sheetState,
@@ -339,6 +342,8 @@ fun PatientCenterScreen(
                     }
                 )
             }
+
+            toothFile?.let { tooth -> ToothFileScreen(tooth = tooth, patientName = currentPatient.fullName, clinicId = member.clinicId, patientId = currentPatient.id, notation = notation, onClose = { toothFile = null }) }
         }
     }
 }
