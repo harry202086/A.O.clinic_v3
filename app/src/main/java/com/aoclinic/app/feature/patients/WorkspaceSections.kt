@@ -1,0 +1,37 @@
+package com.aoclinic.app.feature.patients
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aoclinic.app.R
+import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.components.AoButtonStyle
+import com.aoclinic.app.core.ui.theme.AoTheme
+import com.aoclinic.app.domain.model.*
+
+@Composable
+fun WorkspaceCommonSections(
+    row: TreatmentRow, isArabic: Boolean, section: WorkspaceSection,
+    notes: List<TreatmentNote>, onPrice: () -> Unit
+) {
+    val t = row.treatment
+    when (section) {
+        WorkspaceSection.DETAILS -> {
+            Text(TreatmentLabels.specialty(t, isArabic), fontSize = 13.sp, color = AoTheme.colors.ink)
+            Text(TreatmentLabels.selections(t, isArabic), fontSize = 13.sp, color = AoTheme.colors.muted)
+        }
+        WorkspaceSection.NOTES -> {
+            if (notes.isEmpty()) Text(stringResource(R.string.tx_no_notes), fontSize = 13.sp, color = AoTheme.colors.muted)
+            notes.forEach { Text(it.text, fontSize = 13.sp, color = AoTheme.colors.ink) }
+        }
+        WorkspaceSection.PRICE -> {
+            Text((row.amount ?: t.listAmount ?: 0L).toString() + " " + stringResource(R.string.tx_egp), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+            if (row.canOverride) AoButton(stringResource(R.string.tx_change_price), onPrice, Modifier.fillMaxWidth(), AoButtonStyle.Secondary)
+        }
+    }
+}
