@@ -1,7 +1,10 @@
 package com.aoclinic.app.feature.patients
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,6 +37,19 @@ fun WorkspaceCommonSections(
         WorkspaceSection.PRICE -> {
             Text((row.amount ?: t.listAmount ?: 0L).toString() + " " + stringResource(R.string.tx_egp), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
             if (row.canOverride) AoButton(stringResource(R.string.tx_change_price), onPrice, Modifier.fillMaxWidth(), AoButtonStyle.Secondary)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WorkspaceSheet(
+    row: TreatmentRow, isArabic: Boolean, role: ClinicRole, notation: ToothNotation,
+    notes: List<TreatmentNote>, onPrice: () -> Unit, onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        WorkspaceContent(row, isArabic, role, notation, onDismiss) { section ->
+            WorkspaceCommonSections(row, isArabic, section, notes, onPrice)
         }
     }
 }

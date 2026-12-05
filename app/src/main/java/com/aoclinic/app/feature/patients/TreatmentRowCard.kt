@@ -1,5 +1,6 @@
 package com.aoclinic.app.feature.patients
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ fun TreatmentRowCard(
     onCancel: () -> Unit,
     onPrice: () -> Unit,
     onCanals: (() -> Unit)? = null,
+    onOpen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     notation: ToothNotation = ToothNotation.PALMER
 ) {
@@ -45,7 +47,7 @@ fun TreatmentRowCard(
         TreatmentStatus.DONE -> AoPillTone.Success
         TreatmentStatus.CANCELLED -> AoPillTone.Warning
     }
-    AoCard(modifier = modifier.fillMaxWidth()) {
+    AoCard(modifier = modifier.fillMaxWidth().then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(TreatmentLabels.family(t.familyId, isArabic), fontSize = 15.sp,

@@ -47,6 +47,8 @@ fun TreatmentsPanel(
     var cancelId by remember { mutableStateOf<String?>(null) }
     var priceId by remember { mutableStateOf<String?>(null) }
     var canalId by remember { mutableStateOf<String?>(null) }
+    var openId by remember { mutableStateOf<String?>(null) }
+    val notes by repo.notes.collectAsState()
     val st = model.state()
     if (list.isEmpty() || !view.hasRows(st)) {
         if (showEmpty) androidx.compose.material3.Text(
@@ -57,13 +59,17 @@ fun TreatmentsPanel(
     }
     TreatmentsSection(
         st, isArabic, { model.start(it) }, { model.finish(it) },
-        { cancelId = it }, { priceId = it }, modifier, view, notation, onCanals = { canalId = it }
+        { cancelId = it }, { priceId = it }, modifier, view, notation, onCanals = if (canOpenWorkspace(role)) { { id: String -> canalId = id } } else null, onOpen = if (canOpenWorkspace(role)) { { id: String -> openId = id } } else null
     )
     cancelId?.let { id ->
         CancelTreatmentDialog(isArabic, { cancelId = null }) { model.cancel(id, it); cancelId = null }
     }
     list.firstOrNull { it.id == canalId }?.let { t ->
         CanalSheet(t, clinicId, patientId, uid, isArabic, { canalId = null })
+    }
+    val openRow = with(st) { (planned + inProgress + done + cancelled).firstOrNull { it.treatment.id == openId } }
+    if (canOpenWorkspace(role) && openRow != null) {
+        WorkspaceSheet(openRow, isArabic, role, notation, notes.filter { it.treatmentId == openRow.treatment.id }, { priceId = openRow.treatment.id }, { openId = null })
     }
     list.firstOrNull { it.id == priceId }?.let { t ->
         PriceChangeDialog(t.listAmount, t.effectiveAmount, isArabic, { priceId = null }) { p, r ->
