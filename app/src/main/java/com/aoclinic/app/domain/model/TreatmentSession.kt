@@ -4,6 +4,9 @@ data class TreatmentSession(
     val id: String,
     val patientId: String,
     val treatmentId: String,
+    val sessionNo: Int = 1,
+    val canalSnapshot: List<RootCanals> = emptyList(),
+    val selections: Map<String, String> = emptyMap(),
     val teeth: List<Int> = emptyList(),
     val sessionDate: Long,
     val done: String,
@@ -19,6 +22,9 @@ object SessionMapper {
         map["id"] = s.id
         map["patientId"] = s.patientId
         map["treatmentId"] = s.treatmentId
+        map["sessionNo"] = s.sessionNo.toLong()
+        map["canalSnapshot"] = CanalMapper.rootsToMaps(s.canalSnapshot)
+        map["selections"] = s.selections
         map["teeth"] = s.teeth.map { it.toLong() }
         map["sessionDate"] = s.sessionDate
         map["done"] = s.done
@@ -36,6 +42,17 @@ object SessionMapper {
         val done = m["done"] as? String ?: return null
         val createdBy = m["createdBy"] as? String ?: return null
         val sessionDate = (m["sessionDate"] as? Number)?.toLong() ?: return null
+        val sessionNo = (m["sessionNo"] as? Number)?.toInt() ?: 1
+        val canalSnapshot = CanalMapper.rootsFromMaps(m["canalSnapshot"])
+        val selections = (m["selections"] as? Map<*, *>)
+            ?.entries
+            ?.mapNotNull { e ->
+                val k = e.key as? String
+                val v = e.value as? String
+                if (k != null && v != null) k to v else null
+            }
+            ?.toMap()
+            ?: emptyMap()
         val teeth = (m["teeth"] as? List<*>)
             ?.mapNotNull { (it as? Number)?.toInt() }
             ?: emptyList()
@@ -43,6 +60,9 @@ object SessionMapper {
             id = (m["id"] as? String) ?: docId,
             patientId = patientId,
             treatmentId = treatmentId,
+            sessionNo = sessionNo,
+            canalSnapshot = canalSnapshot,
+            selections = selections,
             teeth = teeth,
             sessionDate = sessionDate,
             done = done,

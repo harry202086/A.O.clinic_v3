@@ -11,6 +11,22 @@ class SessionMapperTest {
             id = "s1",
             patientId = "p1",
             treatmentId = "t1",
+            sessionNo = 2,
+            canalSnapshot = listOf(
+                RootCanals(
+                    rootName = "Mesial",
+                    canals = listOf(
+                        Canal(
+                            name = "M-B",
+                            workingLengthTenths = 205,
+                            apicalSize = 25,
+                            taper = 4,
+                            obturated = true
+                        )
+                    )
+                )
+            ),
+            selections = mapOf("material" to "gutta"),
             teeth = listOf(16, 17),
             sessionDate = 1000L,
             done = "Root canal instrumentation",
@@ -31,6 +47,7 @@ class SessionMapperTest {
             id = "s1",
             patientId = "p1",
             treatmentId = "t1",
+            sessionNo = 1,
             teeth = listOf(16),
             sessionDate = 1000L,
             done = "Done",

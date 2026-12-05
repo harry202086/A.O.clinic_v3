@@ -1112,11 +1112,14 @@ service cloud.firestore {
     }
 
     function v3TSessOk(p, d) {
-      return d.keys().hasOnly(['id','patientId','treatmentId','teeth','sessionDate','done','anesthesia','material','createdAt','createdBy','schemaVersion'])
-        && d.keys().hasAll(['id','patientId','treatmentId','sessionDate','done','createdAt','createdBy'])
+      return d.keys().hasOnly(['id','patientId','treatmentId','sessionNo','canalSnapshot','selections','teeth','sessionDate','done','anesthesia','material','createdAt','createdBy','schemaVersion'])
+        && d.keys().hasAll(['id','patientId','treatmentId','sessionNo','sessionDate','done','createdAt','createdBy'])
         && d.id is string
         && d.patientId == p
         && d.treatmentId is string
+        && d.sessionNo is int && d.sessionNo >= 1 && d.sessionNo <= 50
+        && d.get('canalSnapshot', []) is list && d.get('canalSnapshot', []).size() <= 40
+        && d.get('selections', {}) is map
         && d.sessionDate is int
         && d.done is string && d.done.size() >= 1 && d.done.size() <= 2000
         && d.get('teeth', []) is list && d.get('teeth', []).size() <= 32
