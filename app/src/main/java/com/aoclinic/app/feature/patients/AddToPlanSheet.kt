@@ -124,11 +124,10 @@ fun AddToPlanSheet(
     var manualReasons by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
 
     val families = remember { PriceCatalog.FAMILIES }
-    val filteredFamilies = remember(searchQuery, selection.selected, planContext, isArabic) {
+    val filteredFamilies = remember(searchQuery, selection.selected, planContext, context) {
         families.filter { fam ->
-            val name = fam.name.forLocale(isArabic)
-            val nameEn = fam.name.en
-            val matchesSearch = searchQuery.isBlank() || name.contains(searchQuery, ignoreCase = true) || nameEn.contains(searchQuery, ignoreCase = true)
+            val name = context.getString(fam.nameRes)
+            val matchesSearch = searchQuery.isBlank() || name.contains(searchQuery, ignoreCase = true)
             if (!matchesSearch) return@filter false
 
             val def = FamilyRules.get(fam.id)
@@ -330,7 +329,7 @@ fun AddToPlanSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = family.name.forLocale(isArabic),
+                                    text = stringResource(family.nameRes),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = AoTheme.colors.ink
@@ -353,7 +352,7 @@ fun AddToPlanSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = fam.name.forLocale(isArabic),
+                            text = stringResource(fam.nameRes),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = AoTheme.colors.ink
@@ -426,7 +425,7 @@ fun AddToPlanSheet(
                         if (allowedValues.isNotEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    text = dim.label.forLocale(isArabic),
+                                    text = stringResource(dim.labelRes),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AoTheme.colors.ink
@@ -449,7 +448,7 @@ fun AddToPlanSheet(
                                             },
                                             label = {
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(v.label.forLocale(isArabic), fontSize = 13.sp)
+                                                    Text(stringResource(v.labelRes), fontSize = 13.sp)
                                                     if (isUnusual) {
                                                         Spacer(modifier = Modifier.width(4.dp))
                                                         Icon(
@@ -534,10 +533,11 @@ fun AddToPlanSheet(
                                 totalSum += effectivePrice
                             }
 
+                            val familyName = stringResource(fam.nameRes)
                             val label = when {
                                 draft.teeth.isNotEmpty() -> draft.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }
                                 draft.arch != null -> draft.arch
-                                else -> fam.name.forLocale(isArabic)
+                                else -> familyName
                             }
 
                             val existing = draftDuplicates[idx]
