@@ -10,7 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.aoclinic.app.core.ui.components.AoTextField
-import com.aoclinic.app.domain.model.Bilingual
+import androidx.compose.ui.res.stringResource
+import com.aoclinic.app.R
 import com.aoclinic.app.domain.model.PriceChangeForm
 import com.aoclinic.app.domain.model.PriceChangeResult
 
@@ -19,24 +20,23 @@ fun PriceChangeDialog(
     listAmount: Long?, current: Long?, isArabic: Boolean,
     onDismiss: () -> Unit, onConfirm: (Long, String) -> Unit
 ) {
-    fun l(en: String, ar: String) = Bilingual(en, ar).forLocale(isArabic)
     var price by remember { mutableStateOf(current?.toString() ?: "") }
     var reason by remember { mutableStateOf("") }
     val r = PriceChangeForm.validate(listAmount, price, reason)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(l("Change price", "تغيير السعر")) },
+        title = { Text(stringResource(R.string.tx_change_price)) },
         text = {
             Column {
-                AoTextField(l("New price", "السعر الجديد"), price, { price = it })
-                AoTextField(l("Reason", "السبب"), reason, { reason = it }, singleLine = false)
+                AoTextField(stringResource(R.string.tx_new_price), price, { price = it })
+                AoTextField(stringResource(R.string.tx_reason), reason, { reason = it }, singleLine = false)
             }
         },
         confirmButton = {
             TextButton(
                 onClick = { (r as? PriceChangeResult.Valid)?.let { onConfirm(it.newFinal, it.reason) } },
                 enabled = r is PriceChangeResult.Valid
-            ) { Text(l("Confirm", "تأكيد")) }
+            ) { Text(stringResource(R.string.tx_confirm)) }
         }
     )
 }

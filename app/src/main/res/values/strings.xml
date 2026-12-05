@@ -803,4 +803,12 @@
     <string name="tx_empty_all">No treatments yet. Diagnose a tooth on the chart.</string>
     <string name="tx_details">Details</string>
     <string name="tx_notes">Notes</string>
+    <string name="tx_change_price">Change price</string>
+    <string name="tx_new_price">New price</string>
+    <string name="tx_reason">Reason</string>
+    <string name="tx_confirm">Confirm</string>
+    <string name="tx_back">Back</string>
+    <string name="tx_cancel_treatment">Cancel treatment</string>
+    <string name="tx_started">%1$s started</string>
+    <string name="tx_added">%1$s added</string>
 </resources>

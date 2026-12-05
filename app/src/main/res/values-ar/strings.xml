@@ -803,4 +803,12 @@
     <string name="tx_empty_all">مفيش علاجات لسه. شخّص سن من الرسم.</string>
     <string name="tx_details">التفاصيل</string>
     <string name="tx_notes">الملاحظات</string>
+    <string name="tx_change_price">تغيير السعر</string>
+    <string name="tx_new_price">السعر الجديد</string>
+    <string name="tx_reason">السبب</string>
+    <string name="tx_confirm">تأكيد</string>
+    <string name="tx_back">رجوع</string>
+    <string name="tx_cancel_treatment">إلغاء العلاج</string>
+    <string name="tx_started">تم بدء %1$s</string>
+    <string name="tx_added">تمت إضافة %1$s</string>
 </resources>

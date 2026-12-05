@@ -9,21 +9,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.aoclinic.app.core.ui.components.AoTextField
-import com.aoclinic.app.domain.model.Bilingual
+import androidx.compose.ui.res.stringResource
+import com.aoclinic.app.R
 import com.aoclinic.app.domain.model.TreatmentInput
 
 @Composable
 fun CancelTreatmentDialog(isArabic: Boolean, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    fun l(en: String, ar: String) = Bilingual(en, ar).forLocale(isArabic)
     var reason by remember { mutableStateOf("") }
     val clean = TreatmentInput.cleanReason(reason)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(l("Cancel treatment", "إلغاء العلاج")) },
-        text = { AoTextField(l("Reason", "السبب"), reason, { reason = it }, singleLine = false) },
+        title = { Text(stringResource(R.string.tx_cancel_treatment)) },
+        text = { AoTextField(stringResource(R.string.tx_reason), reason, { reason = it }, singleLine = false) },
         confirmButton = {
-            TextButton(onClick = { clean?.let(onConfirm) }, enabled = clean != null) { Text(l("Confirm", "تأكيد")) }
+            TextButton(onClick = { clean?.let(onConfirm) }, enabled = clean != null) { Text(stringResource(R.string.tx_confirm)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(l("Back", "رجوع")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.tx_back)) } }
     )
 }
