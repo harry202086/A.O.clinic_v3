@@ -8,13 +8,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.aoclinic.app.core.ui.theme.AoTheme
+import androidx.compose.ui.res.stringResource
+import com.aoclinic.app.R
 import com.aoclinic.app.domain.model.*
 import com.aoclinic.app.domain.repository.CanalRepository
 import org.koin.compose.koinInject
 
 @Composable
 fun CanalSheet(treatment: Treatment, clinicId: String, patientId: String, uid: String, isArabic: Boolean, onDismiss: () -> Unit, repo: CanalRepository = koinInject()) {
-    fun l(en: String, ar: String) = Bilingual(en, ar).forLocale(isArabic)
     DisposableEffect(repo, clinicId, patientId) {
         repo.observePatient(clinicId, patientId)
         onDispose { repo.stopObserving() }
@@ -26,7 +27,7 @@ fun CanalSheet(treatment: Treatment, clinicId: String, patientId: String, uid: S
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(TreatmentLabels.family(treatment.familyId, isArabic) + " (mm)", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.tx_canal_title, TreatmentLabels.family(treatment.familyId, isArabic)), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 roots.forEach { r ->
@@ -56,8 +57,8 @@ fun CanalSheet(treatment: Treatment, clinicId: String, patientId: String, uid: S
             TextButton(onClick = {
                 repo.save(clinicId, TreatmentCanals(treatment.id, patientId, roots), uid)
                 onDismiss()
-            }) { Text(l("Save", "حفظ"), fontWeight = FontWeight.Bold) }
+            }) { Text(stringResource(R.string.tx_save), fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(l("Close", "إغلاق")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.tx_close)) } }
     )
 }

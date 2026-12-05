@@ -785,4 +785,13 @@
     <string name="payment_already_recorded">This payment is already recorded.</string>
     <string name="payment_not_saved">Could not sync payments. If you tapped twice it may already be recorded, check the list.</string>
     <string name="price_not_whole">Prices and discounts must be whole pounds.</string>
+    <string name="tx_start">Start</string>
+    <string name="tx_finish">Finish</string>
+    <string name="tx_price">Price</string>
+    <string name="tx_cancel">Cancel</string>
+    <string name="tx_canals">Canals</string>
+    <string name="tx_egp">EGP</string>
+    <string name="tx_save">Save</string>
+    <string name="tx_close">Close</string>
+    <string name="tx_canal_title">%1$s (mm)</string>
 </resources>

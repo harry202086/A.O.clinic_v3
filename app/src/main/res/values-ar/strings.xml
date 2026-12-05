@@ -785,4 +785,13 @@
     <string name="payment_already_recorded">الدفعة دي متسجلة قبل كده.</string>
     <string name="payment_not_saved">في مشكلة في مزامنة الدفعات. لو ضغطت مرتين ممكن تكون اتسجلت، راجع القائمة.</string>
     <string name="price_not_whole">الأسعار والخصومات لازم تكون بالجنيه الصحيح من غير كسور.</string>
+    <string name="tx_start">ابدأ</string>
+    <string name="tx_finish">خلّص</string>
+    <string name="tx_price">السعر</string>
+    <string name="tx_cancel">إلغاء</string>
+    <string name="tx_canals">الأعصاب</string>
+    <string name="tx_egp">ج.م</string>
+    <string name="tx_save">حفظ</string>
+    <string name="tx_close">إغلاق</string>
+    <string name="tx_canal_title">%1$s (مم)</string>
 </resources>
