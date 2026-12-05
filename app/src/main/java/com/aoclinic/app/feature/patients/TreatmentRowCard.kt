@@ -48,16 +48,16 @@ fun TreatmentRowCard(
     AoCard(modifier = modifier.fillMaxWidth().then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(TreatmentLabels.family(t.familyId, isArabic), fontSize = 15.sp,
+                Text(TreatmentLabels.family(t.familyId), fontSize = 15.sp,
                     fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                AoPill(TreatmentLabels.status(t.status, isArabic), tone = tone)
+                AoPill(TreatmentLabels.status(t.status), tone = tone)
             }
             val q = listOf(R.string.quadrant_ur, R.string.quadrant_ul, R.string.quadrant_ll, R.string.quadrant_lr).map { stringResource(it) }
             val teeth = t.teeth.joinToString(", ") { f ->
                 if (notation == ToothNotation.PALMER) { val p = ToothNumbering.palmerLabel(f); q.getOrElse(p.quadrant - 1) { "" } + ": " + p.number }
                 else ToothNumbering.display(f, notation)
             }
-            val info = listOf(TreatmentLabels.specialty(t, isArabic), TreatmentLabels.selections(t, isArabic),
+            val info = listOf(TreatmentLabels.specialty(t), TreatmentLabels.selections(t),
                 teeth).filter { it.isNotBlank() }
             Text(info.joinToString(" | "), fontSize = 12.sp, color = AoTheme.colors.muted)
             row.amount?.let { Text("$it " + if (isArabic) "ج.م" else stringResource(R.string.tx_egp), fontSize = 14.sp, color = AoTheme.colors.ink) }

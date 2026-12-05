@@ -27,8 +27,8 @@ fun WorkspaceCommonSections(
     val t = row.treatment
     when (section) {
         WorkspaceSection.DETAILS -> {
-            Text(TreatmentLabels.specialty(t, isArabic), fontSize = 13.sp, color = AoTheme.colors.ink)
-            Text(TreatmentLabels.selections(t, isArabic), fontSize = 13.sp, color = AoTheme.colors.muted)
+            Text(TreatmentLabels.specialty(t), fontSize = 13.sp, color = AoTheme.colors.ink)
+            Text(TreatmentLabels.selections(t), fontSize = 13.sp, color = AoTheme.colors.muted)
         }
         WorkspaceSection.NOTES -> {
             if (notes.isEmpty()) Text(stringResource(R.string.tx_no_notes), fontSize = 13.sp, color = AoTheme.colors.muted)

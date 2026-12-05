@@ -52,10 +52,10 @@ fun WorkspaceContent(
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(TreatmentLabels.family(t.familyId, isArabic), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                Text(TreatmentLabels.family(t.familyId), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
                 Text(t.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }, fontSize = 12.sp, color = AoTheme.colors.muted)
             }
-            AoPill(TreatmentLabels.status(t.status, isArabic), tone = tone)
+            AoPill(TreatmentLabels.status(t.status), tone = tone)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             workspaceSections(role, t.familyId).forEach { s ->
