@@ -966,6 +966,11 @@
     <string name="pc_family_xray">X-ray</string>
     <string name="pc_family_scaling_polish">Scaling and polishing</string>
     <string name="pc_family_deep_scaling">Deep scaling (per quadrant)</string>
-    <string name="tooth_file_title">Tooth file</string>
-    <string name="tooth_file_empty">Nothing recorded on this tooth yet.</string>
+    <string name="tx_sessions">Sessions</string>
+    <string name="session_date">Date</string>
+    <string name="session_done">What was done</string>
+    <string name="session_anesthesia">Anesthesia</string>
+    <string name="session_material">Material</string>
+    <string name="session_none">No sessions yet.</string>
+    <string name="history_none">No other treatments on this tooth.</string>
 </resources>

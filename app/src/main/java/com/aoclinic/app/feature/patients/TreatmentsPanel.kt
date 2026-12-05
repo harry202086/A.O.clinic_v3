@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.TreatmentController
 import com.aoclinic.app.domain.model.TreatmentScreenModel
+import com.aoclinic.app.domain.repository.SessionRepository
 import com.aoclinic.app.domain.repository.TreatmentRepository
 import com.aoclinic.app.domain.repository.TreatmentSyncEvent
 import java.util.UUID
@@ -28,6 +29,7 @@ fun TreatmentsPanel(
     onRejected: (String) -> Unit,
     modifier: Modifier = Modifier,
     repo: TreatmentRepository = koinInject(),
+    sessionsRepo: SessionRepository = koinInject(),
     showEmpty: Boolean = false,
     view: TreatmentView = TreatmentView.ALL,
     notation: com.aoclinic.app.domain.model.ToothNotation = com.aoclinic.app.domain.model.ToothNotation.PALMER
@@ -40,10 +42,15 @@ fun TreatmentsPanel(
         model.open(patientId)
         onDispose { model.close() }
     }
+    DisposableEffect(sessionsRepo, clinicId, patientId) {
+        sessionsRepo.observePatient(clinicId, patientId)
+        onDispose { sessionsRepo.stopObserving() }
+    }
     LaunchedEffect(repo) {
         repo.syncEvents.collect { if (it is TreatmentSyncEvent.Rejected) onRejected(it.reason.orEmpty()) }
     }
     val list by repo.treatments.collectAsState()
+    val sessions by sessionsRepo.sessions.collectAsState()
     var cancelId by remember { mutableStateOf<String?>(null) }
     var priceId by remember { mutableStateOf<String?>(null) }
     var openId by remember { mutableStateOf<String?>(null) }
@@ -65,7 +72,21 @@ fun TreatmentsPanel(
     }
     val openRow = with(st) { (planned + inProgress + done + cancelled).firstOrNull { it.treatment.id == openId } }
     if (canOpenWorkspace(role) && openRow != null) {
-        WorkspaceSheet(openRow, clinicId, patientId, uid, isArabic, role, notation, notes.filter { it.treatmentId == openRow.treatment.id }, { priceId = openRow.treatment.id }, { openId = null })
+        WorkspaceSheet(
+            row = openRow,
+            clinicId = clinicId,
+            patientId = patientId,
+            uid = uid,
+            isArabic = isArabic,
+            role = role,
+            notation = notation,
+            notes = notes.filter { it.treatmentId == openRow.treatment.id },
+            sessions = sessions,
+            allTreatments = list,
+            sessionRepo = sessionsRepo,
+            onPrice = { priceId = openRow.treatment.id },
+            onDismiss = { openId = null }
+        )
     }
     list.firstOrNull { it.id == priceId }?.let { t ->
         PriceChangeDialog(t.listAmount, t.effectiveAmount, isArabic, { priceId = null }) { p, r ->

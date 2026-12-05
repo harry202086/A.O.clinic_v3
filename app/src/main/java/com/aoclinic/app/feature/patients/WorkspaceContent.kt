@@ -18,18 +18,21 @@ import com.aoclinic.app.core.ui.components.*
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.*
 
-enum class WorkspaceSection { DETAILS, CANALS, NOTES, PRICE }
+enum class WorkspaceSection { DETAILS, CANALS, SESSIONS, HISTORY, NOTES, PRICE }
 
 fun workspaceSections(role: ClinicRole, familyId: String): List<WorkspaceSection> {
     val rest = if (role == ClinicRole.OWNER) listOf(WorkspaceSection.NOTES, WorkspaceSection.PRICE) else listOf(WorkspaceSection.NOTES)
     val canals = if (EndoCanals.applies(familyId)) listOf(WorkspaceSection.CANALS) else emptyList()
-    return listOf(WorkspaceSection.DETAILS) + canals + rest
+    val sessionsAndHistory = if (role == ClinicRole.OWNER) listOf(WorkspaceSection.SESSIONS, WorkspaceSection.HISTORY) else emptyList()
+    return listOf(WorkspaceSection.DETAILS) + canals + sessionsAndHistory + rest
 }
 
 @StringRes
 fun WorkspaceSection.labelRes(): Int = when (this) {
     WorkspaceSection.DETAILS -> R.string.tx_details
     WorkspaceSection.CANALS -> R.string.tx_canals
+    WorkspaceSection.SESSIONS -> R.string.tx_sessions
+    WorkspaceSection.HISTORY -> R.string.file_history
     WorkspaceSection.NOTES -> R.string.tx_notes
     WorkspaceSection.PRICE -> R.string.tx_price
 }

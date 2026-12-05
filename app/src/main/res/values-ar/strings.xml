@@ -966,6 +966,11 @@
     <string name="pc_family_xray">أشعة</string>
     <string name="pc_family_scaling_polish">تنظيف وتلميع</string>
     <string name="pc_family_deep_scaling">تنظيف عميق (لكل ربع)</string>
-    <string name="tooth_file_title">ملف السن</string>
-    <string name="tooth_file_empty">مفيش حاجة متسجلة على السن ده لسه.</string>
+    <string name="tx_sessions">الزيارات</string>
+    <string name="session_date">التاريخ</string>
+    <string name="session_done">اللي اتعمل</string>
+    <string name="session_anesthesia">البنج</string>
+    <string name="session_material">الخامة</string>
+    <string name="session_none">مفيش زيارات لسه.</string>
+    <string name="history_none">مفيش إجراءات تانية على السن ده.</string>
 </resources>

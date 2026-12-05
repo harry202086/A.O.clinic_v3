@@ -16,6 +16,7 @@ import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoButtonStyle
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.*
+import com.aoclinic.app.domain.repository.SessionRepository
 
 fun canOpenWorkspace(role: ClinicRole): Boolean = role == ClinicRole.OWNER
 
@@ -46,6 +47,7 @@ fun WorkspaceCommonSections(
 fun WorkspaceSheet(
     row: TreatmentRow, clinicId: String, patientId: String, uid: String, isArabic: Boolean,
     role: ClinicRole, notation: ToothNotation, notes: List<TreatmentNote>,
+    sessions: List<TreatmentSession>, allTreatments: List<Treatment>, sessionRepo: SessionRepository,
     onPrice: () -> Unit, onDismiss: () -> Unit
 ) {
     var dirty by remember(row.treatment.id) { mutableStateOf(false) }
@@ -55,8 +57,12 @@ fun WorkspaceSheet(
     ) {
         Surface(Modifier.fillMaxSize(), color = AoTheme.colors.surface) {
             WorkspaceContent(row, isArabic, role, notation, onDismiss, dirty) { section ->
-                if (section == WorkspaceSection.CANALS) WorkspaceCanals(row.treatment, clinicId, patientId, uid, onDirty = { dirty = true })
-                else WorkspaceCommonSections(row, isArabic, section, notes, onPrice)
+                when (section) {
+                    WorkspaceSection.CANALS -> WorkspaceCanals(row.treatment, clinicId, patientId, uid, onDirty = { dirty = true })
+                    WorkspaceSection.SESSIONS -> WorkspaceSessions(row, clinicId, patientId, uid, sessions, sessionRepo)
+                    WorkspaceSection.HISTORY -> WorkspaceHistory(row, allTreatments, sessions, notation)
+                    else -> WorkspaceCommonSections(row, isArabic, section, notes, onPrice)
+                }
             }
         }
     }

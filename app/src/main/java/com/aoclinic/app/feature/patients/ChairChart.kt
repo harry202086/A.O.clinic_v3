@@ -35,7 +35,6 @@ internal fun ChairChart(
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel,
     onDiagnose: () -> Unit,
     onPlanFinding: () -> Unit = {},
-    onOpenTooth: (Int) -> Unit = {},
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
     executionViewModel: ExecutionViewModel = koinViewModel(),
     modifier: Modifier = Modifier
@@ -74,18 +73,11 @@ internal fun ChairChart(
                 fontWeight = FontWeight.Bold,
                 color = AoTheme.colors.ink
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AoButton(
-                    text = stringResource(R.string.tooth_file_title),
-                    onClick = { onOpenTooth(selectionState.selected.first()) },
-                    enabled = selectionState.selected.size == 1
-                )
-                AoButton(
-                    text = stringResource(R.string.chair_diagnose),
-                    onClick = onDiagnose,
-                    enabled = selectionState.selected.isNotEmpty()
-                )
-            }
+            AoButton(
+                text = stringResource(R.string.chair_diagnose),
+                onClick = onDiagnose,
+                enabled = selectionState.selected.isNotEmpty()
+            )
         }
         com.aoclinic.app.feature.chart.ToothChart(visuals = visuals, selection = selectionState, onSelectionChange = chartViewModel::onSelectionChange, notation = notation, ageYears = currentAge, view = viewMode, onViewChange = chartViewModel::onViewChange, keepPrimary = keepPrimary, onKeepPrimaryChange = chartViewModel::onKeepPrimaryChange, overrides = overrides, onOverridesChange = chartViewModel::onOverridesChange, modifier = Modifier.fillMaxWidth())
         if (selectionState.selected.size == 1) {

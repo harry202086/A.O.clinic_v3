@@ -1,0 +1,253 @@
+package com.aoclinic.app.feature.patients
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.aoclinic.app.R
+import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.components.AoButtonStyle
+import com.aoclinic.app.core.ui.theme.AoTheme
+import com.aoclinic.app.domain.model.*
+import com.aoclinic.app.domain.repository.CanalRepository
+import com.aoclinic.app.domain.repository.SessionRepository
+import org.koin.compose.koinInject
+import java.text.SimpleDateFormat
+import java.util.*
+
+@Composable
+fun WorkspaceSessions(
+    row: TreatmentRow,
+    clinicId: String,
+    patientId: String,
+    uid: String,
+    sessions: List<TreatmentSession>,
+    sessionRepo: SessionRepository
+) {
+    val t = row.treatment
+    val treatmentSessions = remember(sessions, t.id) {
+        sessions.filter { it.treatmentId == t.id }.sortedByDescending { it.sessionNo }
+    }
+    val nextNo = remember(treatmentSessions) {
+        (treatmentSessions.maxOfOrNull { it.sessionNo } ?: 0) + 1
+    }
+    var showAddSheet by remember { mutableStateOf(false) }
+    val dateFormat = remember { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.tx_sessions), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+            AoButton(stringResource(R.string.session_new), { showAddSheet = true })
+        }
+        if (treatmentSessions.isEmpty()) {
+            Text(stringResource(R.string.session_none), fontSize = 13.sp, color = AoTheme.colors.muted)
+        } else {
+            treatmentSessions.forEach { s ->
+                com.aoclinic.app.core.ui.components.AoCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.session_n, s.sessionNo),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AoTheme.colors.primary
+                        )
+                        val dateStr = dateFormat.format(Date(s.sessionDate))
+                        Text(text = "${stringResource(R.string.session_date)}: $dateStr", fontSize = 12.sp, color = AoTheme.colors.muted)
+                        Text(text = "${stringResource(R.string.session_done)}: ${s.done}", fontSize = 13.sp, color = AoTheme.colors.ink)
+                        if (!s.anesthesia.isNullOrBlank()) {
+                            Text(text = "${stringResource(R.string.session_anesthesia)}: ${s.anesthesia}", fontSize = 12.sp, color = AoTheme.colors.muted)
+                        }
+                        if (!s.material.isNullOrBlank()) {
+                            Text(text = "${stringResource(R.string.session_material)}: ${s.material}", fontSize = 12.sp, color = AoTheme.colors.muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddSheet) {
+        AddSessionSheet(
+            clinicId = clinicId,
+            patientId = patientId,
+            uid = uid,
+            treatment = t,
+            nextNo = nextNo,
+            sessionRepo = sessionRepo,
+            onDone = { showAddSheet = false },
+            onClose = { showAddSheet = false }
+        )
+    }
+}
+
+@Composable
+fun WorkspaceHistory(
+    row: TreatmentRow,
+    allTreatments: List<Treatment>,
+    sessions: List<TreatmentSession>,
+    notation: ToothNotation
+) {
+    val t = row.treatment
+    val toothSet = t.teeth.toSet()
+    val related = remember(allTreatments, t.id, toothSet) {
+        allTreatments.filter { it.id != t.id && it.teeth.any { tooth -> tooth in toothSet } }
+            .sortedByDescending { it.doneAt ?: it.startedAt ?: it.createdAt }
+    }
+    val dateFormat = remember { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.file_history), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+        if (related.isEmpty()) {
+            Text(stringResource(R.string.history_none), fontSize = 13.sp, color = AoTheme.colors.muted)
+        } else {
+            related.forEach { rel ->
+                val relSessions = sessions.filter { it.treatmentId == rel.id }.sortedByDescending { it.sessionNo }
+                com.aoclinic.app.core.ui.components.AoCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = TreatmentLabels.family(rel.familyId),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AoTheme.colors.ink
+                        )
+                        val dateVal = rel.doneAt ?: rel.startedAt ?: rel.createdAt
+                        val dateStr = dateFormat.format(Date(dateVal))
+                        Text(text = "$dateStr • ${TreatmentLabels.status(rel.status)}", fontSize = 12.sp, color = AoTheme.colors.muted)
+                        if (relSessions.isNotEmpty()) {
+                            Text(text = "${stringResource(R.string.tx_sessions)}: ${relSessions.size}", fontSize = 12.sp, color = AoTheme.colors.primary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AddSessionSheet(
+    clinicId: String,
+    patientId: String,
+    uid: String,
+    treatment: Treatment,
+    nextNo: Int,
+    sessionRepo: SessionRepository,
+    onDone: () -> Unit,
+    onClose: () -> Unit,
+    canalRepo: CanalRepository = koinInject()
+) {
+    DisposableEffect(canalRepo, clinicId, patientId) {
+        canalRepo.observePatient(clinicId, patientId)
+        onDispose { canalRepo.stopObserving() }
+    }
+    var sessionDate by remember { mutableStateOf(System.currentTimeMillis()) }
+    var done by remember { mutableStateOf("") }
+    var anesthesia by remember { mutableStateOf("") }
+    var material by remember { mutableStateOf("") }
+    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
+    var dateText by remember { mutableStateOf(dateFormat.format(Date(sessionDate))) }
+
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
+    ) {
+        Surface(Modifier.fillMaxSize(), color = AoTheme.colors.surface) {
+            Column(
+                Modifier.fillMaxSize().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.session_new) + " #" + nextNo,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AoTheme.colors.ink
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = dateText,
+                        onValueChange = {
+                            dateText = it
+                            dateFormat.parse(it)?.let { d -> sessionDate = d.time }
+                        },
+                        label = { Text(stringResource(R.string.session_date)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = done,
+                        onValueChange = { done = it },
+                        label = { Text(stringResource(R.string.session_done)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = anesthesia,
+                        onValueChange = { anesthesia = it },
+                        label = { Text(stringResource(R.string.session_anesthesia)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = material,
+                        onValueChange = { material = it },
+                        label = { Text(stringResource(R.string.session_material)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AoButton(
+                        stringResource(R.string.tx_close),
+                        onClose,
+                        Modifier.weight(1f),
+                        AoButtonStyle.Text
+                    )
+                    AoButton(
+                        stringResource(R.string.tx_save),
+                        onClick = {
+                            val trimmedDone = done.trim()
+                            if (trimmedDone.isNotBlank()) {
+                                val roots = canalRepo.canals.value.firstOrNull { it.treatmentId == treatment.id }?.roots ?: emptyList()
+                                val session = TreatmentSession(
+                                    id = UUID.randomUUID().toString(),
+                                    patientId = patientId,
+                                    treatmentId = treatment.id,
+                                    sessionNo = nextNo,
+                                    canalSnapshot = roots,
+                                    selections = treatment.selections,
+                                    teeth = treatment.teeth,
+                                    sessionDate = sessionDate,
+                                    done = trimmedDone,
+                                    anesthesia = anesthesia.trim().let { if (it.isBlank()) null else it },
+                                    material = material.trim().let { if (it.isBlank()) null else it },
+                                    createdBy = uid
+                                )
+                                sessionRepo.add(clinicId, session)
+                                onDone()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = done.isNotBlank()
+                    )
+                }
+            }
+        }
+    }
+}
