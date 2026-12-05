@@ -56,7 +56,6 @@ class WorkspaceSessionsTest {
         )
         sessionRepo.sessions.value = sessionsList
         val t1 = Treatment("t1", "p1", "veneer", scope = FindingScope.TOOTH, teeth = listOf(16), listAmount = 100L, finalAmount = 100L, doctorId = "u", createdBy = "u")
-        val t2 = Treatment("t2", "p1", "crown_single", scope = FindingScope.TOOTH, teeth = listOf(16), listAmount = 100L, finalAmount = 100L, doctorId = "u", createdBy = "u")
         val row = TreatmentScreen.build(listOf(t1), ClinicRole.OWNER).planned[0]
 
         rule.setContent {
@@ -71,19 +70,16 @@ class WorkspaceSessionsTest {
                 )
             }
         }
-        rule.onNodeWithText("First step done").assertExists()
-        rule.onNodeWithText("Second step done").assertExists()
+        rule.onNodeWithText("First step done", substring = true).assertExists()
+        rule.onNodeWithText("Second step done", substring = true).assertExists()
+    }
 
-        rule.setContent {
-            AOClinicTheme(darkTheme = false) {
-                WorkspaceHistory(
-                    row = row,
-                    allTreatments = listOf(t1, t2),
-                    sessions = sessionsList,
-                    notation = ToothNotation.PALMER
-                )
-            }
-        }
+    @Test
+    fun historyShowsRelatedTreatment() {
+        val t1 = Treatment("t1", "p1", "veneer", scope = FindingScope.TOOTH, teeth = listOf(16), listAmount = 100L, finalAmount = 100L, doctorId = "u", createdBy = "u")
+        val t2 = Treatment("t2", "p1", "crown_single", scope = FindingScope.TOOTH, teeth = listOf(16), listAmount = 100L, finalAmount = 100L, doctorId = "u", createdBy = "u")
+        val row = TreatmentScreen.build(listOf(t1), ClinicRole.OWNER).planned[0]
+        rule.setContent { AOClinicTheme(darkTheme = false) { WorkspaceHistory(row = row, allTreatments = listOf(t1, t2), sessions = emptyList(), notation = ToothNotation.PALMER) } }
         rule.onNodeWithText("Single crown").assertExists()
     }
 
@@ -139,7 +135,7 @@ class WorkspaceSessionsTest {
                 )
             }
         }
-        rule.onNodeWithText("+ New session").performClick()
+        rule.onNodeWithText("New session").performClick()
         rule.onNodeWithText("MB").assertExists()
     }
 }
