@@ -135,6 +135,49 @@ private val labelMap = mapOf(
     com.aoclinic.app.R.string.pc_val_xray_type_cbct_large to Bilingual("CBCT large", "CBCT كبير")
 )
 
+private val groupNameMap = mapOf(
+    com.aoclinic.app.R.string.pc_group_endo to Bilingual("Endodontics", "علاج العصب"),
+    com.aoclinic.app.R.string.pc_group_restorative to Bilingual("Restorative", "الحشو والترميم"),
+    com.aoclinic.app.R.string.pc_group_surgery to Bilingual("Surgery", "الجراحة"),
+    com.aoclinic.app.R.string.pc_group_prosth_fixed to Bilingual("Fixed prosthodontics", "التركيبات الثابتة"),
+    com.aoclinic.app.R.string.pc_group_prosth_removable to Bilingual("Removable prosthodontics", "التركيبات المتحركة"),
+    com.aoclinic.app.R.string.pc_group_diagnostic to Bilingual("Diagnosis and X-ray", "التشخيص والأشعة"),
+    com.aoclinic.app.R.string.pc_group_perio to Bilingual("Periodontics and prevention", "اللثة والوقاية")
+)
+
+private val familyNameMap = mapOf(
+    com.aoclinic.app.R.string.pc_family_endo_rct to Bilingual("Root canal treatment", "علاج عصب كامل"),
+    com.aoclinic.app.R.string.pc_family_endo_retreat to Bilingual("Root canal retreatment", "إعادة علاج عصب"),
+    com.aoclinic.app.R.string.pc_family_endo_apexification to Bilingual("Apexification", "إغلاق الذروة"),
+    com.aoclinic.app.R.string.pc_family_endo_apexogenesis to Bilingual("Apexogenesis", "استكمال نمو الذروة"),
+    com.aoclinic.app.R.string.pc_family_endo_revasc to Bilingual("Revascularization", "إعادة تكوين الأوعية"),
+    com.aoclinic.app.R.string.pc_family_vpt_direct_cap to Bilingual("Direct pulp capping", "تغطية لب مباشرة"),
+    com.aoclinic.app.R.string.pc_family_vpt_partial_pulpotomy to Bilingual("Partial pulpotomy", "بتر لب جزئي"),
+    com.aoclinic.app.R.string.pc_family_vpt_adult_pulpotomy to Bilingual("Adult pulpotomy", "بتر لب كامل للبالغين"),
+    com.aoclinic.app.R.string.pc_family_endo_emergency to Bilingual("Emergency pulpectomy", "إسعاف عصب"),
+    com.aoclinic.app.R.string.pc_family_endo_extra_canal to Bilingual("Additional canal", "قناة إضافية"),
+    com.aoclinic.app.R.string.pc_family_pedo_pulpotomy to Bilingual("Primary tooth pulpotomy", "بتر لب لبني"),
+    com.aoclinic.app.R.string.pc_family_pedo_pulpectomy to Bilingual("Primary tooth pulpectomy", "استئصال لب لبني"),
+    com.aoclinic.app.R.string.pc_family_apicoectomy to Bilingual("Apicoectomy", "جراحة جذر"),
+    com.aoclinic.app.R.string.pc_family_apicoectomy_extra_root to Bilingual("Additional root in apicoectomy", "جذر إضافي في جراحة الجذر"),
+    com.aoclinic.app.R.string.pc_family_filling_direct to Bilingual("Direct filling", "حشو مباشر"),
+    com.aoclinic.app.R.string.pc_family_build_up to Bilingual("Core build-up", "بناء قلب"),
+    com.aoclinic.app.R.string.pc_family_post to Bilingual("Post", "وتد"),
+    com.aoclinic.app.R.string.pc_family_veneer to Bilingual("Veneer", "فينير"),
+    com.aoclinic.app.R.string.pc_family_indirect_restoration to Bilingual("Indirect restoration", "ترميم غير مباشر"),
+    com.aoclinic.app.R.string.pc_family_extraction to Bilingual("Extraction", "خلع"),
+    com.aoclinic.app.R.string.pc_family_impacted_extraction to Bilingual("Impacted tooth surgery", "جراحة ضرس منطمر"),
+    com.aoclinic.app.R.string.pc_family_crown_single to Bilingual("Single crown", "تاج فردي"),
+    com.aoclinic.app.R.string.pc_family_bridge_unit to Bilingual("Bridge unit", "وحدة جسر"),
+    com.aoclinic.app.R.string.pc_family_complete_denture to Bilingual("Complete denture", "طقم كامل"),
+    com.aoclinic.app.R.string.pc_family_partial_denture to Bilingual("Partial denture", "طقم جزئي"),
+    com.aoclinic.app.R.string.pc_family_denture_repair to Bilingual("Denture repair", "تعويضات الأطقم"),
+    com.aoclinic.app.R.string.pc_family_exam to Bilingual("Examination", "كشف"),
+    com.aoclinic.app.R.string.pc_family_xray to Bilingual("X-ray", "أشعة"),
+    com.aoclinic.app.R.string.pc_family_scaling_polish to Bilingual("Scaling and polishing", "تنظيف وتلميع"),
+    com.aoclinic.app.R.string.pc_family_deep_scaling to Bilingual("Deep scaling (per quadrant)", "تنظيف عميق (لكل ربع)")
+)
+
 data class DimensionValue(
     val id: String,
     @StringRes val labelRes: Int
@@ -153,16 +196,20 @@ data class Dimension(
 data class PriceFamily(
     val id: String,
     val groupId: String,
-    val name: Bilingual,
+    @StringRes val nameRes: Int,
     val mode: PricingMode,
     val dimensionIds: List<String>
-)
+) {
+    val name: Bilingual get() = familyNameMap[nameRes] ?: Bilingual(id, id)
+}
 
 data class PriceGroup(
     val id: String,
-    val name: Bilingual,
+    @StringRes val nameRes: Int,
     val order: Int
-)
+) {
+    val name: Bilingual get() = groupNameMap[nameRes] ?: Bilingual(id, id)
+}
 
 data class PriceRow(
     val familyId: String,

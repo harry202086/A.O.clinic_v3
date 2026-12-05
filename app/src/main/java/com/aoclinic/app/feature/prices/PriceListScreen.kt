@@ -133,23 +133,17 @@ fun PriceListScreen(
             }
 
             // Price groups & families list
+            val q = state.searchQuery.trim()
             state.groups.forEach { groupSummary ->
-                Text(
-                    text = groupSummary.group.name.forLocale(isArabic),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AoTheme.colors.primary,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-
-                groupSummary.families.forEach { familySummary ->
-                    FamilyCard(
-                        family = familySummary.family,
-                        pricedCount = familySummary.pricedCells,
-                        totalCount = familySummary.totalActiveCells,
-                        isArabic = isArabic,
-                        onClick = { onNavigateToFamily(familySummary.family.id) }
-                    )
+                val groupName = stringResource(groupSummary.group.nameRes)
+                val families = groupSummary.families.filter { f ->
+                    q.isEmpty() || groupName.contains(q, true) || stringResource(f.family.nameRes).contains(q, true)
+                }
+                if (families.isNotEmpty()) {
+                    Text(text = groupName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.primary, modifier = Modifier.padding(top = 8.dp))
+                    families.forEach { familySummary ->
+                        FamilyCard(family = familySummary.family, pricedCount = familySummary.pricedCells, totalCount = familySummary.totalActiveCells, isArabic = isArabic, onClick = { onNavigateToFamily(familySummary.family.id) })
+                    }
                 }
             }
 
@@ -210,7 +204,7 @@ private fun FamilyCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = family.name.forLocale(isArabic),
+                    text = stringResource(family.nameRes),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = AoTheme.colors.ink

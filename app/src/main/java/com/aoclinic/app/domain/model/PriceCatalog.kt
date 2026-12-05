@@ -7,13 +7,13 @@ const val CATALOG_VERSION = 2
 object PriceCatalog {
 
     val GROUPS = listOf(
-        PriceGroup("endo", Bilingual("Endodontics", "علاج العصب"), 1),
-        PriceGroup("restorative", Bilingual("Restorative", "الحشو والترميم"), 2),
-        PriceGroup("surgery", Bilingual("Surgery", "الجراحة"), 3),
-        PriceGroup("prosth_fixed", Bilingual("Fixed prosthodontics", "التركيبات الثابتة"), 4),
-        PriceGroup("prosth_removable", Bilingual("Removable prosthodontics", "التركيبات المتحركة"), 5),
-        PriceGroup("diagnostic", Bilingual("Diagnosis and X-ray", "التشخيص والأشعة"), 6),
-        PriceGroup("perio", Bilingual("Periodontics and prevention", "اللثة والوقاية"), 7)
+        PriceGroup("endo", R.string.pc_group_endo, 1),
+        PriceGroup("restorative", R.string.pc_group_restorative, 2),
+        PriceGroup("surgery", R.string.pc_group_surgery, 3),
+        PriceGroup("prosth_fixed", R.string.pc_group_prosth_fixed, 4),
+        PriceGroup("prosth_removable", R.string.pc_group_prosth_removable, 5),
+        PriceGroup("diagnostic", R.string.pc_group_diagnostic, 6),
+        PriceGroup("perio", R.string.pc_group_perio, 7)
     )
 
     val DIMENSIONS = mapOf(
@@ -214,42 +214,42 @@ object PriceCatalog {
     )
 
     val FAMILIES = listOf(
-        PriceFamily("endo_rct", "endo", Bilingual("Root canal treatment", "علاج عصب كامل"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("endo_retreat", "endo", Bilingual("Root canal retreatment", "إعادة علاج عصب"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("endo_apexification", "endo", Bilingual("Apexification", "إغلاق الذروة"), PricingMode.STAGED, listOf("stage", "tooth3")),
-        PriceFamily("endo_apexogenesis", "endo", Bilingual("Apexogenesis", "استكمال نمو الذروة"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("endo_revasc", "endo", Bilingual("Revascularization", "إعادة تكوين الأوعية"), PricingMode.STAGED, listOf("stage", "tooth3")),
-        PriceFamily("vpt_direct_cap", "endo", Bilingual("Direct pulp capping", "تغطية لب مباشرة"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("vpt_partial_pulpotomy", "endo", Bilingual("Partial pulpotomy", "بتر لب جزئي"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("vpt_adult_pulpotomy", "endo", Bilingual("Adult pulpotomy", "بتر لب كامل للبالغين"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("endo_emergency", "endo", Bilingual("Emergency pulpectomy", "إسعاف عصب"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("endo_extra_canal", "endo", Bilingual("Additional canal", "قناة إضافية"), PricingMode.FIXED, emptyList()),
-        PriceFamily("pedo_pulpotomy", "endo", Bilingual("Primary tooth pulpotomy", "بتر لب لبني"), PricingMode.FIXED, listOf("tooth_primary")),
-        PriceFamily("pedo_pulpectomy", "endo", Bilingual("Primary tooth pulpectomy", "استئصال لب لبني"), PricingMode.FIXED, listOf("tooth_primary")),
-        PriceFamily("apicoectomy", "endo", Bilingual("Apicoectomy", "جراحة جذر"), PricingMode.FIXED, listOf("tooth3")),
-        PriceFamily("apicoectomy_extra_root", "endo", Bilingual("Additional root in apicoectomy", "جذر إضافي في جراحة الجذر"), PricingMode.FIXED, emptyList()),
+        PriceFamily("endo_rct", "endo", R.string.pc_family_endo_rct, PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("endo_retreat", "endo", R.string.pc_family_endo_retreat, PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("endo_apexification", "endo", R.string.pc_family_endo_apexification, PricingMode.STAGED, listOf("stage", "tooth3")),
+        PriceFamily("endo_apexogenesis", "endo", R.string.pc_family_endo_apexogenesis, PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("endo_revasc", "endo", R.string.pc_family_endo_revasc, PricingMode.STAGED, listOf("stage", "tooth3")),
+        PriceFamily("vpt_direct_cap", "endo", R.string.pc_family_vpt_direct_cap, PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("vpt_partial_pulpotomy", "endo", R.string.pc_family_vpt_partial_pulpotomy, PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("vpt_adult_pulpotomy", "endo", R.string.pc_family_vpt_adult_pulpotomy, PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("endo_emergency", "endo", R.string.pc_family_endo_emergency, PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("endo_extra_canal", "endo", R.string.pc_family_endo_extra_canal, PricingMode.FIXED, emptyList()),
+        PriceFamily("pedo_pulpotomy", "endo", R.string.pc_family_pedo_pulpotomy, PricingMode.FIXED, listOf("tooth_primary")),
+        PriceFamily("pedo_pulpectomy", "endo", R.string.pc_family_pedo_pulpectomy, PricingMode.FIXED, listOf("tooth_primary")),
+        PriceFamily("apicoectomy", "endo", R.string.pc_family_apicoectomy, PricingMode.FIXED, listOf("tooth3")),
+        PriceFamily("apicoectomy_extra_root", "endo", R.string.pc_family_apicoectomy_extra_root, PricingMode.FIXED, emptyList()),
 
-        PriceFamily("filling_direct", "restorative", Bilingual("Direct filling", "حشو مباشر"), PricingMode.FIXED, listOf("fill_material", "fill_extent")),
-        PriceFamily("build_up", "restorative", Bilingual("Core build-up", "بناء قلب"), PricingMode.FIXED, listOf("buildup_material")),
-        PriceFamily("post", "restorative", Bilingual("Post", "وتد"), PricingMode.FIXED, listOf("post_type")),
-        PriceFamily("veneer", "restorative", Bilingual("Veneer", "فينير"), PricingMode.PER_TOOTH, listOf("veneer_material")),
-        PriceFamily("indirect_restoration", "restorative", Bilingual("Indirect restoration", "ترميم غير مباشر"), PricingMode.PER_TOOTH, listOf("indirect_coverage", "indirect_material")),
+        PriceFamily("filling_direct", "restorative", R.string.pc_family_filling_direct, PricingMode.FIXED, listOf("fill_material", "fill_extent")),
+        PriceFamily("build_up", "restorative", R.string.pc_family_build_up, PricingMode.FIXED, listOf("buildup_material")),
+        PriceFamily("post", "restorative", R.string.pc_family_post, PricingMode.FIXED, listOf("post_type")),
+        PriceFamily("veneer", "restorative", R.string.pc_family_veneer, PricingMode.PER_TOOTH, listOf("veneer_material")),
+        PriceFamily("indirect_restoration", "restorative", R.string.pc_family_indirect_restoration, PricingMode.PER_TOOTH, listOf("indirect_coverage", "indirect_material")),
 
-        PriceFamily("extraction", "surgery", Bilingual("Extraction", "خلع"), PricingMode.FIXED, listOf("extraction_type", "tooth_all")),
-        PriceFamily("impacted_extraction", "surgery", Bilingual("Impacted tooth surgery", "جراحة ضرس منطمر"), PricingMode.FIXED, listOf("impaction_depth")),
+        PriceFamily("extraction", "surgery", R.string.pc_family_extraction, PricingMode.FIXED, listOf("extraction_type", "tooth_all")),
+        PriceFamily("impacted_extraction", "surgery", R.string.pc_family_impacted_extraction, PricingMode.FIXED, listOf("impaction_depth")),
 
-        PriceFamily("crown_single", "prosth_fixed", Bilingual("Single crown", "تاج فردي"), PricingMode.PER_TOOTH, listOf("crown_material")),
-        PriceFamily("bridge_unit", "prosth_fixed", Bilingual("Bridge unit", "وحدة جسر"), PricingMode.PER_UNIT, listOf("crown_material")),
+        PriceFamily("crown_single", "prosth_fixed", R.string.pc_family_crown_single, PricingMode.PER_TOOTH, listOf("crown_material")),
+        PriceFamily("bridge_unit", "prosth_fixed", R.string.pc_family_bridge_unit, PricingMode.PER_UNIT, listOf("crown_material")),
 
-        PriceFamily("complete_denture", "prosth_removable", Bilingual("Complete denture", "طقم كامل"), PricingMode.PER_ARCH, listOf("denture_material", "arch")),
-        PriceFamily("partial_denture", "prosth_removable", Bilingual("Partial denture", "طقم جزئي"), PricingMode.BASE_PLUS_PER_TOOTH, listOf("partial_material")),
-        PriceFamily("denture_repair", "prosth_removable", Bilingual("Denture repair", "تعويضات الأطقم"), PricingMode.FIXED, listOf("denture_repair_type")),
+        PriceFamily("complete_denture", "prosth_removable", R.string.pc_family_complete_denture, PricingMode.PER_ARCH, listOf("denture_material", "arch")),
+        PriceFamily("partial_denture", "prosth_removable", R.string.pc_family_partial_denture, PricingMode.BASE_PLUS_PER_TOOTH, listOf("partial_material")),
+        PriceFamily("denture_repair", "prosth_removable", R.string.pc_family_denture_repair, PricingMode.FIXED, listOf("denture_repair_type")),
 
-        PriceFamily("exam", "diagnostic", Bilingual("Examination", "كشف"), PricingMode.FIXED, listOf("exam_type")),
-        PriceFamily("xray", "diagnostic", Bilingual("X-ray", "أشعة"), PricingMode.FIXED, listOf("xray_type")),
+        PriceFamily("exam", "diagnostic", R.string.pc_family_exam, PricingMode.FIXED, listOf("exam_type")),
+        PriceFamily("xray", "diagnostic", R.string.pc_family_xray, PricingMode.FIXED, listOf("xray_type")),
 
-        PriceFamily("scaling_polish", "perio", Bilingual("Scaling and polishing", "تنظيف وتلميع"), PricingMode.FIXED, emptyList()),
-        PriceFamily("deep_scaling", "perio", Bilingual("Deep scaling (per quadrant)", "تنظيف عميق (لكل ربع)"), PricingMode.PER_UNIT, emptyList())
+        PriceFamily("scaling_polish", "perio", R.string.pc_family_scaling_polish, PricingMode.FIXED, emptyList()),
+        PriceFamily("deep_scaling", "perio", R.string.pc_family_deep_scaling, PricingMode.PER_UNIT, emptyList())
     )
 
     fun familyById(id: String): PriceFamily? = FAMILIES.firstOrNull { it.id == id }

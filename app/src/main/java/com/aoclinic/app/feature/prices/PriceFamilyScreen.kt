@@ -157,7 +157,7 @@ fun PriceFamilyScreen(
                 Spacer(modifier = Modifier.width(4.dp))
                 Column {
                     Text(
-                        text = family.name.forLocale(isArabic),
+                        text = stringResource(family.nameRes),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = AoTheme.colors.ink
@@ -965,7 +965,7 @@ private fun TryResolverDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.price_try) + ": " + family.name.forLocale(isArabic)) },
+        title = { Text(stringResource(R.string.price_try) + ": " + stringResource(family.nameRes)) },
         text = {
             Column(
                 modifier = Modifier

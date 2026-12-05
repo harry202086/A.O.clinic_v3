@@ -75,15 +75,6 @@ class PriceListViewModel(
             val familiesInGroup = PriceCatalog.FAMILIES.filter { it.groupId == group.id }
 
             val familySummaries = familiesInGroup.mapNotNull { family ->
-                val nameEn = family.name.en.lowercase()
-                val nameAr = family.name.ar.lowercase()
-                val groupNameEn = group.name.en.lowercase()
-                val groupNameAr = group.name.ar.lowercase()
-                val matchesQuery = q.isEmpty() || nameEn.contains(q) || nameAr.contains(q) ||
-                        groupNameEn.contains(q) || groupNameAr.contains(q)
-
-                if (!matchesQuery) return@mapNotNull null
-
                 val activeCellsCount = countActiveCells(family, rowsMap)
                 val pricedCellsCount = countPricedCells(family, rowsMap)
 
