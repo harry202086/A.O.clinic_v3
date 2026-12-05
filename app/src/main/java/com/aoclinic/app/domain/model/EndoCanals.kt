@@ -17,6 +17,12 @@ object EndoCanals {
     fun setLength(roots: List<RootCanals>, rootName: String, canalName: String, tenths: Int?): List<RootCanals> =
         edit(roots, rootName, canalName) { it.copy(workingLengthTenths = tenths) }
 
+    fun setApicalSize(roots: List<RootCanals>, rootName: String, canalName: String, size: Int?): List<RootCanals> =
+        edit(roots, rootName, canalName) { it.copy(apicalSize = size) }
+
+    fun setTaper(roots: List<RootCanals>, rootName: String, canalName: String, taper: Int?): List<RootCanals> =
+        edit(roots, rootName, canalName) { it.copy(taper = taper) }
+
     fun toggleObturated(roots: List<RootCanals>, rootName: String, canalName: String): List<RootCanals> =
         edit(roots, rootName, canalName) { it.copy(obturated = !it.obturated) }
 
@@ -32,5 +38,11 @@ object EndoCanals {
         val v = text?.trim()?.replace(',', '.')?.toDoubleOrNull() ?: return null
         if (v <= 0 || v > 60) return null
         return (v * 10).roundToInt()
+    }
+
+    fun parseWhole(text: String?, min: Int, max: Int): Int? {
+        val v = text?.trim()?.toIntOrNull() ?: return null
+        if (v < min || v > max) return null
+        return v
     }
 }

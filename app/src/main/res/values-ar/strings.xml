@@ -975,4 +975,7 @@
     <string name="history_none">مفيش إجراءات تانية على السن ده.</string>
     <string name="session_delete">حذف</string>
     <string name="session_delete_confirm">تحذف الزيارة دي؟</string>
+    <string name="canal_detail">تفاصيل القنوات</string>
+    <string name="canal_maf">مقاس المبرد</string>
+    <string name="canal_taper">التدرج</string>
 </resources>

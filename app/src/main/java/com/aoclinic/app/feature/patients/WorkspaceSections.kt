@@ -58,7 +58,7 @@ fun WorkspaceSheet(
         Surface(Modifier.fillMaxSize(), color = AoTheme.colors.surface) {
             WorkspaceContent(row, isArabic, role, notation, onDismiss, dirty) { section ->
                 when (section) {
-                    WorkspaceSection.CANALS -> WorkspaceCanals(row.treatment, clinicId, patientId, uid, onDirty = { dirty = true })
+                    WorkspaceSection.CANALS -> WorkspaceCanals(row.treatment, clinicId, patientId, uid, sessions, sessionRepo, onDirty = { dirty = true })
                     WorkspaceSection.SESSIONS -> WorkspaceSessions(row, clinicId, patientId, uid, sessions, sessionRepo)
                     WorkspaceSection.HISTORY -> WorkspaceHistory(row, allTreatments, sessions, notation)
                     else -> WorkspaceCommonSections(row, isArabic, section, notes, onPrice)

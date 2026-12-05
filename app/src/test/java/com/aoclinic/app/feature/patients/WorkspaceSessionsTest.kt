@@ -120,4 +120,26 @@ class WorkspaceSessionsTest {
         rule.onNodeWithText("Edit").performClick()
         rule.onNodeWithText("First step done").assertExists()
     }
+
+    @Test
+    fun opensAddSessionSheetAndShowsCanalName() {
+        val sessionRepo = FakeSessionRepo()
+        val t1 = Treatment("t1", "p1", "endo_rct", scope = FindingScope.TOOTH, teeth = listOf(16), listAmount = 100L, finalAmount = 100L, doctorId = "u", createdBy = "u")
+        val row = TreatmentScreen.build(listOf(t1), ClinicRole.OWNER).planned[0]
+
+        rule.setContent {
+            AOClinicTheme(darkTheme = false) {
+                WorkspaceSessions(
+                    row = row,
+                    clinicId = "c1",
+                    patientId = "p1",
+                    uid = "u1",
+                    sessions = emptyList(),
+                    sessionRepo = sessionRepo
+                )
+            }
+        }
+        rule.onNodeWithText("+ New session").performClick()
+        rule.onNodeWithText("MB").assertExists()
+    }
 }

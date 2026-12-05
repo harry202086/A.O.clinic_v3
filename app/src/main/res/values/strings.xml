@@ -975,4 +975,7 @@
     <string name="history_none">No other treatments on this tooth.</string>
     <string name="session_delete">Delete</string>
     <string name="session_delete_confirm">Delete this session?</string>
+    <string name="canal_detail">Canal detail</string>
+    <string name="canal_maf">File size</string>
+    <string name="canal_taper">Taper</string>
 </resources>

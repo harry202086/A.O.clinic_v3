@@ -21,9 +21,7 @@ import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoButtonStyle
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.*
-import com.aoclinic.app.domain.repository.CanalRepository
 import com.aoclinic.app.domain.repository.SessionRepository
-import org.koin.compose.koinInject
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -93,6 +91,7 @@ fun WorkspaceSessions(
             uid = uid,
             treatment = t,
             nextNo = nextNo,
+            sessions = sessions,
             sessionRepo = sessionRepo,
             editing = editingSession,
             onDone = { showAddSheet = false; editingSession = null },
@@ -167,22 +166,28 @@ fun AddSessionSheet(
     uid: String,
     treatment: Treatment,
     nextNo: Int,
+    sessions: List<TreatmentSession>,
     sessionRepo: SessionRepository,
     editing: TreatmentSession? = null,
     onDone: () -> Unit,
-    onClose: () -> Unit,
-    canalRepo: CanalRepository = koinInject()
+    onClose: () -> Unit
 ) {
-    DisposableEffect(canalRepo, clinicId, patientId) {
-        canalRepo.observePatient(clinicId, patientId)
-        onDispose { canalRepo.stopObserving() }
-    }
     var sessionDate by remember { mutableStateOf(editing?.sessionDate ?: System.currentTimeMillis()) }
     var done by remember { mutableStateOf(editing?.done ?: "") }
     var anesthesia by remember { mutableStateOf(editing?.anesthesia ?: "") }
     var material by remember { mutableStateOf(editing?.material ?: "") }
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
     var dateText by remember { mutableStateOf(dateFormat.format(Date(sessionDate))) }
+
+    val mine = remember(sessions, treatment.id) { sessions.filter { it.treatmentId == treatment.id } }
+    val latestCanals = remember(mine) { mine.filter { it.canalSnapshot.isNotEmpty() }.maxByOrNull { it.sessionNo }?.canalSnapshot }
+    var roots by remember(treatment.id, editing?.canalSnapshot, latestCanals) {
+        mutableStateOf(
+            editing?.canalSnapshot?.takeIf { it.isNotEmpty() }
+                ?: latestCanals?.takeIf { it.isNotEmpty() }
+                ?: EndoCanals.build(null, EndoCanals.toothOf(treatment))
+        )
+    }
 
     val displayNo = editing?.sessionNo ?: nextNo
 
@@ -239,6 +244,11 @@ fun AddSessionSheet(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    if (EndoCanals.applies(treatment.familyId)) {
+                        Text(stringResource(R.string.tx_canals), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                        CanalDetailEditor(roots) { roots = it }
+                    }
                 }
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -258,11 +268,11 @@ fun AddSessionSheet(
                                         sessionDate = sessionDate,
                                         done = trimmedDone,
                                         anesthesia = anesthesia.trim().let { if (it.isBlank()) null else it },
-                                        material = material.trim().let { if (it.isBlank()) null else it }
+                                        material = material.trim().let { if (it.isBlank()) null else it },
+                                        canalSnapshot = roots
                                     )
                                     sessionRepo.update(clinicId, updated)
                                 } else {
-                                    val roots = canalRepo.canals.value.firstOrNull { it.treatmentId == treatment.id }?.roots ?: emptyList()
                                     val session = TreatmentSession(
                                         id = UUID.randomUUID().toString(),
                                         patientId = patientId,
