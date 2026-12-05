@@ -973,4 +973,6 @@
     <string name="session_material">الخامة</string>
     <string name="session_none">مفيش زيارات لسه.</string>
     <string name="history_none">مفيش إجراءات تانية على السن ده.</string>
+    <string name="session_delete">حذف</string>
+    <string name="session_delete_confirm">تحذف الزيارة دي؟</string>
 </resources>

@@ -3,6 +3,7 @@ package com.aoclinic.app.feature.patients
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,12 +44,14 @@ fun WorkspaceSessions(
         (treatmentSessions.maxOfOrNull { it.sessionNo } ?: 0) + 1
     }
     var showAddSheet by remember { mutableStateOf(false) }
+    var editingSession by remember { mutableStateOf<TreatmentSession?>(null) }
+    var deletingSession by remember { mutableStateOf<TreatmentSession?>(null) }
     val dateFormat = remember { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tx_sessions), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-            AoButton(stringResource(R.string.session_new), { showAddSheet = true })
+            AoButton(stringResource(R.string.session_new), { editingSession = null; showAddSheet = true })
         }
         if (treatmentSessions.isEmpty()) {
             Text(stringResource(R.string.session_none), fontSize = 13.sp, color = AoTheme.colors.muted)
@@ -56,12 +59,18 @@ fun WorkspaceSessions(
             treatmentSessions.forEach { s ->
                 com.aoclinic.app.core.ui.components.AoCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = stringResource(R.string.session_n, s.sessionNo),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AoTheme.colors.primary
-                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.session_n, s.sessionNo),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AoTheme.colors.primary
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                AoButton(stringResource(R.string.session_edit), { editingSession = s; showAddSheet = true }, style = AoButtonStyle.Text)
+                                AoButton(stringResource(R.string.session_delete), { deletingSession = s }, style = AoButtonStyle.Text)
+                            }
+                        }
                         val dateStr = dateFormat.format(Date(s.sessionDate))
                         Text(text = "${stringResource(R.string.session_date)}: $dateStr", fontSize = 12.sp, color = AoTheme.colors.muted)
                         Text(text = "${stringResource(R.string.session_done)}: ${s.done}", fontSize = 13.sp, color = AoTheme.colors.ink)
@@ -85,8 +94,25 @@ fun WorkspaceSessions(
             treatment = t,
             nextNo = nextNo,
             sessionRepo = sessionRepo,
-            onDone = { showAddSheet = false },
-            onClose = { showAddSheet = false }
+            editing = editingSession,
+            onDone = { showAddSheet = false; editingSession = null },
+            onClose = { showAddSheet = false; editingSession = null }
+        )
+    }
+
+    deletingSession?.let { ds ->
+        AlertDialog(
+            onDismissRequest = { deletingSession = null },
+            title = { Text(stringResource(R.string.session_delete_confirm), fontWeight = FontWeight.Bold) },
+            confirmButton = {
+                AoButton(stringResource(R.string.session_delete), {
+                    sessionRepo.delete(clinicId, patientId, ds.id)
+                    deletingSession = null
+                }, style = AoButtonStyle.Danger)
+            },
+            dismissButton = {
+                AoButton(stringResource(R.string.tx_cancel), { deletingSession = null }, style = AoButtonStyle.Text)
+            }
         )
     }
 }
@@ -142,6 +168,7 @@ fun AddSessionSheet(
     treatment: Treatment,
     nextNo: Int,
     sessionRepo: SessionRepository,
+    editing: TreatmentSession? = null,
     onDone: () -> Unit,
     onClose: () -> Unit,
     canalRepo: CanalRepository = koinInject()
@@ -150,12 +177,14 @@ fun AddSessionSheet(
         canalRepo.observePatient(clinicId, patientId)
         onDispose { canalRepo.stopObserving() }
     }
-    var sessionDate by remember { mutableStateOf(System.currentTimeMillis()) }
-    var done by remember { mutableStateOf("") }
-    var anesthesia by remember { mutableStateOf("") }
-    var material by remember { mutableStateOf("") }
+    var sessionDate by remember { mutableStateOf(editing?.sessionDate ?: System.currentTimeMillis()) }
+    var done by remember { mutableStateOf(editing?.done ?: "") }
+    var anesthesia by remember { mutableStateOf(editing?.anesthesia ?: "") }
+    var material by remember { mutableStateOf(editing?.material ?: "") }
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
     var dateText by remember { mutableStateOf(dateFormat.format(Date(sessionDate))) }
+
+    val displayNo = editing?.sessionNo ?: nextNo
 
     Dialog(
         onDismissRequest = {},
@@ -167,7 +196,7 @@ fun AddSessionSheet(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.session_new) + " #" + nextNo,
+                    text = (if (editing != null) stringResource(R.string.session_edit) else stringResource(R.string.session_new)) + " #" + displayNo,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = AoTheme.colors.ink
@@ -220,26 +249,36 @@ fun AddSessionSheet(
                         AoButtonStyle.Text
                     )
                     AoButton(
-                        stringResource(R.string.tx_save),
+                        stringResource(if (editing != null) R.string.session_edit_save else R.string.tx_save),
                         onClick = {
                             val trimmedDone = done.trim()
                             if (trimmedDone.isNotBlank()) {
-                                val roots = canalRepo.canals.value.firstOrNull { it.treatmentId == treatment.id }?.roots ?: emptyList()
-                                val session = TreatmentSession(
-                                    id = UUID.randomUUID().toString(),
-                                    patientId = patientId,
-                                    treatmentId = treatment.id,
-                                    sessionNo = nextNo,
-                                    canalSnapshot = roots,
-                                    selections = treatment.selections,
-                                    teeth = treatment.teeth,
-                                    sessionDate = sessionDate,
-                                    done = trimmedDone,
-                                    anesthesia = anesthesia.trim().let { if (it.isBlank()) null else it },
-                                    material = material.trim().let { if (it.isBlank()) null else it },
-                                    createdBy = uid
-                                )
-                                sessionRepo.add(clinicId, session)
+                                if (editing != null) {
+                                    val updated = editing.copy(
+                                        sessionDate = sessionDate,
+                                        done = trimmedDone,
+                                        anesthesia = anesthesia.trim().let { if (it.isBlank()) null else it },
+                                        material = material.trim().let { if (it.isBlank()) null else it }
+                                    )
+                                    sessionRepo.update(clinicId, updated)
+                                } else {
+                                    val roots = canalRepo.canals.value.firstOrNull { it.treatmentId == treatment.id }?.roots ?: emptyList()
+                                    val session = TreatmentSession(
+                                        id = UUID.randomUUID().toString(),
+                                        patientId = patientId,
+                                        treatmentId = treatment.id,
+                                        sessionNo = nextNo,
+                                        canalSnapshot = roots,
+                                        selections = treatment.selections,
+                                        teeth = treatment.teeth,
+                                        sessionDate = sessionDate,
+                                        done = trimmedDone,
+                                        anesthesia = anesthesia.trim().let { if (it.isBlank()) null else it },
+                                        material = material.trim().let { if (it.isBlank()) null else it },
+                                        createdBy = uid
+                                    )
+                                    sessionRepo.add(clinicId, session)
+                                }
                                 onDone()
                             }
                         },

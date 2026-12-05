@@ -23,6 +23,12 @@ class WorkspaceSessionsTest {
         override fun observePatient(clinicId: String, patientId: String) {}
         override fun stopObserving() {}
         override fun add(clinicId: String, session: TreatmentSession) {}
+        override fun update(clinicId: String, session: TreatmentSession) {
+            sessions.value = sessions.value.map { if (it.id == session.id) session else it }
+        }
+        override fun delete(clinicId: String, patientId: String, sessionId: String) {
+            sessions.value = sessions.value.filter { it.id != sessionId }
+        }
     }
 
     @Test
@@ -79,5 +85,39 @@ class WorkspaceSessionsTest {
             }
         }
         rule.onNodeWithText("Single crown").assertExists()
+    }
+
+    @Test
+    fun editsSession() {
+        val sessionRepo = FakeSessionRepo()
+        val sessionsList = listOf(
+            TreatmentSession(
+                id = "s1",
+                patientId = "p1",
+                treatmentId = "t1",
+                sessionNo = 1,
+                sessionDate = 1000L,
+                done = "First step done",
+                createdBy = "u1"
+            )
+        )
+        sessionRepo.sessions.value = sessionsList
+        val t1 = Treatment("t1", "p1", "veneer", scope = FindingScope.TOOTH, teeth = listOf(16), listAmount = 100L, finalAmount = 100L, doctorId = "u", createdBy = "u")
+        val row = TreatmentScreen.build(listOf(t1), ClinicRole.OWNER).planned[0]
+
+        rule.setContent {
+            AOClinicTheme(darkTheme = false) {
+                WorkspaceSessions(
+                    row = row,
+                    clinicId = "c1",
+                    patientId = "p1",
+                    uid = "u1",
+                    sessions = sessionsList,
+                    sessionRepo = sessionRepo
+                )
+            }
+        }
+        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithText("First step done").assertExists()
     }
 }

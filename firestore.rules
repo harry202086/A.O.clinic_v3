@@ -1132,7 +1132,8 @@ service cloud.firestore {
     match /clinics_v3/{clinicId}/patients/{patientId}/treatment_sessions/{sessionId} {
       allow read: if isV3Clinician(clinicId);
       allow create: if isV3Clinician(clinicId) && v3TSessOk(patientId, request.resource.data) && request.resource.data.id == sessionId && existsAfter(v3TreatPath(clinicId, patientId, request.resource.data.treatmentId));
-      allow update, delete: if false;
+      allow update: if isV3Clinician(clinicId) && v3TSessOk(patientId, request.resource.data) && request.resource.data.id == sessionId && existsAfter(v3TreatPath(clinicId, patientId, request.resource.data.treatmentId));
+      allow delete: if isV3Clinician(clinicId);
     }
 
     function v3CanalShapeOk(d, p, t) {

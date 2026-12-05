@@ -47,7 +47,7 @@ class SessionRepositoryImpl(
                 if (snapshot != null) {
                     _sessions.value = snapshot.documents
                         .mapNotNull { doc -> doc.data?.let { SessionMapper.fromMap(doc.id, it) } }
-                        .sortedByDescending { it.sessionDate }
+                        .sortedByDescending { it.sessionNo }
                 }
             }
     }
@@ -64,6 +64,24 @@ class SessionRepositoryImpl(
         require(session.id.isNotBlank() && session.patientId.isNotBlank()) { "Ids required" }
         val ref = patientRef(clinicId, session.patientId).collection("treatment_sessions").document(session.id)
         ref.set(SessionMapper.toMap(session))
+            .addOnFailureListener { error ->
+                _syncEvents.tryEmit(TreatmentSyncEvent.Rejected(error.message))
+            }
+    }
+
+    override fun update(clinicId: String, session: TreatmentSession) {
+        require(session.id.isNotBlank() && session.patientId.isNotBlank()) { "Ids required" }
+        val ref = patientRef(clinicId, session.patientId).collection("treatment_sessions").document(session.id)
+        ref.set(SessionMapper.toMap(session))
+            .addOnFailureListener { error ->
+                _syncEvents.tryEmit(TreatmentSyncEvent.Rejected(error.message))
+            }
+    }
+
+    override fun delete(clinicId: String, patientId: String, sessionId: String) {
+        require(sessionId.isNotBlank() && patientId.isNotBlank()) { "Ids required" }
+        val ref = patientRef(clinicId, patientId).collection("treatment_sessions").document(sessionId)
+        ref.delete()
             .addOnFailureListener { error ->
                 _syncEvents.tryEmit(TreatmentSyncEvent.Rejected(error.message))
             }

@@ -973,4 +973,6 @@
     <string name="session_material">Material</string>
     <string name="session_none">No sessions yet.</string>
     <string name="history_none">No other treatments on this tooth.</string>
+    <string name="session_delete">Delete</string>
+    <string name="session_delete_confirm">Delete this session?</string>
 </resources>
