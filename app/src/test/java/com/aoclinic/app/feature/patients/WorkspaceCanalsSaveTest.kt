@@ -16,11 +16,9 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
-class CanalSheetTest {
+class WorkspaceCanalsSaveTest {
     @get:Rule
     val rule = createComposeRule()
-
-    private val tooth = Treatment("t", "p", "endo_rct", scope = FindingScope.TOOTH, teeth = listOf(16), listAmount = 100L, finalAmount = 100L, doctorId = "u", createdBy = "u")
 
     class FakeCanals : CanalRepository {
         override val canals = MutableStateFlow<List<TreatmentCanals>>(emptyList())
@@ -32,9 +30,10 @@ class CanalSheetTest {
     }
 
     @Test
-    fun saveSendsCanalsToRepo() {
+    fun savePushesCanalsToRepo() {
         val repo = FakeCanals()
-        rule.setContent { AOClinicTheme(darkTheme = false) { CanalSheet(tooth, "c", "p", "u", false, {}, repo) } }
+        val tooth = Treatment("t", "p", "endo_rct", scope = FindingScope.TOOTH, teeth = listOf(16), listAmount = 100L, finalAmount = 100L, doctorId = "u", createdBy = "u")
+        rule.setContent { AOClinicTheme(darkTheme = false) { WorkspaceCanals(tooth, "c", "p", "u", repo) } }
         rule.onNodeWithText("Save").performClick()
         assertEquals("t", repo.saved?.treatmentId)
     }

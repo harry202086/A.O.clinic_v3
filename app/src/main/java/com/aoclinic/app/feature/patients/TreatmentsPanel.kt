@@ -46,7 +46,6 @@ fun TreatmentsPanel(
     val list by repo.treatments.collectAsState()
     var cancelId by remember { mutableStateOf<String?>(null) }
     var priceId by remember { mutableStateOf<String?>(null) }
-    var canalId by remember { mutableStateOf<String?>(null) }
     var openId by remember { mutableStateOf<String?>(null) }
     val notes by repo.notes.collectAsState()
     val st = model.state()
@@ -59,13 +58,10 @@ fun TreatmentsPanel(
     }
     TreatmentsSection(
         st, isArabic, { model.start(it) }, { model.finish(it) },
-        { cancelId = it }, { priceId = it }, modifier, view, notation, onCanals = if (canOpenWorkspace(role)) { { id: String -> canalId = id } } else null, onOpen = if (canOpenWorkspace(role)) { { id: String -> openId = id } } else null
+        { cancelId = it }, { priceId = it }, modifier, view, notation, onOpen = if (canOpenWorkspace(role)) { { id: String -> openId = id } } else null
     )
     cancelId?.let { id ->
         CancelTreatmentDialog(isArabic, { cancelId = null }) { model.cancel(id, it); cancelId = null }
-    }
-    list.firstOrNull { it.id == canalId }?.let { t ->
-        CanalSheet(t, clinicId, patientId, uid, isArabic, { canalId = null })
     }
     val openRow = with(st) { (planned + inProgress + done + cancelled).firstOrNull { it.treatment.id == openId } }
     if (canOpenWorkspace(role) && openRow != null) {

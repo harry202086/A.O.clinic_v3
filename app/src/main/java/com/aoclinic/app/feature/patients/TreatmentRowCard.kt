@@ -20,7 +20,6 @@ import com.aoclinic.app.core.ui.components.AoCard
 import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
-import com.aoclinic.app.domain.model.EndoCanals
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.ToothNumbering
 import com.aoclinic.app.domain.model.TreatmentLabels
@@ -35,7 +34,6 @@ fun TreatmentRowCard(
     onFinish: () -> Unit,
     onCancel: () -> Unit,
     onPrice: () -> Unit,
-    onCanals: (() -> Unit)? = null,
     onOpen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     notation: ToothNotation = ToothNotation.PALMER
@@ -64,7 +62,6 @@ fun TreatmentRowCard(
             Text(info.joinToString(" | "), fontSize = 12.sp, color = AoTheme.colors.muted)
             row.amount?.let { Text("$it " + if (isArabic) "ج.م" else stringResource(R.string.tx_egp), fontSize = 14.sp, color = AoTheme.colors.ink) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onCanals != null && EndoCanals.applies(t.familyId)) AoButton(stringResource(R.string.tx_canals), onCanals, Modifier.weight(1f), AoButtonStyle.Secondary)
                 if (row.canStart) AoButton(stringResource(R.string.tx_start), onStart, Modifier.weight(1f))
                 if (row.canFinish) AoButton(stringResource(R.string.tx_finish), onFinish, Modifier.weight(1f))
                 if (row.canOverride) AoButton(stringResource(R.string.tx_price), onPrice, Modifier.weight(1f), AoButtonStyle.Secondary)
