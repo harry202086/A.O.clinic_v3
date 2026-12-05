@@ -1111,6 +1111,27 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    function v3TSessOk(p, d) {
+      return d.keys().hasOnly(['id','patientId','treatmentId','teeth','sessionDate','done','anesthesia','material','createdAt','createdBy','schemaVersion'])
+        && d.keys().hasAll(['id','patientId','treatmentId','sessionDate','done','createdAt','createdBy'])
+        && d.id is string
+        && d.patientId == p
+        && d.treatmentId is string
+        && d.sessionDate is int
+        && d.done is string && d.done.size() >= 1 && d.done.size() <= 2000
+        && d.get('teeth', []) is list && d.get('teeth', []).size() <= 32
+        && (d.get('anesthesia', null) == null || (d.anesthesia is string && d.anesthesia.size() <= 200))
+        && (d.get('material', null) == null || (d.material is string && d.material.size() <= 200))
+        && d.createdAt is int
+        && d.createdBy == request.auth.uid;
+    }
+
+    match /clinics_v3/{clinicId}/patients/{patientId}/treatment_sessions/{sessionId} {
+      allow read: if isV3Clinician(clinicId);
+      allow create: if isV3Clinician(clinicId) && v3TSessOk(patientId, request.resource.data) && request.resource.data.id == sessionId && existsAfter(v3TreatPath(clinicId, patientId, request.resource.data.treatmentId));
+      allow update, delete: if false;
+    }
+
     function v3CanalShapeOk(d, p, t) {
       return d.keys().hasOnly(['treatmentId','patientId','roots','updatedAt','updatedBy','schemaVersion'])
         && d.keys().hasAll(['treatmentId','patientId','roots'])

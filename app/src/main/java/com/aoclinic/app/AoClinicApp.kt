@@ -66,6 +66,9 @@ val appModule = module {
     single<com.aoclinic.app.domain.repository.TreatmentRepository> {
         com.aoclinic.app.data.repository.TreatmentRepositoryImpl(get())
     }
+    single<com.aoclinic.app.domain.repository.SessionRepository> {
+        com.aoclinic.app.data.repository.SessionRepositoryImpl(get())
+    }
     single<com.aoclinic.app.domain.repository.CanalRepository> {
         com.aoclinic.app.data.repository.CanalRepositoryImpl(get())
     }
