@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.TreatmentController
 import com.aoclinic.app.domain.model.TreatmentScreenModel
@@ -49,7 +50,7 @@ fun TreatmentsPanel(
     val st = model.state()
     if (list.isEmpty() || !view.hasRows(st)) {
         if (showEmpty) androidx.compose.material3.Text(
-            view.hint().forLocale(isArabic),
+            stringResource(view.hintRes()),
             color = com.aoclinic.app.core.ui.theme.AoTheme.colors.muted
         )
         return

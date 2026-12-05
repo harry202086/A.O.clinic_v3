@@ -794,4 +794,13 @@
     <string name="tx_save">Save</string>
     <string name="tx_close">Close</string>
     <string name="tx_canal_title">%1$s (mm)</string>
+    <string name="tx_in_progress">In progress</string>
+    <string name="tx_planned">Planned</string>
+    <string name="tx_done">Done</string>
+    <string name="tx_cancelled">Cancelled</string>
+    <string name="tx_empty_plan">No planned treatments.</string>
+    <string name="tx_empty_history">No treatment history yet.</string>
+    <string name="tx_empty_all">No treatments yet. Diagnose a tooth on the chart.</string>
+    <string name="tx_details">Details</string>
+    <string name="tx_notes">Notes</string>
 </resources>

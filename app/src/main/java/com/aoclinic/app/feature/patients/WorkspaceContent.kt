@@ -1,6 +1,9 @@
 package com.aoclinic.app.feature.patients
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.res.stringResource
+import com.aoclinic.app.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -20,10 +23,11 @@ fun workspaceSections(role: ClinicRole): List<WorkspaceSection> =
     if (role == ClinicRole.OWNER) listOf(WorkspaceSection.DETAILS, WorkspaceSection.NOTES, WorkspaceSection.PRICE)
     else listOf(WorkspaceSection.DETAILS, WorkspaceSection.NOTES)
 
-fun WorkspaceSection.label(en: Boolean): String = when (this) {
-    WorkspaceSection.DETAILS -> if (en) "Details" else "التفاصيل"
-    WorkspaceSection.NOTES -> if (en) "Notes" else "الملاحظات"
-    WorkspaceSection.PRICE -> if (en) "Price" else "الحساب"
+@StringRes
+fun WorkspaceSection.labelRes(): Int = when (this) {
+    WorkspaceSection.DETAILS -> R.string.tx_details
+    WorkspaceSection.NOTES -> R.string.tx_notes
+    WorkspaceSection.PRICE -> R.string.tx_price
 }
 
 @Composable
@@ -33,7 +37,6 @@ fun WorkspaceContent(
     content: @Composable (WorkspaceSection) -> Unit
 ) {
     val t = row.treatment
-    fun l(en: String, ar: String) = Bilingual(en, ar).forLocale(isArabic)
     var section by remember(t.id) { mutableStateOf(WorkspaceSection.DETAILS) }
     val tone = when (t.status) {
         TreatmentStatus.IN_PROGRESS -> AoPillTone.Info
@@ -51,10 +54,10 @@ fun WorkspaceContent(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             workspaceSections(role).forEach { s ->
-                AoButton(s.label(!isArabic), { section = s }, Modifier.weight(1f), if (section == s) AoButtonStyle.Primary else AoButtonStyle.Secondary)
+                AoButton(stringResource(s.labelRes()), { section = s }, Modifier.weight(1f), if (section == s) AoButtonStyle.Primary else AoButtonStyle.Secondary)
             }
         }
         Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { content(section) }
-        AoButton(l("Close", "إغلاق"), onClose, Modifier.fillMaxWidth(), AoButtonStyle.Text)
+        AoButton(stringResource(R.string.tx_close), onClose, Modifier.fillMaxWidth(), AoButtonStyle.Text)
     }
 }

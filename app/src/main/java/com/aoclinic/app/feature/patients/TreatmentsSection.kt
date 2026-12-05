@@ -10,7 +10,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aoclinic.app.core.ui.theme.AoTheme
-import com.aoclinic.app.domain.model.Bilingual
+import androidx.compose.ui.res.stringResource
+import com.aoclinic.app.R
 import com.aoclinic.app.domain.model.TreatmentRow
 import com.aoclinic.app.domain.model.TreatmentScreenState
 
@@ -22,10 +23,10 @@ fun TreatmentView.hasRows(s: TreatmentScreenState) = when (this) {
     TreatmentView.PLAN -> s.planned.isNotEmpty()
     else -> s.done.isNotEmpty() || s.cancelled.isNotEmpty()
 }
-fun TreatmentView.hint(): Bilingual = when (this) {
-    TreatmentView.PLAN -> Bilingual("No planned treatments.", "مفيش علاجات مخططة.")
-    TreatmentView.HISTORY -> Bilingual("No treatment history yet.", "مفيش سجل علاجي لسه.")
-    else -> Bilingual("No treatments yet. Diagnose a tooth on the chart.", "مفيش علاجات لسه. شخّص سن من الرسم.")
+fun TreatmentView.hintRes(): Int = when (this) {
+    TreatmentView.PLAN -> R.string.tx_empty_plan
+    TreatmentView.HISTORY -> R.string.tx_empty_history
+    else -> R.string.tx_empty_all
 }
 
 @Composable
@@ -40,10 +41,10 @@ fun TreatmentsSection(
     onCanals: (String) -> Unit = {}
 ) {
     @Composable
-    fun group(en: String, ar: String, rows: List<TreatmentRow>, total: Long?) {
+    fun group(titleRes: Int, rows: List<TreatmentRow>, total: Long?) {
         if (rows.isEmpty()) return
-        val head = Bilingual(en, ar).forLocale(isArabic) + " (" + rows.size + ")" +
-            (total?.let { " - $it " + Bilingual("EGP", "ج.م").forLocale(isArabic) } ?: "")
+        val head = stringResource(titleRes) + " (" + rows.size + ")" +
+            (total?.let { " - $it " + stringResource(R.string.tx_egp) } ?: "")
         Text(head, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
         rows.forEach {
             val id = it.treatment.id
@@ -51,9 +52,9 @@ fun TreatmentsSection(
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (view == TreatmentView.ALL || view == TreatmentView.TODAY) group("In progress", "جاري", state.inProgress, null)
-        if (view == TreatmentView.ALL || view == TreatmentView.PLAN) group("Planned", "مخطط", state.planned, state.plannedTotal)
-        if (view == TreatmentView.ALL || view == TreatmentView.HISTORY) group("Done", "تم", state.done, state.doneTotal)
-        if (view == TreatmentView.ALL || view == TreatmentView.HISTORY) group("Cancelled", "ملغي", state.cancelled, null)
+        if (view == TreatmentView.ALL || view == TreatmentView.TODAY) group(R.string.tx_in_progress, state.inProgress, null)
+        if (view == TreatmentView.ALL || view == TreatmentView.PLAN) group(R.string.tx_planned, state.planned, state.plannedTotal)
+        if (view == TreatmentView.ALL || view == TreatmentView.HISTORY) group(R.string.tx_done, state.done, state.doneTotal)
+        if (view == TreatmentView.ALL || view == TreatmentView.HISTORY) group(R.string.tx_cancelled, state.cancelled, null)
     }
 }

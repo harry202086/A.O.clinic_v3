@@ -794,4 +794,13 @@
     <string name="tx_save">حفظ</string>
     <string name="tx_close">إغلاق</string>
     <string name="tx_canal_title">%1$s (مم)</string>
+    <string name="tx_in_progress">جاري</string>
+    <string name="tx_planned">مخطط</string>
+    <string name="tx_done">تم</string>
+    <string name="tx_cancelled">ملغي</string>
+    <string name="tx_empty_plan">مفيش علاجات مخططة.</string>
+    <string name="tx_empty_history">مفيش سجل علاجي لسه.</string>
+    <string name="tx_empty_all">مفيش علاجات لسه. شخّص سن من الرسم.</string>
+    <string name="tx_details">التفاصيل</string>
+    <string name="tx_notes">الملاحظات</string>
 </resources>
