@@ -812,4 +812,7 @@
     <string name="tx_started">%1$s started</string>
     <string name="tx_added">%1$s added</string>
     <string name="tx_no_notes">No notes yet.</string>
+    <string name="tx_discard_title">Unsaved changes</string>
+    <string name="tx_discard_keep">Keep editing</string>
+    <string name="tx_discard_yes">Discard</string>
 </resources>

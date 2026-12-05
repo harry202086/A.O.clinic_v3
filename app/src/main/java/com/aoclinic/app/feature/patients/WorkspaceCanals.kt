@@ -21,7 +21,8 @@ import org.koin.compose.koinInject
 @Composable
 fun WorkspaceCanals(
     treatment: Treatment, clinicId: String, patientId: String, uid: String,
-    repo: CanalRepository = koinInject()
+    repo: CanalRepository = koinInject(),
+    onDirty: () -> Unit = {}
 ) {
     DisposableEffect(repo, clinicId, patientId) {
         repo.observePatient(clinicId, patientId)
@@ -46,11 +47,12 @@ fun WorkspaceCanals(
                         onValueChange = {
                             text = it
                             roots = EndoCanals.setLength(roots, r.rootName, c.name, EndoCanals.parseLength(it))
+                            onDirty()
                         },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    Checkbox(checked = c.obturated, onCheckedChange = { roots = EndoCanals.toggleObturated(roots, r.rootName, c.name) })
+                    Checkbox(checked = c.obturated, onCheckedChange = { roots = EndoCanals.toggleObturated(roots, r.rootName, c.name); onDirty() })
                 }
             }
         }

@@ -3,7 +3,7 @@ package com.aoclinic.app.feature.patients
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,13 +48,14 @@ fun WorkspaceSheet(
     role: ClinicRole, notation: ToothNotation, notes: List<TreatmentNote>,
     onPrice: () -> Unit, onDismiss: () -> Unit
 ) {
+    var dirty by remember(row.treatment.id) { mutableStateOf(false) }
     Dialog(
         onDismissRequest = {},
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
         Surface(Modifier.fillMaxSize(), color = AoTheme.colors.surface) {
-            WorkspaceContent(row, isArabic, role, notation, onDismiss) { section ->
-                if (section == WorkspaceSection.CANALS) WorkspaceCanals(row.treatment, clinicId, patientId, uid)
+            WorkspaceContent(row, isArabic, role, notation, onDismiss, dirty) { section ->
+                if (section == WorkspaceSection.CANALS) WorkspaceCanals(row.treatment, clinicId, patientId, uid, onDirty = { dirty = true })
                 else WorkspaceCommonSections(row, isArabic, section, notes, onPrice)
             }
         }

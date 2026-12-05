@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.aoclinic.app.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,11 +37,12 @@ fun WorkspaceSection.labelRes(): Int = when (this) {
 @Composable
 fun WorkspaceContent(
     row: TreatmentRow, isArabic: Boolean, role: ClinicRole, notation: ToothNotation,
-    onClose: () -> Unit,
+    onClose: () -> Unit, dirty: Boolean = false,
     content: @Composable (WorkspaceSection) -> Unit
 ) {
     val t = row.treatment
     var section by remember(t.id) { mutableStateOf(WorkspaceSection.DETAILS) }
+    var askDiscard by remember(t.id) { mutableStateOf(false) }
     val tone = when (t.status) {
         TreatmentStatus.IN_PROGRESS -> AoPillTone.Info
         TreatmentStatus.DONE -> AoPillTone.Success
@@ -61,6 +63,17 @@ fun WorkspaceContent(
             }
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { content(section) }
-        AoButton(stringResource(R.string.tx_close), onClose, Modifier.fillMaxWidth(), AoButtonStyle.Text)
+        AoButton(stringResource(R.string.tx_close), { if (dirty) askDiscard = true else onClose() }, Modifier.fillMaxWidth(), AoButtonStyle.Text)
+        if (askDiscard) DiscardConfirm(onDiscard = onClose, onKeep = { askDiscard = false })
     }
+}
+
+@Composable
+fun DiscardConfirm(onDiscard: () -> Unit, onKeep: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text(stringResource(R.string.tx_discard_title), fontWeight = FontWeight.Bold) },
+        confirmButton = { AoButton(stringResource(R.string.tx_discard_yes), onDiscard, style = AoButtonStyle.Danger) },
+        dismissButton = { AoButton(stringResource(R.string.tx_discard_keep), onKeep, style = AoButtonStyle.Text) }
+    )
 }

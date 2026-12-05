@@ -812,4 +812,7 @@
     <string name="tx_started">تم بدء %1$s</string>
     <string name="tx_added">تمت إضافة %1$s</string>
     <string name="tx_no_notes">مفيش ملاحظات.</string>
+    <string name="tx_discard_title">تغييرات غير محفوظة</string>
+    <string name="tx_discard_keep">أكمل التعديل</string>
+    <string name="tx_discard_yes">إلغاء</string>
 </resources>
