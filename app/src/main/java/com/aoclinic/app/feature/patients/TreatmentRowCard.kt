@@ -20,6 +20,7 @@ import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.Bilingual
+import com.aoclinic.app.domain.model.EndoCanals
 import com.aoclinic.app.domain.model.ToothNotation
 import com.aoclinic.app.domain.model.ToothNumbering
 import com.aoclinic.app.domain.model.TreatmentLabels
@@ -34,6 +35,7 @@ fun TreatmentRowCard(
     onFinish: () -> Unit,
     onCancel: () -> Unit,
     onPrice: () -> Unit,
+    onCanals: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     notation: ToothNotation = ToothNotation.PALMER
 ) {
@@ -62,6 +64,7 @@ fun TreatmentRowCard(
             Text(info.joinToString(" | "), fontSize = 12.sp, color = AoTheme.colors.muted)
             row.amount?.let { Text("$it " + l("EGP", "ج.م"), fontSize = 14.sp, color = AoTheme.colors.ink) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onCanals != null && EndoCanals.applies(t.familyId)) AoButton(l("Canals", "الأعصاب"), onCanals, Modifier.weight(1f), AoButtonStyle.Secondary)
                 if (row.canStart) AoButton(l("Start", "ابدأ"), onStart, Modifier.weight(1f))
                 if (row.canFinish) AoButton(l("Finish", "خلّص"), onFinish, Modifier.weight(1f))
                 if (row.canOverride) AoButton(l("Price", "السعر"), onPrice, Modifier.weight(1f), AoButtonStyle.Secondary)

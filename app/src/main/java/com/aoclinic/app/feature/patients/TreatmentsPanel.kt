@@ -45,6 +45,7 @@ fun TreatmentsPanel(
     val list by repo.treatments.collectAsState()
     var cancelId by remember { mutableStateOf<String?>(null) }
     var priceId by remember { mutableStateOf<String?>(null) }
+    var canalId by remember { mutableStateOf<String?>(null) }
     val st = model.state()
     if (list.isEmpty() || !view.hasRows(st)) {
         if (showEmpty) androidx.compose.material3.Text(
@@ -55,10 +56,13 @@ fun TreatmentsPanel(
     }
     TreatmentsSection(
         st, isArabic, { model.start(it) }, { model.finish(it) },
-        { cancelId = it }, { priceId = it }, modifier, view, notation
+        { cancelId = it }, { priceId = it }, modifier, view, notation, onCanals = { canalId = it }
     )
     cancelId?.let { id ->
         CancelTreatmentDialog(isArabic, { cancelId = null }) { model.cancel(id, it); cancelId = null }
+    }
+    list.firstOrNull { it.id == canalId }?.let { t ->
+        CanalSheet(t, clinicId, patientId, uid, isArabic, { canalId = null })
     }
     list.firstOrNull { it.id == priceId }?.let { t ->
         PriceChangeDialog(t.listAmount, t.effectiveAmount, isArabic, { priceId = null }) { p, r ->

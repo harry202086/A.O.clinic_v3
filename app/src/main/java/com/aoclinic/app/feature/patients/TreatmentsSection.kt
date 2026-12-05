@@ -36,7 +36,8 @@ fun TreatmentsSection(
     onCancel: (String) -> Unit, onPrice: (String) -> Unit,
     modifier: Modifier = Modifier,
     view: TreatmentView = TreatmentView.ALL,
-    notation: com.aoclinic.app.domain.model.ToothNotation = com.aoclinic.app.domain.model.ToothNotation.PALMER
+    notation: com.aoclinic.app.domain.model.ToothNotation = com.aoclinic.app.domain.model.ToothNotation.PALMER,
+    onCanals: (String) -> Unit = {}
 ) {
     @Composable
     fun group(en: String, ar: String, rows: List<TreatmentRow>, total: Long?) {
@@ -46,7 +47,7 @@ fun TreatmentsSection(
         Text(head, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
         rows.forEach {
             val id = it.treatment.id
-            TreatmentRowCard(it, isArabic, { onStart(id) }, { onFinish(id) }, { onCancel(id) }, { onPrice(id) }, notation = notation)
+            TreatmentRowCard(it, isArabic, { onStart(id) }, { onFinish(id) }, { onCancel(id) }, { onPrice(id) }, notation = notation, onCanals = { onCanals(id) })
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
