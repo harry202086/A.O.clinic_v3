@@ -69,7 +69,7 @@ fun TreatmentsPanel(
     }
     val openRow = with(st) { (planned + inProgress + done + cancelled).firstOrNull { it.treatment.id == openId } }
     if (canOpenWorkspace(role) && openRow != null) {
-        WorkspaceSheet(openRow, isArabic, role, notation, notes.filter { it.treatmentId == openRow.treatment.id }, { priceId = openRow.treatment.id }, { openId = null })
+        WorkspaceSheet(openRow, clinicId, patientId, uid, isArabic, role, notation, notes.filter { it.treatmentId == openRow.treatment.id }, { priceId = openRow.treatment.id }, { openId = null })
     }
     list.firstOrNull { it.id == priceId }?.let { t ->
         PriceChangeDialog(t.listAmount, t.effectiveAmount, isArabic, { priceId = null }) { p, r ->

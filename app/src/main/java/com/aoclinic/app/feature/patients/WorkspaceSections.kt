@@ -38,18 +38,21 @@ fun WorkspaceCommonSections(
             Text((row.amount ?: t.listAmount ?: 0L).toString() + " " + stringResource(R.string.tx_egp), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
             if (row.canOverride) AoButton(stringResource(R.string.tx_change_price), onPrice, Modifier.fillMaxWidth(), AoButtonStyle.Secondary)
         }
+        else -> {}
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceSheet(
-    row: TreatmentRow, isArabic: Boolean, role: ClinicRole, notation: ToothNotation,
-    notes: List<TreatmentNote>, onPrice: () -> Unit, onDismiss: () -> Unit
+    row: TreatmentRow, clinicId: String, patientId: String, uid: String, isArabic: Boolean,
+    role: ClinicRole, notation: ToothNotation, notes: List<TreatmentNote>,
+    onPrice: () -> Unit, onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         WorkspaceContent(row, isArabic, role, notation, onDismiss) { section ->
-            WorkspaceCommonSections(row, isArabic, section, notes, onPrice)
+            if (section == WorkspaceSection.CANALS) WorkspaceCanals(row.treatment, clinicId, patientId, uid)
+            else WorkspaceCommonSections(row, isArabic, section, notes, onPrice)
         }
     }
 }

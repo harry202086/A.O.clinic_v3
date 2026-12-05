@@ -17,15 +17,18 @@ import com.aoclinic.app.core.ui.components.*
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.*
 
-enum class WorkspaceSection { DETAILS, NOTES, PRICE }
+enum class WorkspaceSection { DETAILS, CANALS, NOTES, PRICE }
 
-fun workspaceSections(role: ClinicRole): List<WorkspaceSection> =
-    if (role == ClinicRole.OWNER) listOf(WorkspaceSection.DETAILS, WorkspaceSection.NOTES, WorkspaceSection.PRICE)
-    else listOf(WorkspaceSection.DETAILS, WorkspaceSection.NOTES)
+fun workspaceSections(role: ClinicRole, familyId: String): List<WorkspaceSection> {
+    val rest = if (role == ClinicRole.OWNER) listOf(WorkspaceSection.NOTES, WorkspaceSection.PRICE) else listOf(WorkspaceSection.NOTES)
+    val canals = if (EndoCanals.applies(familyId)) listOf(WorkspaceSection.CANALS) else emptyList()
+    return listOf(WorkspaceSection.DETAILS) + canals + rest
+}
 
 @StringRes
 fun WorkspaceSection.labelRes(): Int = when (this) {
     WorkspaceSection.DETAILS -> R.string.tx_details
+    WorkspaceSection.CANALS -> R.string.tx_canals
     WorkspaceSection.NOTES -> R.string.tx_notes
     WorkspaceSection.PRICE -> R.string.tx_price
 }
@@ -53,7 +56,7 @@ fun WorkspaceContent(
             AoPill(TreatmentLabels.status(t.status, isArabic), tone = tone)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            workspaceSections(role).forEach { s ->
+            workspaceSections(role, t.familyId).forEach { s ->
                 AoButton(stringResource(s.labelRes()), { section = s }, Modifier.weight(1f), if (section == s) AoButtonStyle.Primary else AoButtonStyle.Secondary)
             }
         }
