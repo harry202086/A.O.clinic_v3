@@ -815,4 +815,117 @@
     <string name="tx_discard_title">Unsaved changes</string>
     <string name="tx_discard_keep">Keep editing</string>
     <string name="tx_discard_yes">Discard</string>
+    <string name="pc_dim_tooth3">Tooth group</string>
+    <string name="pc_val_tooth3_anterior">Anterior (incisors and canines)</string>
+    <string name="pc_val_tooth3_premolar">Premolars</string>
+    <string name="pc_val_tooth3_molar">Molars</string>
+
+    <string name="pc_dim_tooth_all">Tooth group</string>
+    <string name="pc_val_tooth_all_anterior">Anterior (incisors and canines)</string>
+    <string name="pc_val_tooth_all_premolar">Premolars</string>
+    <string name="pc_val_tooth_all_molar">Molars</string>
+    <string name="pc_val_tooth_all_third_molar">Third molar</string>
+    <string name="pc_val_tooth_all_primary_anterior">Primary anterior</string>
+    <string name="pc_val_tooth_all_primary_molar">Primary molars</string>
+
+    <string name="pc_dim_tooth_primary">Tooth group</string>
+    <string name="pc_val_tooth_primary_primary_anterior">Primary anterior</string>
+    <string name="pc_val_tooth_primary_primary_molar">Primary molars</string>
+
+    <string name="pc_dim_stage">Stage</string>
+    <string name="pc_val_stage_initial">Initial</string>
+    <string name="pc_val_stage_interim">Interim</string>
+    <string name="pc_val_stage_final">Final</string>
+
+    <string name="pc_dim_fill_material">Material</string>
+    <string name="pc_val_fill_material_amalgam">Amalgam</string>
+    <string name="pc_val_fill_material_composite">Composite</string>
+    <string name="pc_val_fill_material_gic">Glass ionomer</string>
+    <string name="pc_val_fill_material_rmgic">RMGIC</string>
+    <string name="pc_val_fill_material_temporary">Temporary</string>
+
+    <string name="pc_dim_fill_extent">Extent</string>
+    <string name="pc_val_fill_extent_one_surface">One surface</string>
+    <string name="pc_val_fill_extent_two_surfaces">Two surfaces</string>
+    <string name="pc_val_fill_extent_three_plus">Three or more surfaces</string>
+
+    <string name="pc_dim_buildup_material">Material</string>
+    <string name="pc_val_buildup_material_composite">Composite</string>
+    <string name="pc_val_buildup_material_gic">Glass ionomer</string>
+    <string name="pc_val_buildup_material_amalgam">Amalgam</string>
+
+    <string name="pc_dim_post_type">Type</string>
+    <string name="pc_val_post_type_fiber">Fiber</string>
+    <string name="pc_val_post_type_cast_metal">Cast metal</string>
+
+    <string name="pc_dim_veneer_material">Material</string>
+    <string name="pc_val_veneer_material_composite">Composite</string>
+    <string name="pc_val_veneer_material_porcelain">Porcelain</string>
+    <string name="pc_val_veneer_material_emax">e.max</string>
+    <string name="pc_val_veneer_material_zirconia">Zirconia</string>
+
+    <string name="pc_dim_indirect_coverage">Coverage</string>
+    <string name="pc_val_indirect_coverage_inlay">Inlay</string>
+    <string name="pc_val_indirect_coverage_onlay">Onlay</string>
+    <string name="pc_val_indirect_coverage_overlay">Overlay</string>
+    <string name="pc_val_indirect_coverage_endocrown">Endocrown</string>
+
+    <string name="pc_dim_indirect_material">Material</string>
+    <string name="pc_val_indirect_material_composite">Composite</string>
+    <string name="pc_val_indirect_material_pmma">PMMA</string>
+    <string name="pc_val_indirect_material_emax">e.max</string>
+    <string name="pc_val_indirect_material_zirconia">Zirconia</string>
+
+    <string name="pc_dim_extraction_type">Type</string>
+    <string name="pc_val_extraction_type_simple">Simple</string>
+    <string name="pc_val_extraction_type_surgical">Surgical</string>
+    <string name="pc_val_extraction_type_retained_root">Retained root</string>
+
+    <string name="pc_dim_impaction_depth">Depth</string>
+    <string name="pc_val_impaction_depth_soft_tissue">Soft tissue</string>
+    <string name="pc_val_impaction_depth_partial_bony">Partial bony</string>
+    <string name="pc_val_impaction_depth_full_bony">Full bony</string>
+
+    <string name="pc_dim_crown_material">Material</string>
+    <string name="pc_val_crown_material_pfm">PFM</string>
+    <string name="pc_val_crown_material_zirconia_layered">Zirconia layered</string>
+    <string name="pc_val_crown_material_zirconia_monolithic">Zirconia monolithic</string>
+    <string name="pc_val_crown_material_emax">e.max</string>
+    <string name="pc_val_crown_material_pmma">PMMA temporary</string>
+    <string name="pc_val_crown_material_full_metal">Full metal</string>
+
+    <string name="pc_dim_arch">Arch</string>
+    <string name="pc_val_arch_upper">Upper</string>
+    <string name="pc_val_arch_lower">Lower</string>
+
+    <string name="pc_dim_denture_material">Material</string>
+    <string name="pc_val_denture_material_acrylic_standard">Standard acrylic</string>
+    <string name="pc_val_denture_material_acrylic_premium">Premium acrylic</string>
+    <string name="pc_val_denture_material_flexible">Flexible</string>
+
+    <string name="pc_dim_partial_material">Material</string>
+    <string name="pc_val_partial_material_acrylic">Acrylic</string>
+    <string name="pc_val_partial_material_flexible">Flexible</string>
+    <string name="pc_val_partial_material_cast_metal">Cast metal framework</string>
+
+    <string name="pc_dim_denture_repair_type">Type</string>
+    <string name="pc_val_denture_repair_type_reline">Reline</string>
+    <string name="pc_val_denture_repair_type_rebase">Rebase</string>
+    <string name="pc_val_denture_repair_type_repair_fracture">Fracture repair</string>
+    <string name="pc_val_denture_repair_type_add_tooth">Add a tooth</string>
+
+    <string name="pc_dim_exam_type">Type</string>
+    <string name="pc_val_exam_type_new">New patient exam</string>
+    <string name="pc_val_exam_type_followup">Follow-up</string>
+    <string name="pc_val_exam_type_emergency">Emergency</string>
+    <string name="pc_val_exam_type_consultation">Consultation</string>
+
+    <string name="pc_dim_xray_type">Type</string>
+    <string name="pc_val_xray_type_periapical">Periapical</string>
+    <string name="pc_val_xray_type_bitewing">Bitewing</string>
+    <string name="pc_val_xray_type_occlusal">Occlusal</string>
+    <string name="pc_val_xray_type_panoramic">Panoramic</string>
+    <string name="pc_val_xray_type_cephalometric">Cephalometric</string>
+    <string name="pc_val_xray_type_cbct_small">CBCT small</string>
+    <string name="pc_val_xray_type_cbct_large">CBCT large</string>
 </resources>

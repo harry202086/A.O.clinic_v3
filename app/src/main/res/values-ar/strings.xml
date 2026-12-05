@@ -815,4 +815,117 @@
     <string name="tx_discard_title">تغييرات غير محفوظة</string>
     <string name="tx_discard_keep">أكمل التعديل</string>
     <string name="tx_discard_yes">إلغاء</string>
+    <string name="pc_dim_tooth3">مجموعة السن</string>
+    <string name="pc_val_tooth3_anterior">أمامية (قواطع وأنياب)</string>
+    <string name="pc_val_tooth3_premolar">ضواحك</string>
+    <string name="pc_val_tooth3_molar">ضروس</string>
+
+    <string name="pc_dim_tooth_all">مجموعة السن</string>
+    <string name="pc_val_tooth_all_anterior">أمامية (قواطع وأنياب)</string>
+    <string name="pc_val_tooth_all_premolar">ضواحك</string>
+    <string name="pc_val_tooth_all_molar">ضروس</string>
+    <string name="pc_val_tooth_all_third_molar">ضرس عقل</string>
+    <string name="pc_val_tooth_all_primary_anterior">لبنية أمامية</string>
+    <string name="pc_val_tooth_all_primary_molar">لبنية ضروس</string>
+
+    <string name="pc_dim_tooth_primary">مجموعة السن</string>
+    <string name="pc_val_tooth_primary_primary_anterior">لبنية أمامية</string>
+    <string name="pc_val_tooth_primary_primary_molar">لبنية ضروس</string>
+
+    <string name="pc_dim_stage">المرحلة</string>
+    <string name="pc_val_stage_initial">أولى</string>
+    <string name="pc_val_stage_interim">وسيطة</string>
+    <string name="pc_val_stage_final">نهائية</string>
+
+    <string name="pc_dim_fill_material">الخامة</string>
+    <string name="pc_val_fill_material_amalgam">أملجم</string>
+    <string name="pc_val_fill_material_composite">كومبوزيت</string>
+    <string name="pc_val_fill_material_gic">جلاس أيونومر</string>
+    <string name="pc_val_fill_material_rmgic">جلاس أيونومر معدّل</string>
+    <string name="pc_val_fill_material_temporary">مؤقت</string>
+
+    <string name="pc_dim_fill_extent">المدى</string>
+    <string name="pc_val_fill_extent_one_surface">سطح واحد</string>
+    <string name="pc_val_fill_extent_two_surfaces">سطحين</string>
+    <string name="pc_val_fill_extent_three_plus">3 أسطح فأكثر</string>
+
+    <string name="pc_dim_buildup_material">الخامة</string>
+    <string name="pc_val_buildup_material_composite">كومبوزيت</string>
+    <string name="pc_val_buildup_material_gic">جلاس أيونومر</string>
+    <string name="pc_val_buildup_material_amalgam">أملجم</string>
+
+    <string name="pc_dim_post_type">النوع</string>
+    <string name="pc_val_post_type_fiber">فايبر</string>
+    <string name="pc_val_post_type_cast_metal">معدن مصبوب</string>
+
+    <string name="pc_dim_veneer_material">الخامة</string>
+    <string name="pc_val_veneer_material_composite">كومبوزيت</string>
+    <string name="pc_val_veneer_material_porcelain">بورسلين</string>
+    <string name="pc_val_veneer_material_emax">اي ماكس</string>
+    <string name="pc_val_veneer_material_zirconia">زركون</string>
+
+    <string name="pc_dim_indirect_coverage">التغطية</string>
+    <string name="pc_val_indirect_coverage_inlay">إنلاي</string>
+    <string name="pc_val_indirect_coverage_onlay">أونلاي</string>
+    <string name="pc_val_indirect_coverage_overlay">أوفرلاي</string>
+    <string name="pc_val_indirect_coverage_endocrown">إندوكراون</string>
+
+    <string name="pc_dim_indirect_material">الخامة</string>
+    <string name="pc_val_indirect_material_composite">كومبوزيت</string>
+    <string name="pc_val_indirect_material_pmma">PMMA</string>
+    <string name="pc_val_indirect_material_emax">اي ماكس</string>
+    <string name="pc_val_indirect_material_zirconia">زركون</string>
+
+    <string name="pc_dim_extraction_type">النوع</string>
+    <string name="pc_val_extraction_type_simple">بسيط</string>
+    <string name="pc_val_extraction_type_surgical">جراحي</string>
+    <string name="pc_val_extraction_type_retained_root">جذور متبقية</string>
+
+    <string name="pc_dim_impaction_depth">العمق</string>
+    <string name="pc_val_impaction_depth_soft_tissue">نسيج رخو</string>
+    <string name="pc_val_impaction_depth_partial_bony">عظم جزئي</string>
+    <string name="pc_val_impaction_depth_full_bony">عظم كامل</string>
+
+    <string name="pc_dim_crown_material">الخامة</string>
+    <string name="pc_val_crown_material_pfm">PFM</string>
+    <string name="pc_val_crown_material_zirconia_layered">زركون طبقات</string>
+    <string name="pc_val_crown_material_zirconia_monolithic">زركون مونوليثك</string>
+    <string name="pc_val_crown_material_emax">اي ماكس</string>
+    <string name="pc_val_crown_material_pmma">PMMA مؤقت</string>
+    <string name="pc_val_crown_material_full_metal">معدن كامل</string>
+
+    <string name="pc_dim_arch">القوس</string>
+    <string name="pc_val_arch_upper">علوي</string>
+    <string name="pc_val_arch_lower">سفلي</string>
+
+    <string name="pc_dim_denture_material">الخامة</string>
+    <string name="pc_val_denture_material_acrylic_standard">أكريل عادي</string>
+    <string name="pc_val_denture_material_acrylic_premium">أكريل ممتاز</string>
+    <string name="pc_val_denture_material_flexible">مرن</string>
+
+    <string name="pc_dim_partial_material">الخامة</string>
+    <string name="pc_val_partial_material_acrylic">أكريل</string>
+    <string name="pc_val_partial_material_flexible">مرن</string>
+    <string name="pc_val_partial_material_cast_metal">هيكل معدني (Cast)</string>
+
+    <string name="pc_dim_denture_repair_type">النوع</string>
+    <string name="pc_val_denture_repair_type_reline">إعادة تبطين</string>
+    <string name="pc_val_denture_repair_type_rebase">إعادة قاعدة</string>
+    <string name="pc_val_denture_repair_type_repair_fracture">إصلاح كسر</string>
+    <string name="pc_val_denture_repair_type_add_tooth">إضافة سن</string>
+
+    <string name="pc_dim_exam_type">النوع</string>
+    <string name="pc_val_exam_type_new">كشف جديد</string>
+    <string name="pc_val_exam_type_followup">متابعة</string>
+    <string name="pc_val_exam_type_emergency">طوارئ</string>
+    <string name="pc_val_exam_type_consultation">استشارة</string>
+
+    <string name="pc_dim_xray_type">النوع</string>
+    <string name="pc_val_xray_type_periapical">أشعة حول الذروة</string>
+    <string name="pc_val_xray_type_bitewing">أشعة عضّ</string>
+    <string name="pc_val_xray_type_occlusal">أشعة إطباقية</string>
+    <string name="pc_val_xray_type_panoramic">أشعة بانورامية</string>
+    <string name="pc_val_xray_type_cephalometric">أشعة سيفالومترية</string>
+    <string name="pc_val_xray_type_cbct_small">CBCT صغير</string>
+    <string name="pc_val_xray_type_cbct_large">CBCT كبير</string>
 </resources>

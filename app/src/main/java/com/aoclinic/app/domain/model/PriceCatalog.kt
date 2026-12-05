@@ -1,5 +1,7 @@
 package com.aoclinic.app.domain.model
 
+import com.aoclinic.app.R
+
 const val CATALOG_VERSION = 2
 
 object PriceCatalog {
@@ -17,196 +19,196 @@ object PriceCatalog {
     val DIMENSIONS = mapOf(
         "tooth3" to Dimension(
             id = "tooth3",
-            label = Bilingual("Tooth group", "مجموعة السن"),
+            labelRes = R.string.pc_dim_tooth3,
             values = listOf(
-                DimensionValue("anterior", Bilingual("Anterior (incisors and canines)", "أمامية (قواطع وأنياب)")),
-                DimensionValue("premolar", Bilingual("Premolars", "ضواحك")),
-                DimensionValue("molar", Bilingual("Molars", "ضروس"))
+                DimensionValue("anterior", R.string.pc_val_tooth3_anterior),
+                DimensionValue("premolar", R.string.pc_val_tooth3_premolar),
+                DimensionValue("molar", R.string.pc_val_tooth3_molar)
             )
         ),
         "tooth_all" to Dimension(
             id = "tooth_all",
-            label = Bilingual("Tooth group", "مجموعة السن"),
+            labelRes = R.string.pc_dim_tooth_all,
             values = listOf(
-                DimensionValue("anterior", Bilingual("Anterior (incisors and canines)", "أمامية (قواطع وأنياب)")),
-                DimensionValue("premolar", Bilingual("Premolars", "ضواحك")),
-                DimensionValue("molar", Bilingual("Molars", "ضروس")),
-                DimensionValue("third_molar", Bilingual("Third molar", "ضرس عقل")),
-                DimensionValue("primary_anterior", Bilingual("Primary anterior", "لبنية أمامية")),
-                DimensionValue("primary_molar", Bilingual("Primary molars", "لبنية ضروس"))
+                DimensionValue("anterior", R.string.pc_val_tooth_all_anterior),
+                DimensionValue("premolar", R.string.pc_val_tooth_all_premolar),
+                DimensionValue("molar", R.string.pc_val_tooth_all_molar),
+                DimensionValue("third_molar", R.string.pc_val_tooth_all_third_molar),
+                DimensionValue("primary_anterior", R.string.pc_val_tooth_all_primary_anterior),
+                DimensionValue("primary_molar", R.string.pc_val_tooth_all_primary_molar)
             )
         ),
         "tooth_primary" to Dimension(
             id = "tooth_primary",
-            label = Bilingual("Tooth group", "مجموعة السن"),
+            labelRes = R.string.pc_dim_tooth_primary,
             values = listOf(
-                DimensionValue("primary_anterior", Bilingual("Primary anterior", "لبنية أمامية")),
-                DimensionValue("primary_molar", Bilingual("Primary molars", "لبنية ضروس"))
+                DimensionValue("primary_anterior", R.string.pc_val_tooth_primary_primary_anterior),
+                DimensionValue("primary_molar", R.string.pc_val_tooth_primary_primary_molar)
             )
         ),
         "stage" to Dimension(
             id = "stage",
-            label = Bilingual("Stage", "المرحلة"),
+            labelRes = R.string.pc_dim_stage,
             values = listOf(
-                DimensionValue("initial", Bilingual("Initial", "أولى")),
-                DimensionValue("interim", Bilingual("Interim", "وسيطة")),
-                DimensionValue("final", Bilingual("Final", "نهائية"))
+                DimensionValue("initial", R.string.pc_val_stage_initial),
+                DimensionValue("interim", R.string.pc_val_stage_interim),
+                DimensionValue("final", R.string.pc_val_stage_final)
             )
         ),
         "fill_material" to Dimension(
             id = "fill_material",
-            label = Bilingual("Material", "الخامة"),
+            labelRes = R.string.pc_dim_fill_material,
             values = listOf(
-                DimensionValue("amalgam", Bilingual("Amalgam", "أملجم")),
-                DimensionValue("composite", Bilingual("Composite", "كومبوزيت")),
-                DimensionValue("gic", Bilingual("Glass ionomer", "جلاس أيونومر")),
-                DimensionValue("rmgic", Bilingual("RMGIC", "جلاس أيونومر معدّل")),
-                DimensionValue("temporary", Bilingual("Temporary", "مؤقت"))
+                DimensionValue("amalgam", R.string.pc_val_fill_material_amalgam),
+                DimensionValue("composite", R.string.pc_val_fill_material_composite),
+                DimensionValue("gic", R.string.pc_val_fill_material_gic),
+                DimensionValue("rmgic", R.string.pc_val_fill_material_rmgic),
+                DimensionValue("temporary", R.string.pc_val_fill_material_temporary)
             )
         ),
         "fill_extent" to Dimension(
             id = "fill_extent",
-            label = Bilingual("Extent", "المدى"),
+            labelRes = R.string.pc_dim_fill_extent,
             values = listOf(
-                DimensionValue("one_surface", Bilingual("One surface", "سطح واحد")),
-                DimensionValue("two_surfaces", Bilingual("Two surfaces", "سطحين")),
-                DimensionValue("three_plus", Bilingual("Three or more surfaces", "3 أسطح فأكثر"))
+                DimensionValue("one_surface", R.string.pc_val_fill_extent_one_surface),
+                DimensionValue("two_surfaces", R.string.pc_val_fill_extent_two_surfaces),
+                DimensionValue("three_plus", R.string.pc_val_fill_extent_three_plus)
             )
         ),
         "buildup_material" to Dimension(
             id = "buildup_material",
-            label = Bilingual("Material", "الخامة"),
+            labelRes = R.string.pc_dim_buildup_material,
             values = listOf(
-                DimensionValue("composite", Bilingual("Composite", "كومبوزيت")),
-                DimensionValue("gic", Bilingual("Glass ionomer", "جلاس أيونومر")),
-                DimensionValue("amalgam", Bilingual("Amalgam", "أملجم"))
+                DimensionValue("composite", R.string.pc_val_buildup_material_composite),
+                DimensionValue("gic", R.string.pc_val_buildup_material_gic),
+                DimensionValue("amalgam", R.string.pc_val_buildup_material_amalgam)
             )
         ),
         "post_type" to Dimension(
             id = "post_type",
-            label = Bilingual("Type", "النوع"),
+            labelRes = R.string.pc_dim_post_type,
             values = listOf(
-                DimensionValue("fiber", Bilingual("Fiber", "فايبر")),
-                DimensionValue("cast_metal", Bilingual("Cast metal", "معدن مصبوب"))
+                DimensionValue("fiber", R.string.pc_val_post_type_fiber),
+                DimensionValue("cast_metal", R.string.pc_val_post_type_cast_metal)
             )
         ),
         "veneer_material" to Dimension(
             id = "veneer_material",
-            label = Bilingual("Material", "الخامة"),
+            labelRes = R.string.pc_dim_veneer_material,
             values = listOf(
-                DimensionValue("composite", Bilingual("Composite", "كومبوزيت")),
-                DimensionValue("porcelain", Bilingual("Porcelain", "بورسلين")),
-                DimensionValue("emax", Bilingual("e.max", "اي ماكس")),
-                DimensionValue("zirconia", Bilingual("Zirconia", "زركون"))
+                DimensionValue("composite", R.string.pc_val_veneer_material_composite),
+                DimensionValue("porcelain", R.string.pc_val_veneer_material_porcelain),
+                DimensionValue("emax", R.string.pc_val_veneer_material_emax),
+                DimensionValue("zirconia", R.string.pc_val_veneer_material_zirconia)
             )
         ),
         "indirect_coverage" to Dimension(
             id = "indirect_coverage",
-            label = Bilingual("Coverage", "التغطية"),
+            labelRes = R.string.pc_dim_indirect_coverage,
             values = listOf(
-                DimensionValue("inlay", Bilingual("Inlay", "إنلاي")),
-                DimensionValue("onlay", Bilingual("Onlay", "أونلاي")),
-                DimensionValue("overlay", Bilingual("Overlay", "أوفرلاي")),
-                DimensionValue("endocrown", Bilingual("Endocrown", "إندوكراون"))
+                DimensionValue("inlay", R.string.pc_val_indirect_coverage_inlay),
+                DimensionValue("onlay", R.string.pc_val_indirect_coverage_onlay),
+                DimensionValue("overlay", R.string.pc_val_indirect_coverage_overlay),
+                DimensionValue("endocrown", R.string.pc_val_indirect_coverage_endocrown)
             )
         ),
         "indirect_material" to Dimension(
             id = "indirect_material",
-            label = Bilingual("Material", "الخامة"),
+            labelRes = R.string.pc_dim_indirect_material,
             values = listOf(
-                DimensionValue("composite", Bilingual("Composite", "كومبوزيت")),
-                DimensionValue("pmma", Bilingual("PMMA", "PMMA")),
-                DimensionValue("emax", Bilingual("e.max", "اي ماكس")),
-                DimensionValue("zirconia", Bilingual("Zirconia", "زركون"))
+                DimensionValue("composite", R.string.pc_val_indirect_material_composite),
+                DimensionValue("pmma", R.string.pc_val_indirect_material_pmma),
+                DimensionValue("emax", R.string.pc_val_indirect_material_emax),
+                DimensionValue("zirconia", R.string.pc_val_indirect_material_zirconia)
             )
         ),
         "extraction_type" to Dimension(
             id = "extraction_type",
-            label = Bilingual("Type", "النوع"),
+            labelRes = R.string.pc_dim_extraction_type,
             values = listOf(
-                DimensionValue("simple", Bilingual("Simple", "بسيط")),
-                DimensionValue("surgical", Bilingual("Surgical", "جراحي")),
-                DimensionValue("retained_root", Bilingual("Retained root", "جذور متبقية"))
+                DimensionValue("simple", R.string.pc_val_extraction_type_simple),
+                DimensionValue("surgical", R.string.pc_val_extraction_type_surgical),
+                DimensionValue("retained_root", R.string.pc_val_extraction_type_retained_root)
             )
         ),
         "impaction_depth" to Dimension(
             id = "impaction_depth",
-            label = Bilingual("Depth", "العمق"),
+            labelRes = R.string.pc_dim_impaction_depth,
             values = listOf(
-                DimensionValue("soft_tissue", Bilingual("Soft tissue", "نسيج رخو")),
-                DimensionValue("partial_bony", Bilingual("Partial bony", "عظم جزئي")),
-                DimensionValue("full_bony", Bilingual("Full bony", "عظم كامل"))
+                DimensionValue("soft_tissue", R.string.pc_val_impaction_depth_soft_tissue),
+                DimensionValue("partial_bony", R.string.pc_val_impaction_depth_partial_bony),
+                DimensionValue("full_bony", R.string.pc_val_impaction_depth_full_bony)
             )
         ),
         "crown_material" to Dimension(
             id = "crown_material",
-            label = Bilingual("Material", "الخامة"),
+            labelRes = R.string.pc_dim_crown_material,
             values = listOf(
-                DimensionValue("pfm", Bilingual("PFM", "PFM")),
-                DimensionValue("zirconia_layered", Bilingual("Zirconia layered", "زركون طبقات")),
-                DimensionValue("zirconia_monolithic", Bilingual("Zirconia monolithic", "زركون مونوليثك")),
-                DimensionValue("emax", Bilingual("e.max", "اي ماكس")),
-                DimensionValue("pmma", Bilingual("PMMA temporary", "PMMA مؤقت")),
-                DimensionValue("full_metal", Bilingual("Full metal", "معدن كامل"))
+                DimensionValue("pfm", R.string.pc_val_crown_material_pfm),
+                DimensionValue("zirconia_layered", R.string.pc_val_crown_material_zirconia_layered),
+                DimensionValue("zirconia_monolithic", R.string.pc_val_crown_material_zirconia_monolithic),
+                DimensionValue("emax", R.string.pc_val_crown_material_emax),
+                DimensionValue("pmma", R.string.pc_val_crown_material_pmma),
+                DimensionValue("full_metal", R.string.pc_val_crown_material_full_metal)
             )
         ),
         "arch" to Dimension(
             id = "arch",
-            label = Bilingual("Arch", "القوس"),
+            labelRes = R.string.pc_dim_arch,
             values = listOf(
-                DimensionValue("upper", Bilingual("Upper", "علوي")),
-                DimensionValue("lower", Bilingual("Lower", "سفلي"))
+                DimensionValue("upper", R.string.pc_val_arch_upper),
+                DimensionValue("lower", R.string.pc_val_arch_lower)
             )
         ),
         "denture_material" to Dimension(
             id = "denture_material",
-            label = Bilingual("Material", "الخامة"),
+            labelRes = R.string.pc_dim_denture_material,
             values = listOf(
-                DimensionValue("acrylic_standard", Bilingual("Standard acrylic", "أكريل عادي")),
-                DimensionValue("acrylic_premium", Bilingual("Premium acrylic", "أكريل ممتاز")),
-                DimensionValue("flexible", Bilingual("Flexible", "مرن"))
+                DimensionValue("acrylic_standard", R.string.pc_val_denture_material_acrylic_standard),
+                DimensionValue("acrylic_premium", R.string.pc_val_denture_material_acrylic_premium),
+                DimensionValue("flexible", R.string.pc_val_denture_material_flexible)
             )
         ),
         "partial_material" to Dimension(
             id = "partial_material",
-            label = Bilingual("Material", "الخامة"),
+            labelRes = R.string.pc_dim_partial_material,
             values = listOf(
-                DimensionValue("acrylic", Bilingual("Acrylic", "أكريل")),
-                DimensionValue("flexible", Bilingual("Flexible", "مرن")),
-                DimensionValue("cast_metal", Bilingual("Cast metal framework", "هيكل معدني (Cast)"))
+                DimensionValue("acrylic", R.string.pc_val_partial_material_acrylic),
+                DimensionValue("flexible", R.string.pc_val_partial_material_flexible),
+                DimensionValue("cast_metal", R.string.pc_val_partial_material_cast_metal)
             )
         ),
         "denture_repair_type" to Dimension(
             id = "denture_repair_type",
-            label = Bilingual("Type", "النوع"),
+            labelRes = R.string.pc_dim_denture_repair_type,
             values = listOf(
-                DimensionValue("reline", Bilingual("Reline", "إعادة تبطين")),
-                DimensionValue("rebase", Bilingual("Rebase", "إعادة قاعدة")),
-                DimensionValue("repair_fracture", Bilingual("Fracture repair", "إصلاح كسر")),
-                DimensionValue("add_tooth", Bilingual("Add a tooth", "إضافة سن"))
+                DimensionValue("reline", R.string.pc_val_denture_repair_type_reline),
+                DimensionValue("rebase", R.string.pc_val_denture_repair_type_rebase),
+                DimensionValue("repair_fracture", R.string.pc_val_denture_repair_type_repair_fracture),
+                DimensionValue("add_tooth", R.string.pc_val_denture_repair_type_add_tooth)
             )
         ),
         "exam_type" to Dimension(
             id = "exam_type",
-            label = Bilingual("Type", "النوع"),
+            labelRes = R.string.pc_dim_exam_type,
             values = listOf(
-                DimensionValue("new", Bilingual("New patient exam", "كشف جديد")),
-                DimensionValue("followup", Bilingual("Follow-up", "متابعة")),
-                DimensionValue("emergency", Bilingual("Emergency", "طوارئ")),
-                DimensionValue("consultation", Bilingual("Consultation", "استشارة"))
+                DimensionValue("new", R.string.pc_val_exam_type_new),
+                DimensionValue("followup", R.string.pc_val_exam_type_followup),
+                DimensionValue("emergency", R.string.pc_val_exam_type_emergency),
+                DimensionValue("consultation", R.string.pc_val_exam_type_consultation)
             )
         ),
         "xray_type" to Dimension(
             id = "xray_type",
-            label = Bilingual("Type", "النوع"),
+            labelRes = R.string.pc_dim_xray_type,
             values = listOf(
-                DimensionValue("periapical", Bilingual("Periapical", "أشعة حول الذروة")),
-                DimensionValue("bitewing", Bilingual("Bitewing", "أشعة عضّ")),
-                DimensionValue("occlusal", Bilingual("Occlusal", "أشعة إطباقية")),
-                DimensionValue("panoramic", Bilingual("Panoramic", "أشعة بانورامية")),
-                DimensionValue("cephalometric", Bilingual("Cephalometric", "أشعة سيفالومترية")),
-                DimensionValue("cbct_small", Bilingual("CBCT small", "CBCT صغير")),
-                DimensionValue("cbct_large", Bilingual("CBCT large", "CBCT كبير"))
+                DimensionValue("periapical", R.string.pc_val_xray_type_periapical),
+                DimensionValue("bitewing", R.string.pc_val_xray_type_bitewing),
+                DimensionValue("occlusal", R.string.pc_val_xray_type_occlusal),
+                DimensionValue("panoramic", R.string.pc_val_xray_type_panoramic),
+                DimensionValue("cephalometric", R.string.pc_val_xray_type_cephalometric),
+                DimensionValue("cbct_small", R.string.pc_val_xray_type_cbct_small),
+                DimensionValue("cbct_large", R.string.pc_val_xray_type_cbct_large)
             )
         )
     )

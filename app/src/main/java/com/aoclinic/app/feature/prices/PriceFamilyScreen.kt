@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -427,7 +428,7 @@ private fun OneDimensionEditor(
             val row = state.rowsMap[docId]
 
             PriceItemCard(
-                title = valObj.label.forLocale(isArabic),
+                title = stringResource(valObj.labelRes),
                 row = row,
                 docId = docId,
                 selections = selections,
@@ -481,7 +482,7 @@ private fun MultiDimensionSectionedEditor(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = firstVal.label.forLocale(isArabic),
+                            text = stringResource(firstVal.labelRes),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = AoTheme.colors.primary
@@ -512,10 +513,11 @@ private fun MultiDimensionSectionedEditor(
                         val docId = keyToDocId(canonical)
                         val row = state.rowsMap[docId]
 
+                        val ctx = LocalContext.current
                         val subLabel = remComb.entries.joinToString(" • ") { (dId, vId) ->
                             val dObj = PriceCatalog.dimensionById(dId)
                             val vObj = dObj?.values?.firstOrNull { it.id == vId }
-                            vObj?.label?.forLocale(isArabic) ?: vId
+                            vObj?.let { ctx.getString(it.labelRes) } ?: vId
                         }
 
                         PriceRowInput(
@@ -631,7 +633,7 @@ private fun BasePlusPerToothEditor(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = valObj.label.forLocale(isArabic),
+                            text = stringResource(valObj.labelRes),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = AoTheme.colors.ink
@@ -990,7 +992,7 @@ private fun TryResolverDialog(
 
                 family.dimensionIds.forEach { dimId ->
                     val dim = PriceCatalog.dimensionById(dimId) ?: return@forEach
-                    Text(text = dim.label.forLocale(isArabic), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(text = stringResource(dim.labelRes), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1007,7 +1009,7 @@ private fun TryResolverDialog(
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
                                 Text(
-                                    text = valObj.label.forLocale(isArabic),
+                                    text = stringResource(valObj.labelRes),
                                     fontSize = 11.sp,
                                     color = if (isSelected) AoTheme.colors.onPrimary else AoTheme.colors.ink
                                 )
