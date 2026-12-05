@@ -60,7 +60,7 @@ fun WorkspaceContent(
                 AoButton(stringResource(s.labelRes()), { section = s }, Modifier.weight(1f), if (section == s) AoButtonStyle.Primary else AoButtonStyle.Secondary)
             }
         }
-        Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { content(section) }
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { content(section) }
         AoButton(stringResource(R.string.tx_close), onClose, Modifier.fillMaxWidth(), AoButtonStyle.Text)
     }
 }
