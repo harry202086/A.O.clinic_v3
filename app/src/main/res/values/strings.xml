@@ -984,4 +984,8 @@
     <string name="ws_tab_notes">Notes</string>
     <string name="ws_saved">Saved</string>
     <string name="ws_unsaved">Unsaved changes</string>
+    <string name="canal_length">Working length (mm)</string>
+    <string name="ws_ref_point">Ref point</string>
+    <string name="ws_master_cone">Master cone</string>
+    <string name="ws_add_canal">Add canal</string>
 </resources>

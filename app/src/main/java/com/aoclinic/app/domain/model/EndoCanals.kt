@@ -23,6 +23,18 @@ object EndoCanals {
     fun setTaper(roots: List<RootCanals>, rootName: String, canalName: String, taper: Int?): List<RootCanals> =
         edit(roots, rootName, canalName) { it.copy(taper = taper) }
 
+    fun setReferencePoint(roots: List<RootCanals>, rootName: String, canalName: String, value: String?): List<RootCanals> =
+        edit(roots, rootName, canalName) { it.copy(referencePoint = value?.trim()?.takeIf { v -> v.isNotEmpty() }) }
+
+    fun addCanal(roots: List<RootCanals>, rootName: String): List<RootCanals> =
+        roots.map { if (it.rootName != rootName) it else it.addCanal("Extra " + (it.canals.size + 1)) }
+
+    fun masterConeLabel(apicalSize: Int?, taper: Int?): String {
+        if (apicalSize == null || taper == null) return ""
+        val taperStr = if (taper < 10) "0$taper" else taper.toString()
+        return "$apicalSize / $taperStr"
+    }
+
     fun toggleObturated(roots: List<RootCanals>, rootName: String, canalName: String): List<RootCanals> =
         edit(roots, rootName, canalName) { it.copy(obturated = !it.obturated) }
 

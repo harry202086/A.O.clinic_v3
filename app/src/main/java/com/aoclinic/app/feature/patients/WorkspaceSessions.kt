@@ -2,6 +2,8 @@ package com.aoclinic.app.feature.patients
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
@@ -10,8 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -172,6 +177,12 @@ fun AddSessionSheet(
     onDone: () -> Unit,
     onClose: () -> Unit
 ) {
+    val dateRequester = remember { FocusRequester() }
+    val doneRequester = remember { FocusRequester() }
+    val anesthesiaRequester = remember { FocusRequester() }
+    val materialRequester = remember { FocusRequester() }
+    val canalRequester = remember { FocusRequester() }
+
     var sessionDate by remember { mutableStateOf(editing?.sessionDate ?: System.currentTimeMillis()) }
     var done by remember { mutableStateOf(editing?.done ?: "") }
     var anesthesia by remember { mutableStateOf(editing?.anesthesia ?: "") }
@@ -222,32 +233,50 @@ fun AddSessionSheet(
                         },
                         label = { Text(stringResource(R.string.session_date)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { doneRequester.requestFocus() }),
+                        modifier = Modifier
+                            .focusRequester(dateRequester)
+                            .fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = done,
                         onValueChange = { done = it },
                         label = { Text(stringResource(R.string.session_done)) },
-                        modifier = Modifier.fillMaxWidth()
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { anesthesiaRequester.requestFocus() }),
+                        modifier = Modifier
+                            .focusRequester(doneRequester)
+                            .fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = anesthesia,
-                        onValueChange = { anesthesia = it },
-                        label = { Text(stringResource(R.string.session_anesthesia)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = material,
-                        onValueChange = { material = it },
-                        label = { Text(stringResource(R.string.session_material)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = anesthesia,
+                            onValueChange = { anesthesia = it },
+                            label = { Text(stringResource(R.string.session_anesthesia)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { materialRequester.requestFocus() }),
+                            modifier = Modifier
+                                .focusRequester(anesthesiaRequester)
+                                .weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = material,
+                            onValueChange = { material = it },
+                            label = { Text(stringResource(R.string.session_material)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { canalRequester.requestFocus() }),
+                            modifier = Modifier
+                                .focusRequester(materialRequester)
+                                .weight(1f)
+                        )
+                    }
 
                     if (EndoCanals.applies(treatment.familyId)) {
                         Text(stringResource(R.string.tx_canals), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                        CanalDetailEditor(roots) { roots = it }
+                        CanalDetailEditor(roots, { roots = it }, canalRequester)
                     }
                 }
 

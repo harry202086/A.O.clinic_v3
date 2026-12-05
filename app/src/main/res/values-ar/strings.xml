@@ -984,4 +984,8 @@
     <string name="ws_tab_notes">ملاحظات</string>
     <string name="ws_saved">محفوظ</string>
     <string name="ws_unsaved">فيه تغييرات مش متحفظة</string>
+    <string name="canal_length">طول الشغل (مم)</string>
+    <string name="ws_ref_point">نقطة المرجع</string>
+    <string name="ws_master_cone">الماستر كون</string>
+    <string name="ws_add_canal">أضف قناة</string>
 </resources>
