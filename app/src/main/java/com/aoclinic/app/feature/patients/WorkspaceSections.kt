@@ -14,6 +14,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoButtonStyle
+import com.aoclinic.app.core.ui.components.AoCard
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.*
 import com.aoclinic.app.domain.repository.SessionRepository
@@ -28,12 +29,22 @@ fun WorkspaceCommonSections(
     val t = row.treatment
     when (section) {
         WorkspaceSection.DETAILS -> {
-            Text(TreatmentLabels.specialty(t), fontSize = 13.sp, color = AoTheme.colors.ink)
-            Text(TreatmentLabels.selections(t), fontSize = 13.sp, color = AoTheme.colors.muted)
+            AoCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.tx_details), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                    Text(TreatmentLabels.specialty(t), fontSize = 13.sp, color = AoTheme.colors.ink)
+                    Text(TreatmentLabels.selections(t), fontSize = 13.sp, color = AoTheme.colors.muted)
+                }
+            }
         }
         WorkspaceSection.NOTES -> {
-            if (notes.isEmpty()) Text(stringResource(R.string.tx_no_notes), fontSize = 13.sp, color = AoTheme.colors.muted)
-            notes.forEach { Text(it.text, fontSize = 13.sp, color = AoTheme.colors.ink) }
+            AoCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.tx_details), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                    if (notes.isEmpty()) Text(stringResource(R.string.tx_no_notes), fontSize = 13.sp, color = AoTheme.colors.muted)
+                    notes.forEach { Text(it.text, fontSize = 13.sp, color = AoTheme.colors.ink) }
+                }
+            }
         }
         WorkspaceSection.PRICE -> {
             Text((row.amount ?: t.listAmount ?: 0L).toString() + " " + stringResource(R.string.tx_egp), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)

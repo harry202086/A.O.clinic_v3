@@ -1,40 +1,47 @@
 package com.aoclinic.app.feature.patients
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.res.stringResource
-import com.aoclinic.app.R
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.*
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.*
+import java.text.SimpleDateFormat
+import java.util.*
 
 enum class WorkspaceSection { DETAILS, CANALS, SESSIONS, HISTORY, NOTES, PRICE }
 
-fun workspaceSections(role: ClinicRole, familyId: String): List<WorkspaceSection> {
-    val rest = if (role == ClinicRole.OWNER) listOf(WorkspaceSection.NOTES, WorkspaceSection.PRICE) else listOf(WorkspaceSection.NOTES)
-    val canals = if (EndoCanals.applies(familyId)) listOf(WorkspaceSection.CANALS) else emptyList()
-    val sessionsAndHistory = if (role == ClinicRole.OWNER) listOf(WorkspaceSection.SESSIONS, WorkspaceSection.HISTORY) else emptyList()
-    return listOf(WorkspaceSection.DETAILS) + canals + sessionsAndHistory + rest
-}
+enum class WorkspaceTab { CLINICAL, PROGRESS, MONEY, NOTES }
 
 @StringRes
-fun WorkspaceSection.labelRes(): Int = when (this) {
-    WorkspaceSection.DETAILS -> R.string.tx_details
-    WorkspaceSection.CANALS -> R.string.tx_canals
-    WorkspaceSection.SESSIONS -> R.string.tx_sessions
-    WorkspaceSection.HISTORY -> R.string.file_history
-    WorkspaceSection.NOTES -> R.string.tx_notes
-    WorkspaceSection.PRICE -> R.string.tx_price
+fun WorkspaceTab.labelRes(): Int = when (this) {
+    WorkspaceTab.CLINICAL -> R.string.ws_tab_clinical
+    WorkspaceTab.PROGRESS -> R.string.ws_tab_progress
+    WorkspaceTab.MONEY -> R.string.ws_tab_money
+    WorkspaceTab.NOTES -> R.string.ws_tab_notes
+}
+
+fun workspaceTabs(role: ClinicRole): List<WorkspaceTab> =
+    listOf(WorkspaceTab.CLINICAL) + (if (role == ClinicRole.OWNER) listOf(WorkspaceTab.PROGRESS, WorkspaceTab.MONEY) else emptyList()) + listOf(WorkspaceTab.NOTES)
+
+fun sectionsOf(tab: WorkspaceTab, familyId: String): List<WorkspaceSection> = when (tab) {
+    WorkspaceTab.CLINICAL -> listOf(WorkspaceSection.DETAILS) + (if (EndoCanals.applies(familyId)) listOf(WorkspaceSection.CANALS) else emptyList())
+    WorkspaceTab.PROGRESS -> listOf(WorkspaceSection.SESSIONS, WorkspaceSection.HISTORY)
+    WorkspaceTab.MONEY -> listOf(WorkspaceSection.PRICE)
+    WorkspaceTab.NOTES -> listOf(WorkspaceSection.NOTES)
 }
 
 @Composable
@@ -44,7 +51,7 @@ fun WorkspaceContent(
     content: @Composable (WorkspaceSection) -> Unit
 ) {
     val t = row.treatment
-    var section by remember(t.id) { mutableStateOf(WorkspaceSection.DETAILS) }
+    var current by remember(t.id) { mutableStateOf(WorkspaceTab.CLINICAL) }
     var askDiscard by remember(t.id) { mutableStateOf(false) }
     val tone = when (t.status) {
         TreatmentStatus.IN_PROGRESS -> AoPillTone.Info
@@ -52,20 +59,36 @@ fun WorkspaceContent(
         TreatmentStatus.CANCELLED -> AoPillTone.Warning
         else -> AoPillTone.Neutral
     }
+    val teethStr = t.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }
+    val dateStr = remember(t.createdAt) { SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(t.createdAt)) }
+
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(TreatmentLabels.family(t.familyId), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                Text(t.teeth.joinToString(", ") { ToothNumbering.display(it, notation) }, fontSize = 12.sp, color = AoTheme.colors.muted)
+                Text("$teethStr · $dateStr", fontSize = 12.sp, color = AoTheme.colors.muted)
             }
-            AoPill(TreatmentLabels.status(t.status), tone = tone)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            workspaceSections(role, t.familyId).forEach { s ->
-                AoButton(stringResource(s.labelRes()), { section = s }, Modifier.weight(1f), if (section == s) AoButtonStyle.Primary else AoButtonStyle.Secondary)
+            Column(horizontalAlignment = Alignment.End) {
+                AoPill(TreatmentLabels.status(t.status), tone = tone)
+                Text((row.amount ?: t.listAmount ?: 0L).toString() + " " + stringResource(R.string.tx_egp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
             }
         }
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { content(section) }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(AoTheme.colors.primary.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Text(stringResource(if (dirty) R.string.ws_unsaved else R.string.ws_saved), fontSize = 12.sp, color = AoTheme.colors.primary)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            workspaceTabs(role).forEach { tab ->
+                AoButton(stringResource(tab.labelRes()), { current = tab }, Modifier.weight(1f), if (current == tab) AoButtonStyle.Primary else AoButtonStyle.Secondary)
+            }
+        }
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            sectionsOf(current, t.familyId).forEach { content(it) }
+        }
         AoButton(stringResource(R.string.tx_close), { if (dirty) askDiscard = true else onClose() }, Modifier.fillMaxWidth(), AoButtonStyle.Text)
         if (askDiscard) DiscardConfirm(onDiscard = onClose, onKeep = { askDiscard = false })
     }

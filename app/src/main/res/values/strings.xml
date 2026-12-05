@@ -978,4 +978,10 @@
     <string name="canal_detail">Canal detail</string>
     <string name="canal_maf">File size</string>
     <string name="canal_taper">Taper</string>
+    <string name="ws_tab_clinical">Clinical</string>
+    <string name="ws_tab_progress">Progress</string>
+    <string name="ws_tab_money">Money</string>
+    <string name="ws_tab_notes">Notes</string>
+    <string name="ws_saved">Saved</string>
+    <string name="ws_unsaved">Unsaved changes</string>
 </resources>

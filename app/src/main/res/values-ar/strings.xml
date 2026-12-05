@@ -978,4 +978,10 @@
     <string name="canal_detail">تفاصيل القنوات</string>
     <string name="canal_maf">مقاس المبرد</string>
     <string name="canal_taper">التدرج</string>
+    <string name="ws_tab_clinical">سريري</string>
+    <string name="ws_tab_progress">التقدّم</string>
+    <string name="ws_tab_money">الفلوس</string>
+    <string name="ws_tab_notes">ملاحظات</string>
+    <string name="ws_saved">محفوظ</string>
+    <string name="ws_unsaved">فيه تغييرات مش متحفظة</string>
 </resources>
