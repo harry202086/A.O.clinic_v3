@@ -2,6 +2,7 @@ package com.aoclinic.app.feature.patients
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +48,7 @@ fun sectionsOf(tab: WorkspaceTab, familyId: String): List<WorkspaceSection> = wh
 @Composable
 fun WorkspaceContent(
     row: TreatmentRow, isArabic: Boolean, role: ClinicRole, notation: ToothNotation,
-    onClose: () -> Unit, dirty: Boolean = false,
+    onClose: () -> Unit, dirty: Boolean = false, onPrice: () -> Unit = {},
     content: @Composable (WorkspaceSection) -> Unit
 ) {
     val t = row.treatment
@@ -70,7 +71,13 @@ fun WorkspaceContent(
             }
             Column(horizontalAlignment = Alignment.End) {
                 AoPill(TreatmentLabels.status(t.status), tone = tone)
-                Text((row.amount ?: t.listAmount ?: 0L).toString() + " " + stringResource(R.string.tx_egp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                Text(
+                    text = (row.amount ?: t.listAmount ?: 0L).toString() + " " + stringResource(R.string.tx_egp),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AoTheme.colors.ink,
+                    modifier = Modifier.clickable { onPrice() }
+                )
             }
         }
         Row(

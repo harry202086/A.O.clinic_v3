@@ -4,7 +4,7 @@ object TreatmentRules {
     fun canStart(s: TreatmentStatus) = s == TreatmentStatus.PLANNED
     fun canFinish(s: TreatmentStatus) = s == TreatmentStatus.IN_PROGRESS
     fun canCancel(s: TreatmentStatus) = s == TreatmentStatus.PLANNED || s == TreatmentStatus.IN_PROGRESS
-    fun canOverride(role: ClinicRole, s: TreatmentStatus) = role == ClinicRole.OWNER && canCancel(s)
+    fun canOverride(role: ClinicRole, s: TreatmentStatus) = role == ClinicRole.OWNER
     fun canWriteNote(role: ClinicRole) = role == ClinicRole.OWNER
 
     fun overrideCap(listAmount: Long?): Long =

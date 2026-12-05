@@ -67,7 +67,7 @@ fun WorkspaceSheet(
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
         Surface(Modifier.fillMaxSize(), color = AoTheme.colors.surface) {
-            WorkspaceContent(row, isArabic, role, notation, onDismiss, dirty) { section ->
+            WorkspaceContent(row, isArabic, role, notation, onDismiss, dirty, onPrice = onPrice) { section ->
                 when (section) {
                     WorkspaceSection.CANALS -> WorkspaceCanals(row.treatment, clinicId, patientId, uid, sessions, sessionRepo, onDirty = { dirty = true })
                     WorkspaceSection.SESSIONS -> WorkspaceSessions(row, clinicId, patientId, uid, sessions, sessionRepo)

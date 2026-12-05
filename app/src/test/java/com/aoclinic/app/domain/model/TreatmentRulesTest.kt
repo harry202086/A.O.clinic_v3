@@ -28,8 +28,15 @@ class TreatmentRulesTest {
     fun onlyOwnerOverridesAndOnlyBeforeDone() {
         assertTrue(TreatmentRules.canOverride(ClinicRole.OWNER, TreatmentStatus.PLANNED))
         assertTrue(TreatmentRules.canOverride(ClinicRole.OWNER, TreatmentStatus.IN_PROGRESS))
-        assertFalse(TreatmentRules.canOverride(ClinicRole.OWNER, TreatmentStatus.DONE))
+        assertTrue(TreatmentRules.canOverride(ClinicRole.OWNER, TreatmentStatus.DONE))
+        assertTrue(TreatmentRules.canOverride(ClinicRole.OWNER, TreatmentStatus.CANCELLED))
         assertFalse(TreatmentRules.canOverride(ClinicRole.ASSISTANT, TreatmentStatus.PLANNED))
+    }
+
+    @Test
+    fun ownerCanChangePriceInAnyStatus() {
+        assertTrue(TreatmentRules.canOverride(ClinicRole.OWNER, TreatmentStatus.DONE))
+        assertTrue(TreatmentRules.canOverride(ClinicRole.OWNER, TreatmentStatus.CANCELLED))
     }
 
     @Test
