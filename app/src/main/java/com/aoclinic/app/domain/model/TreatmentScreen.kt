@@ -25,8 +25,8 @@ object TreatmentScreen {
         val rows = list.sortedBy { it.createdAt }.map {
             TreatmentRow(
                 it, SpecialtyCatalog.sectionOf(it.familyId), if (owner) it.effectiveAmount else null,
-                TreatmentRules.canStart(it.status), TreatmentRules.canFinish(it.status),
-                TreatmentRules.canCancel(it.status), TreatmentRules.canOverride(role, it.status)
+                owner && TreatmentRules.canStart(it.status), owner && TreatmentRules.canFinish(it.status),
+                owner && TreatmentRules.canCancel(it.status), TreatmentRules.canOverride(role, it.status)
             )
         }
         fun of(s: TreatmentStatus) = rows.filter { it.treatment.status == s }

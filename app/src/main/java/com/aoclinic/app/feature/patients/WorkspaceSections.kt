@@ -14,6 +14,8 @@ import com.aoclinic.app.core.ui.components.AoButtonStyle
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.*
 
+fun canOpenWorkspace(role: ClinicRole): Boolean = role == ClinicRole.OWNER
+
 @Composable
 fun WorkspaceCommonSections(
     row: TreatmentRow, isArabic: Boolean, section: WorkspaceSection,

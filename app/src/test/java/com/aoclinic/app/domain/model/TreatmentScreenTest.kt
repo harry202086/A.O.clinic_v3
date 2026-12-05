@@ -1,6 +1,7 @@
 package com.aoclinic.app.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,6 +35,6 @@ class TreatmentScreenTest {
         val s = TreatmentScreen.build(list, ClinicRole.ASSISTANT)
         assertNull(s.plannedTotal)
         assertNull(s.planned[0].amount)
-        assertTrue(s.planned[0].canStart && !s.planned[0].canOverride)
+        assertFalse(s.planned[0].canStart || s.planned[0].canFinish || s.planned[0].canCancel || s.planned[0].canOverride)
     }
 }
