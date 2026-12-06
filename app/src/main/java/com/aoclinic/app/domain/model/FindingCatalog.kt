@@ -109,7 +109,7 @@ object FindingCatalog {
         FindingType("extracted", FindingGroup.CONDITION, Bilingual("Extracted tooth", "سن مخلوع"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.EXTRACTED, clinicalGroup = ClinicalGroup.OTHER),
 
         // 10 New Diagnosis types
-        FindingType("normal", FindingGroup.CONDITION, Bilingual("Normal", "سليم"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS, clinicalGroup = ClinicalGroup.OTHER),
+        FindingType("normal", FindingGroup.CONDITION, Bilingual("Normal", "سليم"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS, clinicalGroup = ClinicalGroup.PULPAL),
         FindingType("symptomatic_irreversible_pulpitis", FindingGroup.CONDITION, Bilingual("Symptomatic irreversible pulpitis", "التهاب لب لا عكوس بأعراض"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS, clinicalGroup = ClinicalGroup.PULPAL),
         FindingType("asymptomatic_irreversible_pulpitis", FindingGroup.CONDITION, Bilingual("Asymptomatic irreversible pulpitis", "التهاب لب لا عكوس بدون أعراض"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.OTHER, kind = FindingKind.DIAGNOSIS, clinicalGroup = ClinicalGroup.PULPAL),
         FindingType("previously_treated", FindingGroup.CONDITION, Bilingual("Previously treated", "معالج سابقًا"), allowsSurfaces = false, severitySet = null, allowedScopes = SCOPE_TOOTH_ONLY, toothState = ToothState.ROOT_CANAL, kind = FindingKind.DIAGNOSIS, clinicalGroup = ClinicalGroup.PULPAL),
@@ -133,6 +133,7 @@ object FindingCatalog {
 
     val DIAGNOSIS_GROUPS: List<Pair<ClinicalGroup, List<String>>> = listOf(
         ClinicalGroup.PULPAL to listOf(
+            "normal",
             "pulpitis_reversible",
             "symptomatic_irreversible_pulpitis",
             "asymptomatic_irreversible_pulpitis",
@@ -141,7 +142,6 @@ object FindingCatalog {
             "previously_initiated"
         ),
         ClinicalGroup.APICAL to listOf(
-            "periapical_lesion",
             "symptomatic_apical_periodontitis",
             "asymptomatic_apical_periodontitis",
             "acute_apical_abscess",

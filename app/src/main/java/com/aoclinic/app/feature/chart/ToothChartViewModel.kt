@@ -14,6 +14,7 @@ import com.aoclinic.app.domain.model.ToothDentitionRules
 import com.aoclinic.app.domain.model.ToothSelectionState
 import com.aoclinic.app.domain.model.ToothState
 import com.aoclinic.app.domain.model.ToothVisual
+import com.aoclinic.app.domain.model.Treatment
 import com.aoclinic.app.domain.model.TreatmentState
 import com.aoclinic.app.domain.model.TreatmentPlan
 import com.aoclinic.app.domain.repository.FindingRepository
@@ -45,7 +46,7 @@ class ToothChartViewModel(
     private val _selectionState = MutableStateFlow(ToothSelectionState())
     val selectionState: StateFlow<ToothSelectionState> = _selectionState.asStateFlow()
 
-    private val _viewMode = MutableStateFlow(ChartViewMode.UPPER)
+    private val _viewMode = MutableStateFlow(ChartViewMode.BOTH)
     val viewMode: StateFlow<ChartViewMode> = _viewMode.asStateFlow()
 
     private val _keepPrimary = MutableStateFlow(false)
@@ -57,6 +58,9 @@ class ToothChartViewModel(
     private val _demoVisuals = MutableStateFlow<Map<Int, ToothVisual>>(emptyMap())
     val demoVisuals: StateFlow<Map<Int, ToothVisual>> = _demoVisuals.asStateFlow()
 
+    private val _treatments = MutableStateFlow<List<Treatment>>(emptyList())
+    val treatments: StateFlow<List<Treatment>> = _treatments.asStateFlow()
+
     private val _highlightedTeeth = MutableStateFlow<Set<Int>>(emptySet())
     val highlightedTeeth: StateFlow<Set<Int>> = _highlightedTeeth.asStateFlow()
 
@@ -67,10 +71,10 @@ class ToothChartViewModel(
     val planItems: StateFlow<List<PlanItem>> = planRepository.items
     val planSyncEvents: SharedFlow<PlanSyncEvent> = planRepository.syncEvents
 
-    val visuals: StateFlow<Map<Int, ToothVisual>> = combine(rawFindings, planItems, _demoVisuals) { findings, items, demo ->
+    val visuals: StateFlow<Map<Int, ToothVisual>> = combine(rawFindings, planItems, _treatments, _demoVisuals) { findings, items, txs, demo ->
         val findingsMap = FindingCatalog.deriveToothVisuals(findings)
         val planMap = derivePlanTreatmentVisuals(items)
-        val allFdis = findingsMap.keys + planMap.keys + demo.keys
+        val allFdis = findingsMap.keys + planMap.keys + txs.flatMap { it.teeth } + demo.keys
         val result = mutableMapOf<Int, ToothVisual>()
         for (fdi in allFdis) {
             val findVis = findingsMap[fdi]
@@ -102,9 +106,11 @@ class ToothChartViewModel(
     fun initForPatient(clinicId: String, patientId: String, ageYears: Int) {
         findingRepository.observePatient(clinicId, patientId)
         planRepository.observePatient(clinicId, patientId)
-        if (ToothDentitionRules.primaryOnly(ageYears)) {
-            _viewMode.value = ChartViewMode.BOTH
-        }
+        _viewMode.value = ChartViewMode.BOTH
+    }
+
+    fun setTreatments(list: List<Treatment>) {
+        _treatments.value = list
     }
 
     override fun onCleared() {
@@ -118,7 +124,7 @@ class ToothChartViewModel(
     }
 
     fun onViewChange(mode: ChartViewMode) {
-        _viewMode.value = mode
+        _viewMode.value = ChartViewMode.BOTH
     }
 
     fun onKeepPrimaryChange(keep: Boolean) {

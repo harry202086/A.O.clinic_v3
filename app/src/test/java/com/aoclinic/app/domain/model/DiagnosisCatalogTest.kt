@@ -11,6 +11,10 @@ class DiagnosisCatalogTest {
         assertEquals(3, groups.size)
         val totalIds = groups.sumOf { it.second.size }
         assertEquals(16, totalIds)
+        val pulpalIds = groups.first { it.first == ClinicalGroup.PULPAL }.second
+        assertTrue(pulpalIds.contains("normal"))
+        val allIds = groups.flatMap { it.second }
+        assertFalse(allIds.contains("periapical_lesion"))
     }
 
     @Test
