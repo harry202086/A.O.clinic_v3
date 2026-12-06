@@ -8,6 +8,8 @@ import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.FindingScope
 import com.aoclinic.app.domain.model.Treatment
 import com.aoclinic.app.domain.model.TreatmentNote
+import com.aoclinic.app.domain.model.TreatmentSession
+import com.aoclinic.app.domain.repository.SessionRepository
 import com.aoclinic.app.domain.repository.TreatmentRepository
 import com.aoclinic.app.domain.repository.TreatmentSyncEvent
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,8 +43,17 @@ class TreatmentsPanelTest {
         override fun addNote(c: String, note: TreatmentNote) {}
     }
 
+    private class FakeSessions : SessionRepository {
+        override val sessions = MutableStateFlow<List<TreatmentSession>>(emptyList())
+        override fun observePatient(clinicId: String, patientId: String) {}
+        override fun stopObserving() {}
+        override fun add(clinicId: String, session: TreatmentSession) {}
+        override fun update(clinicId: String, session: TreatmentSession) {}
+        override fun delete(clinicId: String, patientId: String, sessionId: String) {}
+    }
+
     private fun show(f: Fake) = rule.setContent {
-        TreatmentsPanel("c", "p", ClinicRole.OWNER, "u", false, {}, repo = f)
+        TreatmentsPanel("c", "p", ClinicRole.OWNER, "u", false, {}, repo = f, sessionsRepo = FakeSessions())
     }
 
     @Test

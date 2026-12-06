@@ -26,14 +26,22 @@ class TreatmentsPanelEmptyTest {
         override fun finish(c: String, t: Treatment, u: String) {}; override fun cancel(c: String, t: Treatment, r: String, u: String) {}
         override fun changePrice(c: String, t: Treatment, n: Long, r: String, u: String) {}; override fun addNote(c: String, note: TreatmentNote) {}
     }
+    private val sessionsRepo = object : SessionRepository {
+        override val sessions = MutableStateFlow(emptyList<TreatmentSession>())
+        override fun observePatient(c: String, p: String) {}
+        override fun stopObserving() {}
+        override fun add(c: String, session: TreatmentSession) {}
+        override fun update(c: String, session: TreatmentSession) {}
+        override fun delete(clinicId: String, patientId: String, sessionId: String) {}
+    }
     @Test
     fun hintShownWhenAsked() {
-        rule.setContent { TreatmentsPanel("c", "p", ClinicRole.OWNER, "u", false, {}, repo = repo, showEmpty = true) }
+        rule.setContent { TreatmentsPanel("c", "p", ClinicRole.OWNER, "u", false, {}, repo = repo, sessionsRepo = sessionsRepo, showEmpty = true) }
         rule.onNodeWithText("No treatments yet", substring = true).assertIsDisplayed()
     }
     @Test
     fun hiddenByDefault() {
-        rule.setContent { TreatmentsPanel("c", "p", ClinicRole.OWNER, "u", false, {}, repo = repo) }
+        rule.setContent { TreatmentsPanel("c", "p", ClinicRole.OWNER, "u", false, {}, repo = repo, sessionsRepo = sessionsRepo) }
         rule.onNodeWithText("No treatments yet", substring = true).assertDoesNotExist()
     }
 }

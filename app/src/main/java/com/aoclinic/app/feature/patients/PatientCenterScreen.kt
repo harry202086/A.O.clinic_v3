@@ -220,6 +220,7 @@ fun PatientCenterScreen(
 
                     val patientsCache by viewModel.patientsCache.collectAsState()
                     val treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
+                    val sessionsRepo: com.aoclinic.app.domain.repository.SessionRepository = koinInject()
                     val allNotes by treatmentRepo.notes.collectAsState()
                     val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
                     val findings by chartViewModel.rawFindings.collectAsState()
@@ -247,6 +248,8 @@ fun PatientCenterScreen(
                                     TreatmentsPanel(
                                         member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
                                         onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
+                                        repo = treatmentRepo,
+                                        sessionsRepo = sessionsRepo,
                                         view = TreatmentView.TODAY,
                                         notation = notation,
                                         findings = findings,
@@ -282,6 +285,8 @@ fun PatientCenterScreen(
                                 TreatmentsPanel(
                                     member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
                                     onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
+                                    repo = treatmentRepo,
+                                    sessionsRepo = sessionsRepo,
                                     showEmpty = true,
                                     view = TreatmentView.HISTORY,
                                     notation = notation,
@@ -294,6 +299,8 @@ fun PatientCenterScreen(
                                 TreatmentsPanel(
                                     member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
                                     onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
+                                    repo = treatmentRepo,
+                                    sessionsRepo = sessionsRepo,
                                     showEmpty = true,
                                     view = TreatmentView.PLAN,
                                     notation = notation,
