@@ -26,8 +26,14 @@ object EndoCanals {
     fun setReferencePoint(roots: List<RootCanals>, rootName: String, canalName: String, value: String?): List<RootCanals> =
         edit(roots, rootName, canalName) { it.copy(referencePoint = value?.trim()?.takeIf { v -> v.isNotEmpty() }) }
 
-    fun addCanal(roots: List<RootCanals>, rootName: String): List<RootCanals> =
-        roots.map { if (it.rootName != rootName) it else it.addCanal("Extra " + (it.canals.size + 1)) }
+    fun addCanal(roots: List<RootCanals>, rootName: String, canalName: String = ""): List<RootCanals> =
+        roots.map { r ->
+            if (r.rootName != rootName) r
+            else {
+                val name = if (canalName.isNotBlank()) canalName else "Extra " + (r.canals.size + 1)
+                r.addCanal(name)
+            }
+        }
 
     fun masterConeLabel(apicalSize: Int?, taper: Int?): String {
         if (apicalSize == null || taper == null) return ""
