@@ -2,6 +2,7 @@ package com.aoclinic.app.feature.patients
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,15 +14,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -34,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,12 +52,45 @@ import com.aoclinic.app.core.ui.components.AoButtonStyle
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.toLedgerEntry
 import com.aoclinic.app.domain.repository.PostOutcome
 import com.aoclinic.app.domain.repository.TxSyncEvent
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import com.aoclinic.app.core.i18n.LocaleManager
+
+@Composable
+fun MedicalAlertsStrip(patient: Patient) {
+    val notes = patient.notes?.trim() ?: ""
+    if (notes.isNotBlank()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = Color(0xFFFEF2F2),
+            border = BorderStroke(1.dp, Color(0xFFFCA5A5))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = Color(0xFFDC2626),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Medical Alert: $notes",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF991B1B)
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -245,7 +284,7 @@ fun PatientCenterScreen(
                         }
                     )
 
-                    // Scrollable Tab Row
+                    // Scrollable Tab Row (Always visible across all 5 tabs)
                     PatientTabRow(
                         selectedIndex = state.selectedTab,
                         effectiveRole = effectiveRole,
@@ -257,6 +296,9 @@ fun PatientCenterScreen(
                             }
                         }
                     )
+
+                    // Medical Alerts Strip
+                    MedicalAlertsStrip(patient = currentPatient)
 
                     val patientsCache by viewModel.patientsCache.collectAsState()
                     val allNotes by treatmentRepo.notes.collectAsState()

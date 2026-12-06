@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,12 +45,17 @@ internal fun PatientHeaderCard(
         PatientGender.MALE -> stringResource(R.string.patient_gender_male)
         PatientGender.FEMALE -> stringResource(R.string.patient_gender_female)
     }
+    val codeStr = if (!patient.fileCode.isNullOrBlank()) "#${patient.fileCode}" else ""
 
-    AoCard(modifier = Modifier.fillMaxWidth()) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(AoTheme.colors.primary)
+            .padding(16.dp)
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -58,21 +65,34 @@ internal fun PatientHeaderCard(
                 PatientAvatar(gender = patient.gender, ageYears = patient.currentAgeYears(), size = 48.dp)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = patient.fullName,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AoTheme.colors.ink
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = patient.fullName,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        if (codeStr.isNotBlank()) {
+                            Text(
+                                text = codeStr,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
                     Text(
                         text = "$ageStr · $genderStr",
                         fontSize = 13.sp,
-                        color = AoTheme.colors.muted
+                        color = Color.White.copy(alpha = 0.85f)
                     )
                 }
             }
 
-            HorizontalDivider(color = AoTheme.colors.divider)
+            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -95,10 +115,10 @@ internal fun PatientHeaderCard(
                     )
                 }
                 Text(
-                    text = "${patient.phone}",
+                    text = patient.phone,
                     fontSize = 13.sp,
-                    color = AoTheme.colors.ink,
-                    fontWeight = FontWeight.SemiBold
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -113,9 +133,9 @@ internal fun PatientTabRow(
 ) {
     val ar = java.util.Locale.getDefault().language == "ar"
     val allTabs = listOf(
-        (if (ar) "العلاج الجاري" else "Active treatment") to 0,
+        (if (ar) "مخطط العلاج" else "Chart") to 0,
         stringResource(R.string.tab_plan) to 2,
-        (if (ar) "السجل العلاجي" else "Treatment history") to 1,
+        (if (ar) "السجل" else "History") to 1,
         stringResource(R.string.tab_finance) to 3,
         stringResource(R.string.tab_file) to 4
     )

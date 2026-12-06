@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonalInjury
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -30,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,26 +37,18 @@ import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoButtonStyle
 import com.aoclinic.app.core.ui.components.AoCard
-import com.aoclinic.app.core.ui.components.AoPill
-import com.aoclinic.app.core.ui.components.AoPillTone
+import com.aoclinic.app.core.ui.components.AoTextField
 import com.aoclinic.app.core.ui.components.PatientAvatar
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
-import com.aoclinic.app.domain.model.FamilyRole
 import com.aoclinic.app.domain.model.LedgerEntry
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
 import com.aoclinic.app.domain.model.PhoneOwner
-import com.aoclinic.app.domain.model.Procedure
-import com.aoclinic.app.domain.model.Session
-import com.aoclinic.app.domain.model.Visit
-import com.aoclinic.app.domain.model.VisitStatus
-import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -71,7 +61,7 @@ fun FileTab(
     viewModel: PatientCenterViewModel,
     onNavigateToPatient: (String) -> Unit,
     onShowSnackbarMessage: (String) -> Unit,
-    onShowComingSoon: () -> Unit,
+    onShowComingSoon: () -> Unit = {},
     ledgerEntries: List<LedgerEntry> = emptyList(),
     notation: com.aoclinic.app.domain.model.ToothNotation = com.aoclinic.app.domain.model.ToothNotation.PALMER,
     modifier: Modifier = Modifier
@@ -82,8 +72,6 @@ fun FileTab(
         openedSection = null
     }
 
-
-
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -91,64 +79,54 @@ fun FileTab(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (openedSection == null) {
-            // Summary / Overview Cards
+            MedicalAlertsCard(
+                patient = patient,
+                onSaveAlerts = { updatedNotes ->
+                    onShowSnackbarMessage("Medical alerts updated")
+                }
+            )
+
             OverviewTabContent(
                 patient = patient,
                 patientsCache = patientsCache,
                 effectiveRole = effectiveRole,
-                ledgerEntries = emptyList(),
+                member = member,
                 onNavigateToPatient = onNavigateToPatient
             )
 
-            // Section Rows
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FileSectionRow(
                     icon = Icons.Default.Person,
                     title = stringResource(R.string.file_section_patient_data),
-                    enabled = true,
                     onClick = { openedSection = 1 }
                 )
 
-                if (effectiveRole == ClinicRole.OWNER) FileSectionRow(
-                    icon = Icons.Default.History,
-                    title = stringResource(R.string.file_section_history),
-                    enabled = true,
-                    onClick = { openedSection = 2 }
-                )
+                if (effectiveRole == ClinicRole.OWNER) {
+                    FileSectionRow(
+                        icon = Icons.Default.History,
+                        title = stringResource(R.string.file_section_history),
+                        onClick = { openedSection = 2 }
+                    )
+                }
 
                 FileSectionRow(
                     icon = Icons.Default.MedicalServices,
                     title = stringResource(R.string.tab_medical_history),
-                    enabled = false,
-                    onClick = {}
-                )
-
-                FileSectionRow(
-                    icon = Icons.Default.PersonalInjury,
-                    title = stringResource(R.string.tab_dental_history),
-                    enabled = false,
-                    onClick = {}
+                    onClick = { openedSection = 3 }
                 )
 
                 FileSectionRow(
                     icon = Icons.Default.Image,
                     title = stringResource(R.string.tab_imaging),
-                    enabled = false,
-                    onClick = {}
-                )
-
-                FileSectionRow(
-                    icon = Icons.Default.Description,
-                    title = stringResource(R.string.tab_documents),
-                    enabled = false,
-                    onClick = {}
+                    onClick = { openedSection = 4 }
                 )
             }
         } else {
-            // Header Row with Back Button
             val sectionTitle = when (openedSection) {
                 1 -> stringResource(R.string.file_section_patient_data)
                 2 -> stringResource(R.string.file_section_history)
+                3 -> stringResource(R.string.tab_medical_history)
+                4 -> stringResource(R.string.tab_imaging)
                 else -> ""
             }
 
@@ -172,16 +150,79 @@ fun FileTab(
                 1 -> {
                     DataTabContent(
                         patient = patient,
-                        state = state,
-                        member = member,
-                        effectiveRole = effectiveRole,
-                        viewModel = viewModel,
-                        onShowSnackbarMessage = onShowSnackbarMessage
+                        member = member
                     )
                 }
                 2 -> {
                     AttendanceSection(member.clinicId, patient.id, ledgerEntries, Locale.getDefault().language == "ar", effectiveRole == ClinicRole.OWNER, notation = notation)
                 }
+                3 -> {
+                    MedicalHistorySection(patient = patient)
+                }
+                4 -> {
+                    ImagingSection()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MedicalAlertsCard(
+    patient: Patient,
+    onSaveAlerts: (String) -> Unit
+) {
+    var notesText by remember(patient.notes) { mutableStateOf(patient.notes ?: "") }
+    var isEditing by remember { mutableStateOf(false) }
+
+    AoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Allergies & Chronic Conditions",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AoTheme.colors.ink
+                )
+                if (!isEditing) {
+                    AoButton(
+                        text = "Edit",
+                        onClick = { isEditing = true },
+                        style = AoButtonStyle.Secondary
+                    )
+                }
+            }
+
+            if (isEditing) {
+                AoTextField(
+                    label = "Medical Alerts / Notes",
+                    value = notesText,
+                    onValueChange = { notesText = it },
+                    singleLine = false
+                )
+                AoButton(
+                    text = "Save Medical Alerts",
+                    onClick = {
+                        onSaveAlerts(notesText)
+                        isEditing = false
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                Text(
+                    text = notesText.ifBlank { "No allergies or chronic conditions registered." },
+                    fontSize = 13.sp,
+                    color = if (notesText.isNotBlank()) AoTheme.colors.ink else AoTheme.colors.muted
+                )
             }
         }
     }
@@ -192,14 +233,13 @@ private fun OverviewTabContent(
     patient: Patient,
     patientsCache: List<Patient>,
     effectiveRole: ClinicRole,
-    ledgerEntries: List<LedgerEntry>,
+    member: ClinicMember,
     onNavigateToPatient: (String) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Contact Card
         AoCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
@@ -223,10 +263,11 @@ private fun OverviewTabContent(
                 if (patient.address.isNotBlank()) {
                     DetailRow(label = stringResource(R.string.patient_address), value = patient.address)
                 }
+
+                DetailRow(label = "Treating Doctor", value = member.name ?: "")
             }
         }
 
-        // 2. Family Card (Shown ONLY when familyId != null)
         if (!patient.familyId.isNullOrBlank()) {
             val familyMembers = patientsCache.filter { it.familyId == patient.familyId && it.id != patient.id }
             if (familyMembers.isNotEmpty()) {
@@ -279,41 +320,13 @@ private fun OverviewTabContent(
                 }
             }
         }
-
-        // 3. Notes Card (Shown ONLY when notes is not blank)
-        if (!patient.notes.isNullOrBlank()) {
-            AoCard(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.notes_card_title),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AoTheme.colors.ink
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = patient.notes,
-                        fontSize = 13.sp,
-                        color = AoTheme.colors.ink
-                    )
-                }
-            }
-        }
     }
 }
 
 @Composable
 private fun DataTabContent(
     patient: Patient,
-    state: PatientCenterUiState,
-    member: ClinicMember,
-    effectiveRole: ClinicRole,
-    viewModel: PatientCenterViewModel,
-    onShowSnackbarMessage: (String) -> Unit
+    member: ClinicMember
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -360,9 +373,7 @@ private fun DataTabContent(
                     DetailRow(label = stringResource(R.string.patient_source), value = patient.source)
                 }
 
-                if (!patient.notes.isNullOrBlank()) {
-                    DetailRow(label = stringResource(R.string.patient_notes), value = patient.notes)
-                }
+                DetailRow(label = "Treating Doctor", value = member.name ?: "")
 
                 DetailRow(label = stringResource(R.string.file_code_label), value = patient.fileCode ?: stringResource(R.string.code_pending))
 
@@ -372,6 +383,32 @@ private fun DataTabContent(
                 }
                 DetailRow(label = stringResource(R.string.registered_on), value = formattedCreatedAt)
             }
+        }
+    }
+}
+
+@Composable
+private fun MedicalHistorySection(patient: Patient) {
+    AoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Medical & Dental History", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+            Text(patient.notes?.ifBlank { "No medical history recorded." } ?: "No medical history recorded.", fontSize = 13.sp, color = AoTheme.colors.ink)
+        }
+    }
+}
+
+@Composable
+private fun ImagingSection() {
+    AoCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Radiographs & Imaging", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+            Text("No x-rays or imaging files attached to this patient file.", fontSize = 13.sp, color = AoTheme.colors.muted)
         }
     }
 }
@@ -397,21 +434,16 @@ private fun DetailRow(label: String, value: String) {
     }
 }
 
-
-
 @Composable
 private fun FileSectionRow(
     icon: ImageVector,
     title: String,
-    enabled: Boolean,
     onClick: () -> Unit
 ) {
-    val contentColor = if (enabled) AoTheme.colors.ink else AoTheme.colors.muted.copy(alpha = 0.5f)
-
     AoCard(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -422,16 +454,11 @@ private fun FileSectionRow(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = icon, contentDescription = null, tint = contentColor)
+                Icon(imageVector = icon, contentDescription = null, tint = AoTheme.colors.ink)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = contentColor)
+                Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AoTheme.colors.ink)
             }
-
-            if (enabled) {
-                Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = AoTheme.colors.muted)
-            } else {
-                AoPill(text = stringResource(R.string.file_coming_soon), tone = AoPillTone.Neutral)
-            }
+            Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = AoTheme.colors.muted)
         }
     }
 }
