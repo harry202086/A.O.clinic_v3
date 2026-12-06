@@ -33,8 +33,9 @@ object TreatmentDefaults {
                 else -> listOf(filling())
             }
             "defective_restoration", "pulpitis_reversible" -> listOf(filling())
-            "pulpitis_irreversible", "pulp_necrosis" -> endo("endo_rct")
-            "periapical_lesion" -> endo(if (hasExistingRct) "endo_retreat" else "endo_rct")
+            "pulpitis_irreversible", "asymptomatic_irreversible_pulpitis", "symptomatic_irreversible_pulpitis", "pulp_necrosis", "previously_initiated" -> endo("endo_rct")
+            "previously_treated" -> endo("endo_retreat")
+            "periapical_lesion", "symptomatic_apical_periodontitis", "asymptomatic_apical_periodontitis", "acute_apical_abscess", "chronic_apical_abscess", "condensing_osteitis" -> endo(if (hasExistingRct) "endo_retreat" else "endo_rct")
             "fracture" -> if (severityId == "crown_root" || severityId == "root") listOf(extraction("simple")) else listOf(filling())
             "mobility" -> if (severityId == "g3") listOf(extraction("simple")) else emptyList()
             "retained_root" -> listOf(extraction("retained_root"))
@@ -45,6 +46,7 @@ object TreatmentDefaults {
                 TreatmentSuggestion("bridge_unit", mapOf("crown_material" to "pfm"), true),
                 TreatmentSuggestion("partial_denture", mapOf("partial_material" to "acrylic"), true)
             )
+            "normal" -> emptyList()
             else -> emptyList()
         }
     }

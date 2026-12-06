@@ -33,7 +33,7 @@ fun ProcedureVariantPickerSheet(
     priceRows: Map<String, PriceRow>,
     isArabic: Boolean,
     onDismissRequest: () -> Unit,
-    onOpenWorkspace: (family: PriceFamily, selections: Map<String, String>, overridePrice: Double?) -> Unit,
+    onOpenWorkspace: (family: PriceFamily, selections: Map<String, String>, price: Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -257,11 +257,11 @@ fun ProcedureVariantPickerSheet(
 
             Button(
                 onClick = {
-                    if (selectedFamily != null) {
-                        onOpenWorkspace(selectedFamily!!, selections, overridePrice)
+                    if (selectedFamily != null && finalPrice > 0.0) {
+                        onOpenWorkspace(selectedFamily!!, selections, finalPrice.toLong())
                     }
                 },
-                enabled = selectedFamily != null,
+                enabled = selectedFamily != null && finalPrice > 0.0,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488)),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier

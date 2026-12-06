@@ -25,11 +25,13 @@ import com.aoclinic.app.R
 import com.aoclinic.app.core.i18n.LocaleManager
 import com.aoclinic.app.core.ui.components.AoPill
 import com.aoclinic.app.core.ui.components.AoPillTone
+import com.aoclinic.app.core.ui.components.PatientAvatar
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.MoneyFormatter
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
+import java.util.Locale
 
 @Composable
 internal fun PatientHeader(
@@ -41,11 +43,8 @@ internal fun PatientHeader(
     val primaryTeal = Color(0xFF0D9488)
     val isArabic = LocaleManager.isArabic()
 
-    val ageStr = "${patient.currentAgeYears()} yrs"
-    val genderStr = when (patient.gender) {
-        PatientGender.MALE -> stringResource(R.string.patient_gender_male)
-        PatientGender.FEMALE -> stringResource(R.string.patient_gender_female)
-    }
+    val ageVal = if (patient.shouldShowAgeMonths()) (patient.ageMonths ?: patient.currentAgeYears()) else patient.currentAgeYears()
+    val nameAgeStr = String.format(Locale.getDefault(), stringResource(R.string.name_age_format), patient.fullName, ageVal)
     val fileCodeStr = if (!patient.fileCode.isNullOrBlank()) "#${patient.fileCode}" else ""
 
     val (balanceRes, balanceTone) = when {
@@ -63,10 +62,10 @@ internal fun PatientHeader(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Back arrow row
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
                 onClick = onBackClick,
@@ -78,47 +77,47 @@ internal fun PatientHeader(
                     tint = Color.White
                 )
             }
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = patient.fullName,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    if (fileCodeStr.isNotBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.2f)
-                        ) {
-                            Text(
-                                text = fileCodeStr,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "$ageStr · $genderStr",
-                        fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.85f)
-                    )
-                    AoPill(text = balanceText, tone = balanceTone)
-                }
-            }
         }
 
+        // Row with PatientAvatar beside name and age on one line, code chip under name, balance chip aligned end
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PatientAvatar(gender = patient.gender, ageYears = patient.currentAgeYears(), size = 64.dp)
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = nameAgeStr,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                if (fileCodeStr.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.2f)
+                    ) {
+                        Text(
+                            text = fileCodeStr,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+
+            // Balance chip aligned end
+            AoPill(text = balanceText, tone = balanceTone)
+        }
+
+        // Call and WhatsApp pills side by side
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

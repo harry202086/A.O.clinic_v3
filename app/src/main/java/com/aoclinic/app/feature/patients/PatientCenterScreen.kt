@@ -335,7 +335,7 @@ fun PatientCenterScreen(
             priceRows = priceRows,
             isArabic = LocaleManager.isArabic(),
             onDismissRequest = { showVariantPicker = false },
-            onOpenWorkspace = { family, selections, overridePrice ->
+            onOpenWorkspace = { family, selections, price ->
                 showVariantPicker = false
                 val treatmentId = java.util.UUID.randomUUID().toString()
                 val newTreatment = Treatment(
@@ -345,8 +345,8 @@ fun PatientCenterScreen(
                     scope = FindingScope.TOOTH,
                     teeth = chartViewModel.selectionState.value.selected.toList(),
                     selections = selections,
-                    listAmount = overridePrice?.toLong(),
-                    finalAmount = overridePrice?.toLong(),
+                    listAmount = price,
+                    finalAmount = price,
                     status = TreatmentStatus.PLANNED,
                     doctorId = member.uid,
                     createdAt = System.currentTimeMillis(),

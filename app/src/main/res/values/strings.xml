@@ -998,4 +998,12 @@
     <string name="scope_multi_tooth">Multi-Tooth</string>
     <string name="scope_full_mouth">Full Arch / Mouth</string>
     <string name="medical_alert_prefix">Medical Alert:</string>
+    <string name="name_age_format">%1$s (%2$dM)</string>
+    <string name="chair_selected_tooth">Selected: %s</string>
+    <string name="chair_selected_teeth">Selected: %d teeth</string>
+    <string name="chair_save_diagnosis">Save Diagnosis Only</string>
+    <string name="chair_choose_procedure">Choose Procedure &amp; Workspace</string>
+    <string name="group_pulpal">Pulpal</string>
+    <string name="group_apical">Apical</string>
+    <string name="group_other">Other</string>
 </resources>

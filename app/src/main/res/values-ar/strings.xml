@@ -998,4 +998,12 @@
     <string name="scope_multi_tooth">عدة أسنان</string>
     <string name="scope_full_mouth">فك كامل / الفم</string>
     <string name="medical_alert_prefix">تنبيه طبي:</string>
+    <string name="name_age_format">%1$s (%2$d سنة)</string>
+    <string name="chair_selected_tooth">المحدد: %s</string>
+    <string name="chair_selected_teeth">المحدد: %d أسنان</string>
+    <string name="chair_save_diagnosis">حفظ التشخيص فقط</string>
+    <string name="chair_choose_procedure">اختيار الإجراء ومساحة العمل</string>
+    <string name="group_pulpal">لبية</string>
+    <string name="group_apical">ذروية</string>
+    <string name="group_other">أخرى</string>
 </resources>
