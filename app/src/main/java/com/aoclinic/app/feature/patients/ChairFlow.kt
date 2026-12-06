@@ -36,7 +36,7 @@ import com.aoclinic.app.domain.model.Procedure
 import com.aoclinic.app.domain.model.Session
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import java.util.Locale
+import com.aoclinic.app.core.i18n.LocaleManager
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -80,7 +80,7 @@ internal fun ChairFlow(
     val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
 
     val currentAge = patient.currentAgeYears()
-    val isArabic = remember { Locale.getDefault().language == "ar" }
+    val isArabic = remember { LocaleManager.isArabic() }
 
     val showPermanent = com.aoclinic.app.domain.model.ToothDentitionRules.showPermanent(currentAge)
     val showPrimary = com.aoclinic.app.domain.model.ToothDentitionRules.showPrimary(currentAge, keepPrimary)

@@ -28,4 +28,6 @@ object LocaleManager {
             Locale.getDefault().language
         }
     }
+
+    fun isArabic(): Boolean = runCatching { getCurrentLanguageTag() == "ar" }.getOrDefault(Locale.getDefault().language == "ar")
 }

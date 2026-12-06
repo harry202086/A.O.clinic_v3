@@ -48,7 +48,7 @@ import com.aoclinic.app.domain.repository.PostOutcome
 import com.aoclinic.app.domain.repository.TxSyncEvent
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import java.util.Locale
+import com.aoclinic.app.core.i18n.LocaleManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,7 +144,7 @@ fun PatientCenterScreen(
             }
         } else {
             val currentPatient = patient!!
-            val isArabic = remember { Locale.getDefault().language == "ar" }
+            val isArabic = remember { LocaleManager.isArabic() }
             var showPaymentSheet by remember { mutableStateOf(false) }
             var receiptEntry by remember { mutableStateOf<com.aoclinic.app.domain.model.LedgerEntry?>(null) }
             val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()

@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aoclinic.app.R
+import com.aoclinic.app.core.i18n.LocaleManager
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
@@ -26,7 +27,6 @@ import com.aoclinic.app.domain.model.FindingCatalog
 import com.aoclinic.app.domain.model.Patient
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import java.util.Locale
 
 @Composable
 internal fun ChairChart(
@@ -51,7 +51,7 @@ internal fun ChairChart(
     val procedures by executionViewModel.procedures.collectAsState()
     val planItems by chartViewModel.planItems.collectAsState()
     val highlightedTeeth by chartViewModel.highlightedTeeth.collectAsState()
-    val isArabicChart = remember { Locale.getDefault().language == "ar" }
+    val isArabicChart = remember { LocaleManager.isArabic() }
 
     LaunchedEffect(patient.id, currentAge, member.clinicId) { chartViewModel.initForPatient(member.clinicId, patient.id, currentAge) }
     LaunchedEffect(highlightedTeeth) {

@@ -29,7 +29,7 @@ fun AttendanceList(days: List<AttendanceDay>, isArabic: Boolean, showAmounts: Bo
                     complaints[d.date]?.let { c -> Text(l("Complaint", "الشكوى") + ": " + c, fontSize = 13.sp, color = AoTheme.colors.ink) }
                     d.treatments.forEach { t ->
                         val teeth = t.teeth.joinToString(", ") { f -> if (notation == ToothNotation.PALMER) { val p = ToothNumbering.palmerLabel(f); q.getOrElse(p.quadrant - 1) { "" } + ": " + p.number } else ToothNumbering.display(f, notation) }
-                        Text("• " + listOf(TreatmentLabels.family(t.familyId, isArabic), teeth, TreatmentLabels.status(t.status, isArabic)).filter { it.isNotBlank() }.joinToString(" | "), fontSize = 12.sp, color = AoTheme.colors.muted)
+                        Text("• " + listOf(TreatmentLabels.family(t.familyId), teeth, TreatmentLabels.status(t.status)).filter { it.isNotBlank() }.joinToString(" | "), fontSize = 12.sp, color = AoTheme.colors.muted)
                     }
                     if (showAmounts) Text(l("Paid", "المدفوع") + ": " + d.paid.toLong() + " " + l("EGP", "ج.م"), fontSize = 14.sp, color = AoTheme.colors.ink)
                 }
