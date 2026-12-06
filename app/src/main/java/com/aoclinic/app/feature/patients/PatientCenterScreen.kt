@@ -1,7 +1,5 @@
 package com.aoclinic.app.feature.patients
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,12 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -41,31 +35,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aoclinic.app.R
-import com.aoclinic.app.core.ui.components.AoButton
-import com.aoclinic.app.core.ui.components.AoButtonStyle
+import com.aoclinic.app.core.i18n.LocaleManager
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.model.FindingScope
+import com.aoclinic.app.domain.model.LedgerEntry
 import com.aoclinic.app.domain.model.Patient
+import com.aoclinic.app.domain.model.Treatment
+import com.aoclinic.app.domain.model.TreatmentStatus
 import com.aoclinic.app.domain.model.toLedgerEntry
 import com.aoclinic.app.domain.repository.PostOutcome
 import com.aoclinic.app.domain.repository.TxSyncEvent
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import com.aoclinic.app.core.i18n.LocaleManager
 
 @Composable
 fun MedicalAlertsStrip(patient: Patient) {
     val notes = patient.notes?.trim() ?: ""
     if (notes.isNotBlank()) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             shape = RoundedCornerShape(12.dp),
             color = Color(0xFFFEF2F2),
             border = BorderStroke(1.dp, Color(0xFFFCA5A5))
@@ -113,8 +107,10 @@ fun PatientCenterScreen(
     val sessionsRepo: com.aoclinic.app.domain.repository.SessionRepository = koinInject()
     val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
 
-    var showChairFlow by remember { mutableStateOf(false) }
-    var planStart by remember { mutableStateOf(false) }
+    var showVariantPicker by remember { mutableStateOf(false) }
+    var showPaymentSheet by remember { mutableStateOf(false) }
+    var receiptEntry by remember { mutableStateOf<LedgerEntry?>(null) }
+    val unusedReceipt = receiptEntry
 
     LaunchedEffect(Unit) {
         chartViewModel.findingSyncEvents.collect { event ->
@@ -175,7 +171,7 @@ fun PatientCenterScreen(
         }
     }
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(AoTheme.colors.background)
@@ -192,258 +188,194 @@ fun PatientCenterScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.padding(24.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.error_unknown),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AoTheme.colors.ink
-                    )
-                    AoButton(
-                        text = stringResource(R.string.patient_cancel),
-                        onClick = onNavigateBack,
-                        style = AoButtonStyle.Secondary
-                    )
-                }
+                Text("Patient not found", color = AoTheme.colors.ink)
             }
         } else {
-            val currentPatient = patient!!
-            val isArabic = remember { LocaleManager.isArabic() }
-            var showPaymentSheet by remember { mutableStateOf(false) }
-            var receiptEntry by remember { mutableStateOf<com.aoclinic.app.domain.model.LedgerEntry?>(null) }
+            val currentPatient = patient
             val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
+            val isArabic = LocaleManager.isArabic()
 
+            // 1. Top Connected Header
+            PatientHeader(
+                patient = currentPatient,
+                onBackClick = onNavigateBack
+            )
+
+            // 2. Tabs Row
+            PatientTabRow(
+                selectedIndex = state.selectedTab,
+                effectiveRole = effectiveRole,
+                onTabSelected = { viewModel.selectTab(it) }
+            )
+
+            // 3. Medical Alerts Strip
+            MedicalAlertsStrip(patient = currentPatient)
+
+            // Scrollable Content
             Column(
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Top App Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
-                            tint = AoTheme.colors.ink
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = currentPatient.fullName,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AoTheme.colors.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                val patientsCache by viewModel.patientsCache.collectAsState()
+                val allNotes by treatmentRepo.notes.collectAsState()
+                val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
+                val findings by chartViewModel.rawFindings.collectAsState()
+                val addDiag: (Int, String) -> Unit = { tooth, typeId ->
+                    chartViewModel.addFindings(
+                        member.clinicId, currentPatient.id,
+                        listOf(com.aoclinic.app.domain.model.NewFinding(com.aoclinic.app.domain.model.FindingScope.TOOTH, listOf(tooth), typeId = typeId)),
+                        member.uid
                     )
                 }
 
-                // Scrollable Content
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .imePadding()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    // Header Card
-                    PatientHeaderCard(
-                        patient = currentPatient,
-                        onCallClick = {
-                            try {
-                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${currentPatient.phone}"))
-                                context.startActivity(intent)
-                            } catch (_: android.content.ActivityNotFoundException) {
-                                onShowSnackbarMessage(context.getString(R.string.error_unknown))
-                            } catch (_: Exception) {
-                                onShowSnackbarMessage(context.getString(R.string.error_unknown))
-                            }
-                        },
-                        onWhatsAppClick = {
-                            try {
-                                val cleanPhone = currentPatient.phone.replace("+", "").replace(" ", "")
-                                val formattedPhone = if (cleanPhone.startsWith("0")) "2" + cleanPhone else if (cleanPhone.startsWith("20")) cleanPhone else "20$cleanPhone"
-                                val whatsappUrl = "https://wa.me/$formattedPhone"
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
-                                context.startActivity(intent)
-                            } catch (_: android.content.ActivityNotFoundException) {
-                                onShowSnackbarMessage(context.getString(R.string.error_unknown))
-                            } catch (_: Exception) {
-                                onShowSnackbarMessage(context.getString(R.string.error_unknown))
-                            }
+                when (state.selectedTab) {
+                    0 -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ChairChart(
+                                patient = currentPatient,
+                                member = member,
+                                effectiveRole = effectiveRole,
+                                chartViewModel = chartViewModel,
+                                onDiagnose = { showVariantPicker = true },
+                                onPlanFinding = { showVariantPicker = true }
+                            )
+                            TreatmentsPanel(
+                                member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
+                                onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
+                                repo = treatmentRepo,
+                                sessionsRepo = sessionsRepo,
+                                view = TreatmentView.TODAY,
+                                notation = notation,
+                                findings = findings,
+                                complaint = todayComplaint ?: "",
+                                onAddDiagnosis = addDiag
+                            )
+                            TodayTab(
+                                complaint = todayComplaint,
+                                storedBalance = currentPatient.balance,
+                                effectiveRole = effectiveRole,
+                                isArabic = isArabic,
+                                onReceivePaymentClick = { showPaymentSheet = true },
+                                onStartFromPlanClick = { viewModel.selectTab(2) }
+                            )
                         }
-                    )
-
-                    // Scrollable Tab Row (Always visible across all 5 tabs)
-                    PatientTabRow(
-                        selectedIndex = state.selectedTab,
-                        effectiveRole = effectiveRole,
-                        onTabSelected = { index ->
-                            if (index in 0..4) {
-                                viewModel.selectTab(index)
-                            } else {
-                                onShowComingSoon()
-                            }
-                        }
-                    )
-
-                    // Medical Alerts Strip
-                    MedicalAlertsStrip(patient = currentPatient)
-
-                    val patientsCache by viewModel.patientsCache.collectAsState()
-                    val allNotes by treatmentRepo.notes.collectAsState()
-                    val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
-                    val findings by chartViewModel.rawFindings.collectAsState()
-                    val addDiag: (Int, String) -> Unit = { tooth, typeId ->
-                        chartViewModel.addFindings(
-                            member.clinicId, currentPatient.id,
-                            listOf(com.aoclinic.app.domain.model.NewFinding(com.aoclinic.app.domain.model.FindingScope.TOOTH, listOf(tooth), typeId = typeId)),
-                            member.uid
+                    }
+                    1 -> {
+                        TreatmentsPanel(
+                            member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
+                            onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
+                            repo = treatmentRepo,
+                            sessionsRepo = sessionsRepo,
+                            showEmpty = true,
+                            view = TreatmentView.HISTORY,
+                            notation = notation,
+                            findings = findings,
+                            complaint = todayComplaint ?: "",
+                            onAddDiagnosis = addDiag
                         )
                     }
-
-                    run {
-                        // Tab Content
-                        when (state.selectedTab) {
-                            0 -> {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    ChairChart(
-                                        patient = currentPatient,
-                                        member = member,
-                                        effectiveRole = effectiveRole,
-                                        chartViewModel = chartViewModel,
-                                        onDiagnose = { planStart = false; showChairFlow = true },
-                                        onPlanFinding = { planStart = true; showChairFlow = true }
-                                    )
-                                    TreatmentsPanel(
-                                        member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
-                                        onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
-                                        repo = treatmentRepo,
-                                        sessionsRepo = sessionsRepo,
-                                        view = TreatmentView.TODAY,
-                                        notation = notation,
-                                        findings = findings,
-                                        complaint = todayComplaint ?: "",
-                                        onAddDiagnosis = addDiag
-                                    )
-                                    TodayTab(
-                                        complaint = todayComplaint,
-                                        storedBalance = currentPatient.balance,
-                                        effectiveRole = effectiveRole,
-                                        isArabic = isArabic,
-                                        onReceivePaymentClick = { showPaymentSheet = true },
-                                        onStartFromPlanClick = { viewModel.selectTab(2) }
-                                    )
-                                    var lastComplaintChips by remember(currentPatient.id) { mutableStateOf<Set<String>>(emptySet()) }
-                                    ChairFlow(
-                                        patient = currentPatient,
-                                        member = member,
-                                        effectiveRole = effectiveRole,
-                                        chartViewModel = chartViewModel,
-                                        show = showChairFlow,
-                                        startAtPlan = planStart,
-                                        onDismiss = { showChairFlow = false },
-                                        onShowSnackbarMessage = onShowSnackbarMessage,
-                                        currentComplaint = todayComplaint,
-                                        onSaveComplaint = { text -> com.aoclinic.app.domain.model.ComplaintNotes.create(currentPatient.id, text, member.uid, effectiveRole, java.util.UUID.randomUUID().toString(), System.currentTimeMillis())?.let { treatmentRepo.addNote(member.clinicId, it) } },
-                                        lastComplaintChips = lastComplaintChips,
-                                        onComplaintChipsUsed = { lastComplaintChips = it }
-                                    )
-                                }
-                            }
-                            1 -> {
-                                TreatmentsPanel(
-                                    member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
-                                    onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
-                                    repo = treatmentRepo,
-                                    sessionsRepo = sessionsRepo,
-                                    showEmpty = true,
-                                    view = TreatmentView.HISTORY,
-                                    notation = notation,
-                                    findings = findings,
-                                    complaint = todayComplaint ?: "",
-                                    onAddDiagnosis = addDiag
-                                )
-                            }
-                            2 -> {
-                                TreatmentsPanel(
-                                    member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
-                                    onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
-                                    repo = treatmentRepo,
-                                    sessionsRepo = sessionsRepo,
-                                    showEmpty = true,
-                                    view = TreatmentView.PLAN,
-                                    notation = notation,
-                                    findings = findings,
-                                    complaint = todayComplaint ?: "",
-                                    onAddDiagnosis = addDiag
-                                )
-                            }
-                            3 -> {
-                                FinanceTab(
-                                    ledgerEntries = mergedEntries,
-                                    storedBalance = currentPatient.balance,
-                                    effectiveRole = effectiveRole,
-                                    isArabic = isArabic,
-                                    onReceivePaymentClick = { showPaymentSheet = true },
-                                    onPaymentClick = { receiptEntry = it },
-                                    onRecalculateBalance = { viewModel.recalculateBalance(member.clinicId, currentPatient.id, member.uid, effectiveRole) }
-                                )
-                            }
-                            4 -> {
-                                FileTab(
-                                    patient = currentPatient,
-                                    patientsCache = patientsCache,
-                                    member = member,
-                                    effectiveRole = effectiveRole,
-                                    state = state,
-                                    viewModel = viewModel,
-                                    onNavigateToPatient = onNavigateToPatient,
-                                    ledgerEntries = mergedEntries,
-                                    notation = notation,
-                                    onShowSnackbarMessage = onShowSnackbarMessage,
-                                    onShowComingSoon = onShowComingSoon
-                                )
-                            }
-                        }
+                    2 -> {
+                        TreatmentsPanel(
+                            member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
+                            onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
+                            repo = treatmentRepo,
+                            sessionsRepo = sessionsRepo,
+                            showEmpty = true,
+                            view = TreatmentView.PLAN,
+                            notation = notation,
+                            findings = findings,
+                            complaint = todayComplaint ?: "",
+                            onAddDiagnosis = addDiag
+                        )
+                    }
+                    3 -> {
+                        FinanceTab(
+                            ledgerEntries = mergedEntries,
+                            storedBalance = currentPatient.balance,
+                            effectiveRole = effectiveRole,
+                            isArabic = isArabic,
+                            onReceivePaymentClick = { showPaymentSheet = true },
+                            onPaymentClick = { receiptEntry = it },
+                            onRecalculateBalance = { viewModel.recalculateBalance(member.clinicId, currentPatient.id, member.uid, effectiveRole) }
+                        )
+                    }
+                    4 -> {
+                        FileTab(
+                            patient = currentPatient,
+                            patientsCache = patientsCache,
+                            member = member,
+                            effectiveRole = effectiveRole,
+                            state = state,
+                            viewModel = viewModel,
+                            onNavigateToPatient = onNavigateToPatient,
+                            ledgerEntries = mergedEntries,
+                            notation = notation,
+                            onShowSnackbarMessage = onShowSnackbarMessage,
+                            onShowComingSoon = onShowComingSoon
+                        )
                     }
                 }
-            }
-
-            if (showPaymentSheet) {
-                val sheetState = rememberModalBottomSheetState()
-                ReceivePaymentSheet(
-                    sheetState = sheetState,
-                    isArabic = isArabic,
-                    onDismissRequest = { showPaymentSheet = false },
-                    onSavePayment = { nonce, amount, method, note ->
-                        val out = viewModel.postPayment(
-                            clinicId = member.clinicId,
-                            patientId = currentPatient.id,
-                            nonce = nonce,
-                            amount = amount,
-                            method = method,
-                            note = note,
-                            byUid = member.uid,
-                            role = effectiveRole
-                        )
-                        if (out is PostOutcome.Duplicate) {
-                            onShowSnackbarMessage(context.getString(R.string.payment_already_recorded))
-                        }
-                        showPaymentSheet = false
-                    }
-                )
             }
         }
+    }
+
+    if (showVariantPicker && patient != null) {
+        val sheetState = rememberModalBottomSheetState()
+        val priceRows by koinInject<com.aoclinic.app.domain.repository.PriceRepository>().rows.collectAsState(initial = emptyMap())
+        com.aoclinic.app.feature.patients.workspace.ProcedureVariantPickerSheet(
+            sheetState = sheetState,
+            selectedTeeth = chartViewModel.selectionState.collectAsState().value.selected.toList(),
+            priceRows = priceRows,
+            isArabic = LocaleManager.isArabic(),
+            onDismissRequest = { showVariantPicker = false },
+            onOpenWorkspace = { family, selections, overridePrice ->
+                showVariantPicker = false
+                val treatmentId = java.util.UUID.randomUUID().toString()
+                val newTreatment = Treatment(
+                    id = treatmentId,
+                    patientId = patient.id,
+                    familyId = family.id,
+                    scope = FindingScope.TOOTH,
+                    teeth = chartViewModel.selectionState.value.selected.toList(),
+                    selections = selections,
+                    listAmount = overridePrice?.toLong(),
+                    finalAmount = overridePrice?.toLong(),
+                    status = TreatmentStatus.PLANNED,
+                    doctorId = member.uid,
+                    createdAt = System.currentTimeMillis(),
+                    createdBy = member.uid
+                )
+                treatmentRepo.add(member.clinicId, newTreatment)
+            }
+        )
+    }
+
+    if (showPaymentSheet && patient != null) {
+        val sheetState = rememberModalBottomSheetState()
+        ReceivePaymentSheet(
+            sheetState = sheetState,
+            isArabic = LocaleManager.isArabic(),
+            onDismissRequest = { showPaymentSheet = false },
+            onSavePayment = { nonce, amount, method, note ->
+                val out = viewModel.postPayment(
+                    clinicId = member.clinicId,
+                    patientId = patient.id,
+                    nonce = nonce,
+                    amount = amount,
+                    method = method,
+                    note = note,
+                    byUid = member.uid,
+                    role = effectiveRole
+                )
+                if (out is PostOutcome.Duplicate) {
+                    onShowSnackbarMessage(context.getString(R.string.payment_already_recorded))
+                }
+                showPaymentSheet = false
+            }
+        )
     }
 }

@@ -2,7 +2,6 @@ package com.aoclinic.app.feature.patients
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -10,8 +9,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.aoclinic.app.R
 import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.components.AoButtonStyle
@@ -149,21 +146,17 @@ fun WorkspaceSheet(
     onSaveNote: (String) -> Unit = {},
     onPrice: () -> Unit, onDismiss: () -> Unit
 ) {
-    var dirty by remember(row.treatment.id) { mutableStateOf(false) }
-    Dialog(
-        onDismissRequest = {},
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
-    ) {
-        Surface(Modifier.fillMaxSize(), color = AoTheme.colors.surface) {
-            WorkspaceContent(row, isArabic, role, notation, onDismiss, dirty, onPrice = onPrice) { section ->
-                when (section) {
-                    WorkspaceSection.CANALS -> WorkspaceCanals(row.treatment, clinicId, patientId, uid, sessions, sessionRepo, treatmentRepo = koinInject(), onDirty = { dirty = true })
-                    WorkspaceSection.SESSIONS -> WorkspaceSessions(row, clinicId, patientId, uid, sessions, sessionRepo)
-                    WorkspaceSection.HISTORY -> WorkspaceHistory(row, allTreatments, sessions, notation)
-                    WorkspaceSection.NOTES -> WorkspaceNotes(row, isArabic, role, findings, complaint, notes, onAddDiagnosis, onSaveComplaint, onSaveNote)
-                    else -> WorkspaceCommonSections(row, isArabic, section, onPrice)
-                }
-            }
-        }
-    }
+    com.aoclinic.app.feature.patients.workspace.UniversalWorkspaceSheet(
+        treatment = row.treatment,
+        clinicId = clinicId,
+        patientId = patientId,
+        uid = uid,
+        isArabic = isArabic,
+        role = role,
+        notation = notation,
+        sessions = sessions,
+        sessionRepo = sessionRepo,
+        treatmentRepo = koinInject(),
+        onDismiss = onDismiss
+    )
 }
