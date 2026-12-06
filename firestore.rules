@@ -133,6 +133,7 @@ service cloud.firestore {
       allow update: if isClinicMember(clinicId)
         && request.resource.data.clinicId == resource.data.clinicId
         && request.resource.data.clinicId == clinicId
+        && ledgerAmountOk(request.resource.data, documentId)
         && (
           (isClinicOwner(clinicId) && request.resource.data.type == resource.data.type && request.resource.data.patientId == resource.data.patientId)
           || request.resource.data == resource.data
@@ -318,14 +319,15 @@ service cloud.firestore {
 
     match /clinics/{clinicId}/audit_logs/{documentId} {
       allow read: if isOwnerOrSpecialist(clinicId);
-      allow create: if isClinicMember(clinicId);
+      allow create: if isClinicMember(clinicId) && (!('clinicId' in request.resource.data) || request.resource.data.clinicId == clinicId);
       allow update, delete: if false;
     }
 
     // ---- F5c: collections the app syncs that had no rule (default deny before) ----
     match /clinics/{clinicId}/lab_order_history/{documentId} {
       allow read: if isClinicMember(clinicId);
-      allow create, update: if isOwnerOrSpecialist(clinicId);
+      allow create: if isOwnerOrSpecialist(clinicId) && (!('clinicId' in request.resource.data) || request.resource.data.clinicId == clinicId);
+      allow update: if isOwnerOrSpecialist(clinicId);
       allow delete: if isClinicOwner(clinicId);
     }
 
@@ -674,10 +676,6 @@ service cloud.firestore {
         ||
         (isV3Active(clinicId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['familyId','familyRole','updatedAt']))
-        ||
-        (isV3Active(clinicId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','updatedAt'])
-        && request.resource.data.balance <= resource.data.balance)
         ||
         (isV3Active(clinicId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','lastTxId','updatedAt'])

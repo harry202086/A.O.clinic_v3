@@ -35,11 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aoclinic.app.R
+import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.components.AoButtonStyle
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
@@ -67,6 +70,9 @@ fun PatientCenterScreen(
     val context = LocalContext.current
     val chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel = koinViewModel()
     val ledgerRepository: com.aoclinic.app.domain.repository.LedgerRepository = koinInject()
+    val treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
+    val sessionsRepo: com.aoclinic.app.domain.repository.SessionRepository = koinInject()
+    val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
 
     var showChairFlow by remember { mutableStateOf(false) }
     var planStart by remember { mutableStateOf(false) }
@@ -135,19 +141,41 @@ fun PatientCenterScreen(
             .fillMaxSize()
             .background(AoTheme.colors.background)
     ) {
-        if (state.isLoading || patient == null) {
+        if (state.isLoading) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(color = AoTheme.colors.primary)
             }
+        } else if (patient == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.error_unknown),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AoTheme.colors.ink
+                    )
+                    AoButton(
+                        text = stringResource(R.string.patient_cancel),
+                        onClick = onNavigateBack,
+                        style = AoButtonStyle.Secondary
+                    )
+                }
+            }
         } else {
             val currentPatient = patient!!
             val isArabic = remember { LocaleManager.isArabic() }
             var showPaymentSheet by remember { mutableStateOf(false) }
             var receiptEntry by remember { mutableStateOf<com.aoclinic.app.domain.model.LedgerEntry?>(null) }
-            val themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject()
             val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
 
             Column(
@@ -193,15 +221,27 @@ fun PatientCenterScreen(
                     PatientHeaderCard(
                         patient = currentPatient,
                         onCallClick = {
-                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${currentPatient.phone}"))
-                            context.startActivity(intent)
+                            try {
+                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${currentPatient.phone}"))
+                                context.startActivity(intent)
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                onShowSnackbarMessage(context.getString(R.string.error_unknown))
+                            } catch (_: Exception) {
+                                onShowSnackbarMessage(context.getString(R.string.error_unknown))
+                            }
                         },
                         onWhatsAppClick = {
-                            val cleanPhone = currentPatient.phone.replace("+", "").replace(" ", "")
-                            val formattedPhone = if (cleanPhone.startsWith("0")) "2" + cleanPhone else if (cleanPhone.startsWith("20")) cleanPhone else "20$cleanPhone"
-                            val whatsappUrl = "https://wa.me/$formattedPhone"
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
-                            context.startActivity(intent)
+                            try {
+                                val cleanPhone = currentPatient.phone.replace("+", "").replace(" ", "")
+                                val formattedPhone = if (cleanPhone.startsWith("0")) "2" + cleanPhone else if (cleanPhone.startsWith("20")) cleanPhone else "20$cleanPhone"
+                                val whatsappUrl = "https://wa.me/$formattedPhone"
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
+                                context.startActivity(intent)
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                onShowSnackbarMessage(context.getString(R.string.error_unknown))
+                            } catch (_: Exception) {
+                                onShowSnackbarMessage(context.getString(R.string.error_unknown))
+                            }
                         }
                     )
 
@@ -219,8 +259,6 @@ fun PatientCenterScreen(
                     )
 
                     val patientsCache by viewModel.patientsCache.collectAsState()
-                    val treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
-                    val sessionsRepo: com.aoclinic.app.domain.repository.SessionRepository = koinInject()
                     val allNotes by treatmentRepo.notes.collectAsState()
                     val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
                     val findings by chartViewModel.rawFindings.collectAsState()
