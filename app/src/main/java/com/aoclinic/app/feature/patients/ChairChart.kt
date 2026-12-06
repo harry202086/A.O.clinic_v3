@@ -22,6 +22,7 @@ import com.aoclinic.app.core.ui.components.AoButton
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.model.FindingCatalog
 import com.aoclinic.app.domain.model.Patient
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -89,23 +90,26 @@ internal fun ChairChart(
                 isArabic = isArabicChart
             )
         }
-        FindingsCard(
-            findings = rawFindings,
-            planItems = planItems,
-            effectiveRole = effectiveRole,
-            notation = notation,
-            isArabic = isArabicChart,
-            onSelectTooth = { chartViewModel.onSelectionChange(selectionState.copy(selected = setOf(it))) },
-            onPlanFinding = { f ->
-                chartViewModel.onSelectionChange(selectionState.copy(selected = f.teeth.toSet()))
-                onPlanFinding()
-            },
-            onUpdateNote = { id, note -> chartViewModel.updateNote(member.clinicId, patient.id, id, note, member.uid) },
-            onResolveFinding = { id, reason -> chartViewModel.resolveFinding(member.clinicId, patient.id, id, reason, member.uid) },
-            onCancelFinding = { id -> chartViewModel.cancelFinding(member.clinicId, patient.id, id, member.uid) },
-            onCancelBatchFinding = { findingIds -> chartViewModel.cancelBatchFinding(member.clinicId, patient.id, findingIds, member.uid) },
-            onSetPlanDismissed = { findingId, dismissed -> chartViewModel.setPlanDismissed(member.clinicId, patient.id, findingId, dismissed, member.uid) },
-            modifier = Modifier.fillMaxWidth()
-        )
+        selectionState.selected.singleOrNull()?.let { tooth ->
+            FindingsCard(
+                findings = FindingCatalog.findingsForTooth(rawFindings, tooth),
+                planItems = planItems,
+                effectiveRole = effectiveRole,
+                notation = notation,
+                isArabic = isArabicChart,
+                onSelectTooth = { chartViewModel.onSelectionChange(selectionState.copy(selected = setOf(it))) },
+                onPlanFinding = { f ->
+                    chartViewModel.onSelectionChange(selectionState.copy(selected = f.teeth.toSet()))
+                    onPlanFinding()
+                },
+                onUpdateNote = { id, note -> chartViewModel.updateNote(member.clinicId, patient.id, id, note, member.uid) },
+                onResolveFinding = { id, reason -> chartViewModel.resolveFinding(member.clinicId, patient.id, id, reason, member.uid) },
+                onCancelFinding = { id -> chartViewModel.cancelFinding(member.clinicId, patient.id, id, member.uid) },
+                onCancelBatchFinding = { findingIds -> chartViewModel.cancelBatchFinding(member.clinicId, patient.id, findingIds, member.uid) },
+                onSetPlanDismissed = { findingId, dismissed -> chartViewModel.setPlanDismissed(member.clinicId, patient.id, findingId, dismissed, member.uid) },
+                modifier = Modifier.fillMaxWidth(),
+                tooth = tooth
+            )
+        }
     }
 }

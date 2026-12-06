@@ -76,7 +76,8 @@ fun FindingsCard(
     modifier: Modifier = Modifier,
     onCancelBatchFinding: (findingIds: List<String>) -> Unit = {},
     onSetPlanDismissed: (findingId: String, dismissed: Boolean) -> Unit = { _, _ -> },
-    onPlanFinding: (Finding) -> Unit = {}
+    onPlanFinding: (Finding) -> Unit = {},
+    tooth: Int? = null
 ) {
     var currentFilter by remember { mutableStateOf(FindingFilter.ACTIVE) }
 
@@ -114,7 +115,7 @@ fun FindingsCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = stringResource(R.string.diagnosis_title),
+                text = if (tooth != null) stringResource(R.string.diagnosis_title) + " " + tooth else stringResource(R.string.diagnosis_title),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = AoTheme.colors.ink

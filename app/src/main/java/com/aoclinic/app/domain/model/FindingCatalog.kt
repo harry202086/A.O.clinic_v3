@@ -116,6 +116,9 @@ object FindingCatalog {
 
     fun getType(id: String): FindingType? = TYPE_MAP[id]
 
+    fun findingsForTooth(findings: List<Finding>, tooth: Int): List<Finding> =
+        findings.filter { it.scope != FindingScope.TOOTH || tooth in it.teeth }
+
     fun diagnoses(): List<FindingType> = TYPES.filter { it.kind == FindingKind.DIAGNOSIS }
 
     fun activeDiagnosisIds(findings: List<Finding>, tooth: Int): Set<String> =
