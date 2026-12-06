@@ -1,7 +1,10 @@
 package com.aoclinic.app.feature.patients
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -9,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
@@ -148,11 +152,15 @@ fun CanalQuickInputSheet(
     onDismiss: () -> Unit,
     onApply: (Int, Int?) -> Unit
 ) {
-    var lengthTenths by remember { mutableStateOf(initialLengthTenths ?: 200) }
-    var maf by remember { mutableStateOf(initialMaf) }
+    var lengthTenths by remember(canalName, initialLengthTenths) { mutableStateOf(initialLengthTenths ?: 200) }
+    var maf by remember(canalName, initialMaf) { mutableStateOf(initialMaf) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp), color = AoTheme.colors.surface) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = AoTheme.colors.surface
+        ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Edit Canal: $canalName", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
 
@@ -201,22 +209,25 @@ fun WorkspaceCanals(
     val mine = remember(sessions, t.id) { sessions.filter { it.treatmentId == t.id } }
     val latestSession = remember(mine) { mine.maxByOrNull { it.sessionNo } }
 
-    var roots by remember(t.id, latestSession?.canalSnapshot) {
+    val latestSessionWithCanals = remember(mine) {
+        mine.filter { it.canalSnapshot.isNotEmpty() }.maxByOrNull { it.sessionNo }
+    }
+    var roots by remember(t.id, latestSessionWithCanals?.canalSnapshot) {
         mutableStateOf(
-            if (latestSession != null && latestSession.canalSnapshot.isNotEmpty()) {
-                latestSession.canalSnapshot
+            if (latestSessionWithCanals != null && latestSessionWithCanals.canalSnapshot.isNotEmpty()) {
+                latestSessionWithCanals.canalSnapshot
             } else {
                 EndoCanals.build(null, EndoCanals.toothOf(t))
             }
         )
     }
 
-    var stepAccess by remember(latestSession?.selections) { mutableStateOf(latestSession?.selections?.get("step_access") == "true") }
-    var stepCleaning by remember(latestSession?.selections) { mutableStateOf(latestSession?.selections?.get("step_cleaning") == "true") }
-    var stepObturation by remember(latestSession?.selections) { mutableStateOf(latestSession?.selections?.get("step_obturation") == "true") }
+    var stepAccess by remember(t.id, latestSession?.id) { mutableStateOf(latestSession?.selections?.get("step_access") == "true") }
+    var stepCleaning by remember(t.id, latestSession?.id) { mutableStateOf(latestSession?.selections?.get("step_cleaning") == "true") }
+    var stepObturation by remember(t.id, latestSession?.id) { mutableStateOf(latestSession?.selections?.get("step_obturation") == "true") }
 
     val irrigationOptions = listOf("NaOCl", "EDTA", "CHX", "Ca(OH)2", "Temp Seal")
-    var selectedIrrigation by remember(latestSession?.selections) {
+    var selectedIrrigation by remember(t.id, latestSession?.id) {
         mutableStateOf(
             latestSession?.selections?.get("irrigation")?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
         )
@@ -225,111 +236,188 @@ fun WorkspaceCanals(
     var editingCanal by remember { mutableStateOf<Pair<String, Canal>?>(null) }
     val completedStepsCount = listOf(stepAccess, stepCleaning, stepObturation).count { it }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // 1. Header & Financial Posting Badge
-        AoCard(Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.fillMaxWidth().padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+    val postingText = when (t.status) {
+        TreatmentStatus.PLANNED -> "Not Posted"
+        TreatmentStatus.IN_PROGRESS -> "Posted"
+        TreatmentStatus.DONE -> "Completed"
+        TreatmentStatus.CANCELLED -> "Cancelled"
+    }
+
+    val primaryGreen = AoTheme.colors.primary
+
+    Column(Modifier.fillMaxWidth().background(Color(0xFFF4F7F6)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // 1. Header with Medical Green
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(primaryGreen)
+                .padding(16.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = TreatmentLabels.family(t.familyId),
-                    fontSize = 14.sp,
+                    text = "Tooth #${t.teeth.joinToString(", ")} — ${TreatmentLabels.family(t.familyId)} (Endo)",
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AoTheme.colors.ink
+                    color = Color.White
                 )
+
                 AoPill(
-                    text = "Total: ${t.effectiveAmount ?: 0} EGP (${if (t.status == TreatmentStatus.DONE) "Completed" else "Posted"})",
+                    text = "Total: ${t.effectiveAmount ?: 0} EGP ($postingText)",
                     tone = if (t.status == TreatmentStatus.DONE) AoPillTone.Success else AoPillTone.Warning
                 )
-            }
-        }
 
-        // 2. Flexible Steps Bar
-        AoCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Endo Steps ($completedStepsCount/3)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = stepAccess,
-                        onClick = { stepAccess = !stepAccess; onDirty() },
-                        label = { Text("Access", fontSize = 12.sp) }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val stepsList = listOf(
+                        "step_access" to ("Access" to stepAccess),
+                        "step_cleaning" to ("Cleaning & Shaping" to stepCleaning),
+                        "step_obturation" to ("Obturation" to stepObturation)
                     )
-                    FilterChip(
-                        selected = stepCleaning,
-                        onClick = { stepCleaning = !stepCleaning; onDirty() },
-                        label = { Text("Cleaning & Shaping", fontSize = 12.sp) }
-                    )
-                    FilterChip(
-                        selected = stepObturation,
-                        onClick = { stepObturation = !stepObturation; onDirty() },
-                        label = { Text("Obturation", fontSize = 12.sp) }
-                    )
-                }
-            }
-        }
-
-        // 3. Interactive Canal Table & Quick Input
-        AoCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Canals & Working Length (Tap to edit)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                roots.forEach { r ->
-                    Text(r.rootName, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.muted)
-                    r.canals.forEach { c ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { editingCanal = r.rootName to c }.padding(vertical = 6.dp, horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                    stepsList.forEach { (key, pair) ->
+                        val (label, isSelected) = pair
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isSelected) Color.White.copy(alpha = 0.25f) else Color.White,
+                            modifier = Modifier.clickable {
+                                when (key) {
+                                    "step_access" -> stepAccess = !stepAccess
+                                    "step_cleaning" -> stepCleaning = !stepCleaning
+                                    "step_obturation" -> stepObturation = !stepObturation
+                                }
+                                onDirty()
+                            }
                         ) {
-                            Text(c.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AoTheme.colors.ink)
-                            Text("Length: ${EndoCanals.lengthLabel(c.workingLengthTenths)} | MAF: ${c.apicalSize ?: "-"}", fontSize = 12.sp, color = AoTheme.colors.muted)
+                            Text(
+                                text = if (isSelected) "✓ $label" else label,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) Color.White else AoTheme.colors.ink,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }
             }
         }
 
-        // 4. Irrigation & Temporary Dressing Chips
-        AoCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Irrigation & Dressing", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    irrigationOptions.forEach { opt ->
-                        val sel = opt in selectedIrrigation
-                        FilterChip(
-                            selected = sel,
-                            onClick = {
-                                selectedIrrigation = if (sel) selectedIrrigation - opt else selectedIrrigation + opt
-                                onDirty()
-                            },
-                            label = { Text(opt, fontSize = 12.sp) }
-                        )
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // 2. Canals & Working Length Card
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                shadowElevation = 2.dp
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Canals & Working Length", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+
+                    // Header Row
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFF1F5F9)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Canal", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.muted, modifier = Modifier.weight(1f))
+                            Text("Length (mm)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.muted, modifier = Modifier.weight(1f))
+                            Text("File Size", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.muted, modifier = Modifier.weight(1f))
+                        }
+                    }
+
+                    // Canal Rows
+                    roots.forEach { r ->
+                        r.canals.forEach { c ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .clickable { editingCanal = r.rootName to c },
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color.White
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("${r.rootName} (${c.name})", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AoTheme.colors.ink, modifier = Modifier.weight(1f))
+                                    Text(EndoCanals.lengthLabel(c.workingLengthTenths) + " mm", fontSize = 13.sp, color = AoTheme.colors.ink, modifier = Modifier.weight(1f))
+                                    Text(if (c.apicalSize != null) "${c.apicalSize}/.04" else "-", fontSize = 13.sp, color = AoTheme.colors.ink, modifier = Modifier.weight(1f))
+                                }
+                            }
+                            HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 0.5.dp)
+                        }
+                    }
+                }
+            }
+
+            // 3. Irrigation & Temporary Dressing Card
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                shadowElevation = 2.dp
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Irrigation & Dressing", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AoTheme.colors.ink)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        irrigationOptions.forEach { opt ->
+                            val sel = opt in selectedIrrigation
+                            FilterChip(
+                                selected = sel,
+                                onClick = {
+                                    selectedIrrigation = if (sel) selectedIrrigation - opt else selectedIrrigation + opt
+                                    onDirty()
+                                },
+                                label = { Text(opt, fontSize = 12.sp) },
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // 5. Bottom Save Buttons
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AoButton(
-                text = "Save Visit ($completedStepsCount/3)",
-                onClick = {
-                    saveVisit(sessionRepo, clinicId, patientId, uid, t, roots, stepAccess, stepCleaning, stepObturation, selectedIrrigation, mine, finish = false, treatmentRepo)
-                },
-                modifier = Modifier.weight(1f),
-                style = AoButtonStyle.Secondary
-            )
-            AoButton(
-                text = "Complete All",
-                onClick = {
-                    stepAccess = true
-                    stepCleaning = true
-                    stepObturation = true
-                    saveVisit(sessionRepo, clinicId, patientId, uid, t, roots, true, true, true, selectedIrrigation, mine, finish = true, treatmentRepo)
-                },
-                modifier = Modifier.weight(1f)
-            )
+        // 4. Sticky Bottom Save Bar
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            shadowElevation = 8.dp
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        stepAccess = true
+                        stepCleaning = true
+                        stepObturation = true
+                        saveVisit(sessionRepo, clinicId, patientId, uid, t, roots, true, true, true, selectedIrrigation, mine, finish = true, treatmentRepo)
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Complete All", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Button(
+                    onClick = {
+                        saveVisit(sessionRepo, clinicId, patientId, uid, t, roots, stepAccess, stepCleaning, stepObturation, selectedIrrigation, mine, finish = false, treatmentRepo)
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Save Visit ($completedStepsCount/3)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
         }
     }
 
@@ -371,6 +459,10 @@ private fun saveVisit(
     finish: Boolean,
     treatmentRepo: TreatmentRepository?
 ) {
+    if (t.status == TreatmentStatus.PLANNED && treatmentRepo != null) {
+        treatmentRepo.start(clinicId, t, uid)
+    }
+
     val df = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     val todayKey = df.format(Date(System.currentTimeMillis()))
     val todaySession = mine.filter { df.format(Date(it.sessionDate)) == todayKey }.maxByOrNull { it.sessionNo }

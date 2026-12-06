@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aoclinic.app.R
@@ -30,6 +31,7 @@ import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.FindingCatalog
 import com.aoclinic.app.domain.model.Patient
+import com.aoclinic.app.domain.model.ToothDentitionRules
 import com.aoclinic.app.domain.model.ToothSelectionState
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -126,9 +128,11 @@ internal fun ChairChart(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val totalExpected = if (ToothDentitionRules.primaryOnly(currentAge)) 20 else 28
+            val isFullMouth = selectionState.selected.size >= totalExpected
             val summaryText = if (selectionState.selected.isEmpty()) {
                 if (isArabicChart) "لم يتم اختيار أسنان" else "No teeth selected"
-            } else if (selectionState.selected.size >= 28) {
+            } else if (isFullMouth) {
                 if (isArabicChart) "الفم بالكامل (Full Mouth)" else "Full Mouth"
             } else {
                 val formatted = selectionState.selected.sorted().joinToString(", ") { "#$it" }
@@ -138,7 +142,10 @@ internal fun ChairChart(
                 text = summaryText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = AoTheme.colors.ink
+                color = AoTheme.colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
             AoButton(
                 text = stringResource(R.string.chair_diagnose),

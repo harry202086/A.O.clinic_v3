@@ -1,5 +1,8 @@
 package com.aoclinic.app.feature.patients
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.aoclinic.app.core.ui.theme.AOClinicTheme
@@ -34,6 +37,7 @@ class EndoWorkspaceStepsTest {
     }
 
     class FakeTreatmentRepo : TreatmentRepository {
+        val calls = mutableListOf<String>()
         var finished = false
         override val treatments = MutableStateFlow(emptyList<Treatment>())
         override val notes = MutableStateFlow<List<TreatmentNote>>(emptyList())
@@ -41,8 +45,8 @@ class EndoWorkspaceStepsTest {
         override fun observePatient(clinicId: String, patientId: String) {}
         override fun stopObserving() {}
         override fun add(clinicId: String, treatment: Treatment) {}
-        override fun start(clinicId: String, treatment: Treatment, byUid: String) {}
-        override fun finish(clinicId: String, treatment: Treatment, byUid: String) { finished = true }
+        override fun start(clinicId: String, treatment: Treatment, byUid: String) { calls += "start" }
+        override fun finish(clinicId: String, treatment: Treatment, byUid: String) { calls += "finish"; finished = true }
         override fun cancel(clinicId: String, treatment: Treatment, reason: String, byUid: String) {}
         override fun changePrice(clinicId: String, treatment: Treatment, newFinal: Long, reason: String, byUid: String) {}
         override fun addNote(clinicId: String, note: TreatmentNote) {}
@@ -87,5 +91,96 @@ class EndoWorkspaceStepsTest {
         rule.waitForIdle()
 
         assertTrue(treatmentRepo.finished)
+    }
+
+    @Test
+    fun testPlannedTreatmentCallsStartThenFinishOnCompleteAll() {
+        val sessionRepo = FakeSessionRepo()
+        val treatmentRepo = FakeTreatmentRepo()
+        val plannedTooth = tooth.copy(id = "t_planned", status = TreatmentStatus.PLANNED)
+
+        rule.setContent {
+            AOClinicTheme(darkTheme = false) {
+                WorkspaceCanals(
+                    treatment = plannedTooth,
+                    clinicId = "c",
+                    patientId = "p",
+                    uid = "u",
+                    sessions = emptyList(),
+                    sessionRepo = sessionRepo,
+                    treatmentRepo = treatmentRepo
+                )
+            }
+        }
+
+        rule.onNodeWithText("Complete All", substring = true).performClick()
+        rule.waitForIdle()
+
+        assertEquals(listOf("start", "finish"), treatmentRepo.calls)
+    }
+
+    @Test
+    fun testCanalQuickInputSheetApplyAndNext() {
+        var appliedLength = 0
+        var appliedMaf: Int? = null
+
+        rule.setContent {
+            AOClinicTheme(darkTheme = false) {
+                CanalQuickInputSheet(
+                    canalName = "MB",
+                    initialLengthTenths = 200,
+                    initialMaf = 25,
+                    onDismiss = {},
+                    onApply = { len, maf ->
+                        appliedLength = len
+                        appliedMaf = maf
+                    }
+                )
+            }
+        }
+
+        // Click +0.5 button to increase working length from 20.0 to 20.5 (205 tenths)
+        rule.onNodeWithText("+0.5").performClick()
+        // Click 30/.04 file size chip
+        rule.onNodeWithText("30/.04").performClick()
+        // Click Apply & Next Canal
+        rule.onNodeWithText("Apply & Next Canal").performClick()
+        rule.waitForIdle()
+
+        assertEquals(205, appliedLength)
+        assertEquals(30, appliedMaf)
+    }
+
+    @Test
+    fun testSelectionsResetOnTreatmentIdChange() {
+        val sessionRepo = FakeSessionRepo()
+        var currentTreatment by mutableStateOf(tooth.copy(id = "t1"))
+
+        rule.setContent {
+            AOClinicTheme(darkTheme = false) {
+                WorkspaceCanals(
+                    treatment = currentTreatment,
+                    clinicId = "c",
+                    patientId = "p",
+                    uid = "u",
+                    sessions = emptyList(),
+                    sessionRepo = sessionRepo
+                )
+            }
+        }
+
+        // Click Access chip
+        rule.onNodeWithText("Access", substring = true).performClick()
+        rule.onNodeWithText("Save Visit", substring = true).performClick()
+        rule.waitForIdle()
+
+        assertEquals("true", sessionRepo.writes.last().selections["step_access"])
+
+        // Change treatment ID to t2
+        currentTreatment = tooth.copy(id = "t2")
+        rule.waitForIdle()
+
+        // Access should no longer be checked for new treatment (Save Visit count resets to 0/3)
+        rule.onNodeWithText("Save Visit (0/3)", substring = true).assertIsDisplayed()
     }
 }
