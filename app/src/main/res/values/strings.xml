@@ -988,4 +988,8 @@
     <string name="ws_ref_point">Ref point</string>
     <string name="ws_master_cone">Master cone</string>
     <string name="ws_add_canal">Add canal</string>
+    <string name="ws_chief_complaint">Chief complaint</string>
+    <string name="ws_save_complaint">Save complaint</string>
+    <string name="ws_note_label">Note</string>
+    <string name="ws_save_note">Save note</string>
 </resources>

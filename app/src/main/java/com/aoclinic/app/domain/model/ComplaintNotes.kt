@@ -5,6 +5,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object ComplaintNotes {
+    fun first(notes: List<TreatmentNote>): String? =
+        notes.filter { it.type == NoteType.COMPLAINT }.minByOrNull { it.createdAt }?.text
+
     fun today(notes: List<TreatmentNote>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? {
         fun day(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
         return notes.filter { it.type == NoteType.COMPLAINT && day(it.createdAt) == day(now) }

@@ -222,6 +222,14 @@ fun PatientCenterScreen(
                     val treatmentRepo: com.aoclinic.app.domain.repository.TreatmentRepository = koinInject()
                     val allNotes by treatmentRepo.notes.collectAsState()
                     val todayComplaint = remember(allNotes, effectiveRole) { if (effectiveRole == ClinicRole.OWNER) com.aoclinic.app.domain.model.ComplaintNotes.today(allNotes, System.currentTimeMillis()) else null }
+                    val findings by chartViewModel.rawFindings.collectAsState()
+                    val addDiag: (Int, String) -> Unit = { tooth, typeId ->
+                        chartViewModel.addFindings(
+                            member.clinicId, currentPatient.id,
+                            listOf(com.aoclinic.app.domain.model.NewFinding(com.aoclinic.app.domain.model.FindingScope.TOOTH, listOf(tooth), typeId = typeId)),
+                            member.uid
+                        )
+                    }
 
                     run {
                         // Tab Content
@@ -240,7 +248,10 @@ fun PatientCenterScreen(
                                         member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
                                         onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
                                         view = TreatmentView.TODAY,
-                                        notation = notation
+                                        notation = notation,
+                                        findings = findings,
+                                        complaint = todayComplaint ?: "",
+                                        onAddDiagnosis = addDiag
                                     )
                                     TodayTab(
                                         complaint = todayComplaint,
@@ -273,7 +284,10 @@ fun PatientCenterScreen(
                                     onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
                                     showEmpty = true,
                                     view = TreatmentView.HISTORY,
-                                    notation = notation
+                                    notation = notation,
+                                    findings = findings,
+                                    complaint = todayComplaint ?: "",
+                                    onAddDiagnosis = addDiag
                                 )
                             }
                             2 -> {
@@ -282,7 +296,10 @@ fun PatientCenterScreen(
                                     onRejected = { onShowSnackbarMessage(formatSyncRejectMessage(context, it)) },
                                     showEmpty = true,
                                     view = TreatmentView.PLAN,
-                                    notation = notation
+                                    notation = notation,
+                                    findings = findings,
+                                    complaint = todayComplaint ?: "",
+                                    onAddDiagnosis = addDiag
                                 )
                             }
                             3 -> {

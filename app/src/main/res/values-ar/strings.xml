@@ -988,4 +988,8 @@
     <string name="ws_ref_point">نقطة المرجع</string>
     <string name="ws_master_cone">الماستر كون</string>
     <string name="ws_add_canal">أضف قناة</string>
+    <string name="ws_chief_complaint">الشكوى الرئيسية</string>
+    <string name="ws_save_complaint">احفظ الشكوى</string>
+    <string name="ws_note_label">ملاحظة</string>
+    <string name="ws_save_note">احفظ الملاحظة</string>
 </resources>

@@ -116,6 +116,12 @@ object FindingCatalog {
 
     fun getType(id: String): FindingType? = TYPE_MAP[id]
 
+    fun diagnoses(): List<FindingType> = TYPES.filter { it.kind == FindingKind.DIAGNOSIS }
+
+    fun activeDiagnosisIds(findings: List<Finding>, tooth: Int): Set<String> =
+        findings.filter { it.status == FindingStatus.ACTIVE && tooth in it.teeth && it.typeId in diagnoses().map { d -> d.id } }
+            .map { it.typeId }.toSet()
+
     // Tooth State Priorities (highest first)
     private val STATE_PRIORITY = listOf(
         ToothState.MISSING,
