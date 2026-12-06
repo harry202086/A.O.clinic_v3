@@ -9,13 +9,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Message
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -23,8 +22,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aoclinic.app.R
+import com.aoclinic.app.core.i18n.LocaleManager
+import com.aoclinic.app.core.ui.components.AoPill
+import com.aoclinic.app.core.ui.components.AoPillTone
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicRole
+import com.aoclinic.app.domain.model.MoneyFormatter
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.PatientGender
 
@@ -36,6 +39,7 @@ internal fun PatientHeader(
 ) {
     val context = LocalContext.current
     val primaryTeal = Color(0xFF0D9488)
+    val isArabic = LocaleManager.isArabic()
 
     val ageStr = "${patient.currentAgeYears()} yrs"
     val genderStr = when (patient.gender) {
@@ -43,6 +47,13 @@ internal fun PatientHeader(
         PatientGender.FEMALE -> stringResource(R.string.patient_gender_female)
     }
     val fileCodeStr = if (!patient.fileCode.isNullOrBlank()) "#${patient.fileCode}" else ""
+
+    val (balanceRes, balanceTone) = when {
+        patient.balance > 0.001 -> R.string.balance_due to AoPillTone.Warning
+        patient.balance < -0.001 -> R.string.balance_credit to AoPillTone.Success
+        else -> R.string.balance_settled to AoPillTone.Neutral
+    }
+    val balanceText = stringResource(balanceRes) + ": " + MoneyFormatter.format(kotlin.math.abs(patient.balance), isArabic)
 
     Column(
         modifier = modifier
@@ -68,7 +79,7 @@ internal fun PatientHeader(
                 )
             }
 
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -94,11 +105,17 @@ internal fun PatientHeader(
                         }
                     }
                 }
-                Text(
-                    text = "$ageStr · $genderStr",
-                    fontSize = 13.sp,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "$ageStr · $genderStr",
+                        fontSize = 13.sp,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                    AoPill(text = balanceText, tone = balanceTone)
+                }
             }
         }
 
@@ -161,7 +178,7 @@ internal fun PatientHeader(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Message,
+                        imageVector = Icons.AutoMirrored.Filled.Message,
                         contentDescription = "WhatsApp",
                         tint = primaryTeal,
                         modifier = Modifier.size(18.dp)
@@ -185,11 +202,10 @@ internal fun PatientTabRow(
     effectiveRole: ClinicRole,
     onTabSelected: (Int) -> Unit
 ) {
-    val ar = java.util.Locale.getDefault().language == "ar"
     val allTabs = listOf(
-        (if (ar) "مخطط العلاج" else "Chart") to 0,
+        stringResource(R.string.tab_chart) to 0,
         stringResource(R.string.tab_plan) to 2,
-        (if (ar) "السجل" else "History") to 1,
+        stringResource(R.string.tab_history) to 1,
         stringResource(R.string.tab_finance) to 3,
         stringResource(R.string.tab_file) to 4
     )

@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,7 +45,7 @@ import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.ClinicMember
 import com.aoclinic.app.domain.model.ClinicRole
 import com.aoclinic.app.domain.model.FindingScope
-import com.aoclinic.app.domain.model.LedgerEntry
+import com.aoclinic.app.domain.model.NewFinding
 import com.aoclinic.app.domain.model.Patient
 import com.aoclinic.app.domain.model.Treatment
 import com.aoclinic.app.domain.model.TreatmentStatus
@@ -58,6 +59,7 @@ import org.koin.compose.koinInject
 fun MedicalAlertsStrip(patient: Patient) {
     val notes = patient.notes?.trim() ?: ""
     if (notes.isNotBlank()) {
+        val prefix = stringResource(R.string.medical_alert_prefix)
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             shape = RoundedCornerShape(12.dp),
@@ -76,7 +78,7 @@ fun MedicalAlertsStrip(patient: Patient) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Medical Alert: $notes",
+                    text = "$prefix $notes",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF991B1B)
@@ -109,8 +111,6 @@ fun PatientCenterScreen(
 
     var showVariantPicker by remember { mutableStateOf(false) }
     var showPaymentSheet by remember { mutableStateOf(false) }
-    var receiptEntry by remember { mutableStateOf<LedgerEntry?>(null) }
-    val unusedReceipt = receiptEntry
 
     LaunchedEffect(Unit) {
         chartViewModel.findingSyncEvents.collect { event ->
@@ -194,6 +194,7 @@ fun PatientCenterScreen(
             val currentPatient = patient
             val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
             val isArabic = LocaleManager.isArabic()
+            val treatments by treatmentRepo.treatments.collectAsState()
 
             // 1. Top Connected Header
             PatientHeader(
@@ -227,7 +228,7 @@ fun PatientCenterScreen(
                 val addDiag: (Int, String) -> Unit = { tooth, typeId ->
                     chartViewModel.addFindings(
                         member.clinicId, currentPatient.id,
-                        listOf(com.aoclinic.app.domain.model.NewFinding(com.aoclinic.app.domain.model.FindingScope.TOOTH, listOf(tooth), typeId = typeId)),
+                        listOf(NewFinding(FindingScope.TOOTH, listOf(tooth), typeId = typeId)),
                         member.uid
                     )
                 }
@@ -240,8 +241,10 @@ fun PatientCenterScreen(
                                 member = member,
                                 effectiveRole = effectiveRole,
                                 chartViewModel = chartViewModel,
+                                treatments = treatments,
                                 onDiagnose = { showVariantPicker = true },
-                                onPlanFinding = { showVariantPicker = true }
+                                onPlanFinding = { showVariantPicker = true },
+                                onShowSnackbarMessage = onShowSnackbarMessage
                             )
                             TreatmentsPanel(
                                 member.clinicId, currentPatient.id, effectiveRole, member.uid, isArabic,
@@ -299,7 +302,7 @@ fun PatientCenterScreen(
                             effectiveRole = effectiveRole,
                             isArabic = isArabic,
                             onReceivePaymentClick = { showPaymentSheet = true },
-                            onPaymentClick = { receiptEntry = it },
+                            onPaymentClick = { },
                             onRecalculateBalance = { viewModel.recalculateBalance(member.clinicId, currentPatient.id, member.uid, effectiveRole) }
                         )
                     }

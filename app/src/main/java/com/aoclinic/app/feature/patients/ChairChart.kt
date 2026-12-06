@@ -1,21 +1,14 @@
 package com.aoclinic.app.feature.patients
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,15 +17,11 @@ import androidx.compose.ui.unit.sp
 import com.aoclinic.app.R
 import com.aoclinic.app.core.i18n.LocaleManager
 import com.aoclinic.app.core.ui.components.AoButton
+import com.aoclinic.app.core.ui.components.AoCard
 import com.aoclinic.app.core.ui.components.AoSegmentedControl
 import com.aoclinic.app.core.ui.components.SegmentedOption
 import com.aoclinic.app.core.ui.theme.AoTheme
-import com.aoclinic.app.domain.model.ClinicMember
-import com.aoclinic.app.domain.model.ClinicRole
-import com.aoclinic.app.domain.model.FindingCatalog
-import com.aoclinic.app.domain.model.Patient
-import com.aoclinic.app.domain.model.ToothDentitionRules
-import com.aoclinic.app.domain.model.ToothSelectionState
+import com.aoclinic.app.domain.model.*
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -40,14 +29,17 @@ enum class SelectionScopeMode {
     SINGLE, MULTI, FULL_MOUTH
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChairChart(
     patient: Patient,
     member: ClinicMember,
     effectiveRole: ClinicRole,
     chartViewModel: com.aoclinic.app.feature.chart.ToothChartViewModel,
+    treatments: List<Treatment> = emptyList(),
     onDiagnose: () -> Unit,
     onPlanFinding: () -> Unit = {},
+    onShowSnackbarMessage: (String) -> Unit = {},
     themePreferences: com.aoclinic.app.core.ui.theme.ThemePreferences = koinInject(),
     executionViewModel: ExecutionViewModel = koinViewModel(),
     modifier: Modifier = Modifier
@@ -57,29 +49,25 @@ internal fun ChairChart(
     val viewMode by chartViewModel.viewMode.collectAsState()
     val keepPrimary by chartViewModel.keepPrimary.collectAsState()
     val overrides by chartViewModel.effectiveOverrides.collectAsState()
-    val notation by themePreferences.toothNotation.collectAsState(initial = com.aoclinic.app.domain.model.ToothNotation.PALMER)
+    val notation by themePreferences.toothNotation.collectAsState(initial = ToothNotation.PALMER)
     val currentAge = patient.currentAgeYears()
     val rawFindings by chartViewModel.rawFindings.collectAsState()
     val procedures by executionViewModel.procedures.collectAsState()
     val planItems by chartViewModel.planItems.collectAsState()
-    val highlightedTeeth by chartViewModel.highlightedTeeth.collectAsState()
     val isArabicChart = remember { LocaleManager.isArabic() }
+    val context = LocalContext.current
 
     var chartScope by remember { mutableStateOf(SelectionScopeMode.SINGLE) }
+    var selectedQuickTypeId by remember(selectionState.selected) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(patient.id, currentAge, member.clinicId) { chartViewModel.initForPatient(member.clinicId, patient.id, currentAge) }
-    LaunchedEffect(highlightedTeeth) {
-        if (highlightedTeeth.isNotEmpty()) {
-            chartViewModel.onSelectionChange(selectionState.copy(selected = highlightedTeeth))
-            chartViewModel.clearHighlight()
-        }
-    }
+
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AoSegmentedControl(
             options = listOf(
-                SegmentedOption(SelectionScopeMode.SINGLE, if (isArabicChart) "سن واحد" else "Single Tooth"),
-                SegmentedOption(SelectionScopeMode.MULTI, if (isArabicChart) "عدة أسنان" else "Multi-Tooth"),
-                SegmentedOption(SelectionScopeMode.FULL_MOUTH, if (isArabicChart) "فك كامل / الفم" else "Full Arch / Mouth")
+                SegmentedOption(SelectionScopeMode.SINGLE, stringResource(R.string.scope_single_tooth)),
+                SegmentedOption(SelectionScopeMode.MULTI, stringResource(R.string.scope_multi_tooth)),
+                SegmentedOption(SelectionScopeMode.FULL_MOUTH, stringResource(R.string.scope_full_mouth))
             ),
             selectedOption = chartScope,
             onOptionSelected = { scope ->
@@ -123,9 +111,9 @@ internal fun ChairChart(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = 40.dp)
                 .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
             val totalExpected = if (ToothDentitionRules.primaryOnly(currentAge)) 20 else 28
@@ -144,21 +132,91 @@ internal fun ChairChart(
                 fontWeight = FontWeight.Bold,
                 color = AoTheme.colors.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
+                overflow = TextOverflow.Ellipsis
             )
-            AoButton(
-                text = stringResource(R.string.chair_diagnose),
-                onClick = onDiagnose,
-                enabled = selectionState.selected.isNotEmpty()
-            )
+        }
+
+        if (selectionState.selected.isNotEmpty()) {
+            val titleStr = if (selectionState.selected.size == 1) {
+                val tooth = selectionState.selected.first()
+                val toothNo = ToothNumbering.display(tooth, notation)
+                val typeName = ToothKnowledge.toothType(tooth).name
+                "Selected: Tooth #$toothNo ($typeName)"
+            } else {
+                "Selected: ${selectionState.selected.size} teeth"
+            }
+
+            AoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = titleStr,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AoTheme.colors.ink
+                        )
+                        IconButton(
+                            onClick = { chartViewModel.onSelectionChange(selectionState.copy(selected = emptySet())) },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Clear Selection", tint = AoTheme.colors.muted)
+                        }
+                    }
+
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuickDiagnosis.labels(isArabicChart).forEach { (typeId, label) ->
+                            val isSelected = selectedQuickTypeId == typeId
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { selectedQuickTypeId = if (isSelected) null else typeId },
+                                label = { Text(label, fontSize = 12.sp) }
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AoButton(
+                            text = "Save Diagnosis Only",
+                            onClick = {
+                                val typeId = selectedQuickTypeId
+                                if (typeId != null) {
+                                    val newFindings = QuickDiagnosis.toNewFindings(selectionState.selected, typeId, System.currentTimeMillis())
+                                    chartViewModel.addFindings(member.clinicId, patient.id, newFindings, member.uid)
+                                    selectedQuickTypeId = null
+                                    chartViewModel.onSelectionChange(selectionState.copy(selected = emptySet()))
+                                    onShowSnackbarMessage(context.getString(R.string.finding_saved))
+                                }
+                            },
+                            enabled = selectedQuickTypeId != null,
+                            modifier = Modifier.weight(1f)
+                        )
+                        AoButton(
+                            text = stringResource(R.string.chair_diagnose),
+                            onClick = onDiagnose,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
         }
 
         if (selectionState.selected.size == 1) {
             ToothHistoryStrip(
                 tooth = selectionState.selected.first(),
                 findings = rawFindings,
-                procedures = procedures,
+                treatments = treatments,
                 notation = notation,
                 isArabic = isArabicChart
             )

@@ -992,4 +992,10 @@
     <string name="ws_save_complaint">احفظ الشكوى</string>
     <string name="ws_note_label">ملاحظة</string>
     <string name="ws_save_note">احفظ الملاحظة</string>
+    <string name="tab_chart">مخطط العلاج</string>
+    <string name="tab_history">السجل</string>
+    <string name="scope_single_tooth">سن واحد</string>
+    <string name="scope_multi_tooth">عدة أسنان</string>
+    <string name="scope_full_mouth">فك كامل / الفم</string>
+    <string name="medical_alert_prefix">تنبيه طبي:</string>
 </resources>
