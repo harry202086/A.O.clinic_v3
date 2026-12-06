@@ -20,6 +20,7 @@ import com.aoclinic.app.core.ui.components.AoTextField
 import com.aoclinic.app.core.ui.theme.AoTheme
 import com.aoclinic.app.domain.model.*
 import com.aoclinic.app.domain.repository.SessionRepository
+import org.koin.compose.koinInject
 
 fun canOpenWorkspace(role: ClinicRole): Boolean = role == ClinicRole.OWNER
 
@@ -156,7 +157,7 @@ fun WorkspaceSheet(
         Surface(Modifier.fillMaxSize(), color = AoTheme.colors.surface) {
             WorkspaceContent(row, isArabic, role, notation, onDismiss, dirty, onPrice = onPrice) { section ->
                 when (section) {
-                    WorkspaceSection.CANALS -> WorkspaceCanals(row.treatment, clinicId, patientId, uid, sessions, sessionRepo, onDirty = { dirty = true })
+                    WorkspaceSection.CANALS -> WorkspaceCanals(row.treatment, clinicId, patientId, uid, sessions, sessionRepo, treatmentRepo = koinInject(), onDirty = { dirty = true })
                     WorkspaceSection.SESSIONS -> WorkspaceSessions(row, clinicId, patientId, uid, sessions, sessionRepo)
                     WorkspaceSection.HISTORY -> WorkspaceHistory(row, allTreatments, sessions, notation)
                     WorkspaceSection.NOTES -> WorkspaceNotes(row, isArabic, role, findings, complaint, notes, onAddDiagnosis, onSaveComplaint, onSaveNote)

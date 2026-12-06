@@ -36,7 +36,7 @@ class WorkspaceCanalsSaveTest {
     fun saveCreatesTodaysSession() {
         val repo = FakeSessionRepo()
         rule.setContent { AOClinicTheme(darkTheme = false) { WorkspaceCanals(tooth, "c", "p", "u", emptyList(), repo) } }
-        rule.onNodeWithText("Save").assertIsDisplayed().assertHasClickAction().performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText("Save", substring = true).assertIsDisplayed().assertHasClickAction().performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         assertTrue("writes=" + repo.writes, repo.writes.size == 1)
         assertEquals("t", repo.writes[0].treatmentId)
@@ -49,7 +49,7 @@ class WorkspaceCanalsSaveTest {
         val repo = FakeSessionRepo()
         val session = TreatmentSession(id = "s1", patientId = "p", treatmentId = "t", teeth = listOf(16), sessionNo = 1, sessionDate = System.currentTimeMillis(), done = "", createdBy = "u")
         rule.setContent { AOClinicTheme(darkTheme = false) { WorkspaceCanals(tooth, "c", "p", "u", listOf(session), repo) } }
-        rule.onNodeWithText("Save").assertIsDisplayed().assertHasClickAction().performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText("Save", substring = true).assertIsDisplayed().assertHasClickAction().performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         assertTrue("writes=" + repo.writes, repo.writes.size == 1)
         assertEquals("s1", repo.writes[0].id)
